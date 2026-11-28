@@ -217,6 +217,47 @@ h2,
   outline: none;
 }
 
+/* Na dodir: traka ne prima prst, pa skrolovanje preko klizača ne menja meru.
+   Pomera se samo kad se uhvati kružić, koji je zato veći. */
+@media (pointer: coarse) {
+  .range {
+    height: 2rem;
+    pointer-events: none;
+    touch-action: pan-y;
+  }
+
+  .range::-webkit-slider-thumb {
+    pointer-events: auto;
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+  }
+
+  .range::-moz-range-thumb {
+    pointer-events: auto;
+    width: 24px;
+    height: 24px;
+  }
+
+  .kota {
+    pointer-events: none;
+    touch-action: pan-y;
+  }
+
+  .kota::-webkit-slider-thumb {
+    pointer-events: auto;
+    width: 22px;
+    height: 26px;
+    margin-top: 1px;
+  }
+
+  .kota::-moz-range-thumb {
+    pointer-events: auto;
+    width: 20px;
+    height: 24px;
+  }
+}
+
 .range:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 4px rgb(37 106 150 / 0.3);
 }

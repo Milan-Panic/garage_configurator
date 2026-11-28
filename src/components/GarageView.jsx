@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { roofGeometry } from '../roof'
 import { SceneExtras, StaticWindow } from './Extras'
 import { Garage } from './Garage'
+import { liningOf } from '../insulation'
 import { Ground } from './Ground'
 import { PedestrianDoor } from './PedestrianDoor'
 import { Yard } from './Yard'
@@ -95,6 +96,7 @@ export function GarageView({
           site={scene?.site}
           structure={scene?.structure}
           hideRoof={hideRoof}
+          lining={liningOf(scene, wallMaterial, roofMaterial)}
         />
         {pedestrianDoors.map((item) => (
           <PedestrianDoor key={item.id} item={item} dimensions={dimensions} selected={false} onSelect={noop} onChange={noop} />

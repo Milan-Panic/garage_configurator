@@ -8,6 +8,7 @@ import { GarageDoor } from './GarageDoor'
 import { PatternMesh } from './PatternMesh'
 import { Bar, Box } from './parts'
 import { Roof } from './Roof'
+import { Lining } from './Lining'
 
 const WALL_IDS = ['front', 'back', 'left', 'right']
 const STEEL = { color: '#b4532a', roughness: 0.55, metalness: 0.35 }
@@ -32,10 +33,21 @@ export function Garage({
   structure = null,
   xray = false,
   hideRoof = false,
+  lining = null,
 }) {
   const dimensions = useMemo(() => ({ width, length, height }), [width, length, height])
   return (
     <group>
+      {!xray && (lining?.walls || lining?.roof) && (
+        <Lining
+          dimensions={dimensions}
+          roof={roof}
+          walls={lining.walls}
+          ceiling={lining.roof}
+          hideRoof={hideRoof}
+          openingsFor={(id) => wallOpenings(id, windows, pedestrianDoors, door)}
+        />
+      )}
       {WALL_IDS.map((id) => (
         <Wall
           key={id}
@@ -74,20 +86,8 @@ function Wall({ id, dimensions, material, windows, pedestrians = [], door, doorM
     )
     return new THREE.Quaternion().setFromRotationMatrix(basis)
   }, [wall.axis, wall.normal])
-  const openings = windows.map((item) => ({
-    along: item.along,
-    sill: item.sill + 0.012,
-    width: Math.max(0.1, item.width - 0.024),
-    height: Math.max(0.1, item.height - 0.024),
-  }))
   const hasDoor = door?.style !== 'none' && door.wall === id
-  if (hasDoor) {
-    openings.push({ along: door.along, sill: 0, width: door.width, height: door.height })
-  }
-  pedestrians.forEach((item) => {
-    openings.push({ along: item.along, sill: 0, width: item.width, height: item.height })
-  })
-  const panels = wallPanels(wall.span, wall.height, openings)
+  const panels = wallPanels(wall.span, wall.height, wallOpenings(id, windows, pedestrians, door))
 
   return (
     <group position={wall.origin} quaternion={quaternion}>
@@ -105,6 +105,23 @@ function Wall({ id, dimensions, material, windows, pedestrians = [], door, doorM
       {hasDoor && <GarageDoor door={door} material={doorMaterial} wallHeight={wall.height} />}
     </group>
   )
+}
+
+// Otvori u jednom zidu: prozori, glavna i pešačka vrata.
+function wallOpenings(id, windows, pedestrians, door) {
+  const openings = windows
+    .filter((item) => item.wall === id)
+    .map((item) => ({
+      along: item.along,
+      sill: item.sill + 0.012,
+      width: Math.max(0.1, item.width - 0.024),
+      height: Math.max(0.1, item.height - 0.024),
+    }))
+  if (door?.style !== 'none' && door?.wall === id) openings.push({ along: door.along, sill: 0, width: door.width, height: door.height })
+  pedestrians
+    .filter((item) => item.wall === id)
+    .forEach((item) => openings.push({ along: item.along, sill: 0, width: item.width, height: item.height }))
+  return openings
 }
 
 // Čelični skelet iz računice: isti model koji estimate.js broji.
