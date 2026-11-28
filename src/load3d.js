@@ -3,14 +3,11 @@
 export const loadView = () => import('./components/GarageView')
 export const loadCanvas = () => import('./components/GarageCanvas')
 
-// Kad se strana smiri, 3D se tiho učita unapred, da konfigurator posle odmah radi.
-// Ne radi se kad je u telefonu uključena ušteda podataka.
+// 3D se preuzima odmah po pokretanju, uporedo sa učitavanjem naloga i projekata,
+// a ne tek kad se strana nacrta. Tekst strane ga ne čeka.
+// Uz uključenu uštedu podataka preuzima se tek kad ga strana zatraži.
 export function prefetch3D() {
   if (typeof window === 'undefined' || navigator.connection?.saveData) return
-  const start = () => {
-    loadCanvas()
-    loadView()
-  }
-  if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 4000 })
-  else setTimeout(start, 2500)
+  loadView()
+  loadCanvas()
 }
