@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ControlPanel } from './components/ControlPanel'
-import { GarageCanvas } from './components/GarageCanvas'
+import { GarageCanvas } from './components/Lazy3D'
+import { prefetch3D } from './load3d'
 import { SiteHeader } from './components/SiteHeader'
 import { navigate, usePath } from './nav'
 import { HomePage } from './pages/HomePage'
@@ -87,6 +88,10 @@ export default function App() {
   const [bootError, setBootError] = useState('')
 
   // Trenutni crtež dolazi iz pregledača (radi i bez naloga), a sačuvani projekti sa naloga.
+  useEffect(() => {
+    prefetch3D()
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     async function start() {
@@ -797,7 +802,8 @@ function Configurator({ boot }) {
         />
       )}
       {path === '/konfigurator' && (
-        <div className="flex h-full flex-col md:flex-row">
+        // Na telefonu je 3D gore, a podešavanja i cena dole, uz palac.
+        <div className="flex h-full flex-col-reverse md:flex-row">
           <ControlPanel
             scene={fullScene}
             estimate={estimate}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GarageDrawings } from '../components/Drawings'
 import { LockedPreview } from '../components/LockedPreview'
-import { GarageView } from '../components/GarageView'
+import { GarageView } from '../components/Lazy3D'
 import { buildEstimate } from '../estimate'
 import { sceneMaterials } from '../materials'
 import { applyOffers, packageOffers, useOfferPartners } from '../partners'

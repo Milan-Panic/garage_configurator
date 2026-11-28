@@ -10,6 +10,7 @@ import { PedestrianDoor } from './PedestrianDoor'
 import { Yard } from './Yard'
 
 const noop = () => {}
+const PHONE = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
 
 // Neinteraktivan prikaz objekta: za početnu stranu, upite i slike u ponudi.
 // `scene` dodaje struju, panele, prostorije i niz; `setting="yard"` crta dvorište.
@@ -62,7 +63,7 @@ export function GarageView({
           position={[offsetX + 16, 22, 12]}
           intensity={yard ? 1.9 : 1.4}
           castShadow
-          shadow-mapSize={[2048, 2048]}
+          shadow-mapSize={PHONE && !onShot ? [1024, 1024] : [2048, 2048]}
           shadow-camera-near={1}
           shadow-camera-far={90}
           shadow-camera-left={-34}
