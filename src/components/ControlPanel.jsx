@@ -1729,7 +1729,7 @@ function InsulationSection({ scene, onSceneChange }) {
           </div>
           <Hint>
             {state.liningWalls || state.liningRoof
-              ? `Iznutra ${state.liningWalls && state.liningRoof ? 'na zidovima i ispod krova' : state.liningWalls ? 'na zidovima' : 'ispod krova'} ide mineralna vuna 10 cm, parna brana i OSB table 12 mm. U 3D se vide OSB table; najbolje kroz vrata ili kad skineš krov.`
+              ? `Iznutra ${state.liningWalls && state.liningRoof ? 'na zidovima i ispod krova' : state.liningWalls ? 'na zidovima' : 'ispod krova'} ide mineralna vuna 10 cm, parna brana i OSB table 12 mm. U 3D se vide OSB table; najbolje kroz vrata ili kad skineš krov.${state.liningRoof ? ' Obloga krova je teška oko 12 kg/m² i uračunata je u proveru nosača; ako zbog nje nešto ne prolazi, videćeš upozorenje u delu Objekat.' : ''}`
               : 'Bez izolacije je objekat leti vruć, a zimi hladan i vlaži se sa unutrašnje strane lima.'}
           </Hint>
         </>

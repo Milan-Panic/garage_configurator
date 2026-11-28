@@ -61,6 +61,10 @@ function reasons(scene, sizing) {
               : 'sneg i težina krova su veći nego što najjači profil iz kataloga nosi'
     list.push(`${member.name}: opterećeni ${pct(use)}, ${what}.`)
   })
+  const lining = sizing.loads.dead.lining
+  if (lining > 0 && !sizing.outOfRange && passes({ ...scene, insulation: 'walls' })) {
+    list.push(`Izolacija krova (vuna, parna brana i OSB) dodaje ${fmt(lining)} kN/m², oko ${Math.round(lining * 100)} kg po m² krova. Bez nje konstrukcija prolazi, pa je baš ta težina presudna.`)
+  }
   if (list.length === 0 && !sizing.ok) list.push(`Sistem „${system.name}” ne nosi ovaj objekat ni u najjačim profilima.`)
   return list
 }
@@ -107,6 +111,14 @@ export function structureAdvice(scene) {
     if (door && door.style !== 'none' && door.width > 2) {
       const doorBest = largestPassing((value) => ({ ...scene, door: clampDoor({ ...door, width: value }, scene.dimensions) }), 2, door.width)
       if (doorBest !== null && doorBest < door.width) fixes.push({ id: 'door', label: `Suzi glavna vrata sa ${fmt(door.width)} na ${fmt(doorBest)} m`, door: { width: doorBest } })
+    }
+
+    // Vuna, parna brana i OSB ispod krova su dodatna težina. Ako bez njih prolazi, to se kaže otvoreno.
+    const dead = sizing.loads.dead
+    if (dead.lining > 0 && scene.insulation === 'full') {
+      const sandwich = { ...scene, roofMaterialId: 'krovni-sendvic', roofColor: null }
+      if (passes(sandwich)) fixes.push({ id: 'roof-panel', label: 'Krov od sendvič panela umesto lima i OSB obloge (lakši je)', patch: { roofMaterialId: 'krovni-sendvic', roofColor: null } })
+      if (passes({ ...scene, insulation: 'walls' })) fixes.push({ id: 'lining', label: 'Izoluj samo zidove, bez OSB obloge ispod krova', patch: { insulation: 'walls' } })
     }
 
     const span = Math.min(width, length)
