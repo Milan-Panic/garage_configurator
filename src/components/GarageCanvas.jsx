@@ -12,6 +12,7 @@ import { findCollisions } from '../collide'
 import { SceneExtras } from './Extras'
 import { FurniturePiece } from './Furniture'
 import { Garage } from './Garage'
+import { liningOf } from '../insulation'
 import { Ground } from './Ground'
 import { PedestrianDoor } from './PedestrianDoor'
 import { Yard } from './Yard'
@@ -180,6 +181,7 @@ export function GarageCanvas({
           structure={scene?.structure}
           xray={xray}
           hideRoof={openTop}
+          lining={liningOf(scene, wallMaterial, roofMaterial)}
         />
         <SceneExtras
           scene={scene}

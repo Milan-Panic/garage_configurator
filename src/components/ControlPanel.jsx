@@ -18,6 +18,7 @@ import {
   MapPin,
   PackagePlus,
   Palette,
+  Minus,
   Plus,
   Redo2,
   RotateCw,
@@ -61,6 +62,8 @@ import { formatDin, quoteItems } from '../prices'
 import { VAT_LABEL, formatRange, formatSpan } from '../pricing'
 import { CostBox } from './CostBox'
 import { LevelPicker } from './LevelPicker'
+import { AdviceBox } from './AdviceBox'
+import { insulationState } from '../insulation'
 import { levelOf, levelSpan } from '../levels'
 import { OfferGuide, OfferTerms } from './OfferCompare'
 import { formatSavedAt } from '../projects'
@@ -333,7 +336,7 @@ export function ControlPanel(props) {
 
 /* ---------- Objekat ---------- */
 
-function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensionChange, onSceneChange, onRoofChange, onPartChange, onSettle }) {
+function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensionChange, onDoorChange, onSceneChange, onRoofChange, onPartChange, onSettle }) {
   const { dimensions, roof } = scene
   const lock = billing.access.lock
   const site = scene.site || DEFAULT_SITE
@@ -494,6 +497,7 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
             })}
           </ul>
         </div>
+        <AdviceBox scene={scene} onDimensionChange={onDimensionChange} onDoorChange={onDoorChange} onSceneChange={onSceneChange} onSettle={onSettle} />
         <Expert title="Sneg, vetar i provera nosača">
         <Slider
           label="Nadmorska visina"
@@ -608,7 +612,9 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
       SYSTEMS.map((system) => {
         const variant = buildEstimate({ ...scene, structure: { ...(system.id === structure.system ? structure : switchSystem(structure, system.id)), fabrication: true } })
         const firms = partners.filter((partner) => Number(partner.prices?.[system.fabricationId]) > 0).length
-        return { system, kg: steelKg(variant), cost: structureCost(variant, catalog), ok: variant.sizing.ok, mismatch: systemMismatch(system, span, scene.dimensions.height), firms }
+        const failing = variant.sizing.members.filter((member) => !member.check.ok).map((member) => member.name.toLowerCase())
+        if (!variant.sizing.mainOk && !failing.length) failing.push('raspon krovnog nosača')
+        return { system, kg: steelKg(variant), cost: structureCost(variant, catalog), ok: variant.sizing.ok, failing, mismatch: systemMismatch(system, span, scene.dimensions.height), firms }
       }),
     [scene, structure, catalog, partners, span],
   )
@@ -640,7 +646,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
     </Section>
     <Expert title={`Sistem konstrukcije: ${current.name}`}>
       <div className="grid gap-2">
-        {options.map(({ system, kg, cost, ok, mismatch, firms }) => {
+        {options.map(({ system, kg, cost, ok, failing, mismatch, firms }) => {
           const active = system.id === current.id
           return (
             <button
@@ -659,7 +665,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
                 {cost > 0 && <span className="font-semibold tabular-nums">{formatRange(cost)}</span>}
                 <span className="tabular-nums">≈ {Math.round(kg).toLocaleString('sr-RS')} kg čelika</span>
                 <span>{Math.round(kg / (scene.dimensions.width * scene.dimensions.length))} kg/m²</span>
-                <span className={ok ? (active ? 'text-emerald-300' : 'text-emerald-700') : active ? 'text-amber-300' : 'text-amber-700'}>{ok ? 'prolazi proveru' : 'ne prolazi proveru'}</span>
+                <span className={ok ? (active ? 'text-emerald-300' : 'text-emerald-700') : active ? 'text-amber-300' : 'text-amber-700'}>{ok ? 'prolazi proveru' : failing.length ? `ne prolazi: ${failing.join(', ')}` : 'ne prolazi proveru'}</span>
                 {firms > 0 && <span>{firms === 1 ? '1 firma radi ovaj sistem' : `${firms} firme rade ovaj sistem`}</span>}
               </span>
               {mismatch && <span className={`mt-1 block text-xs ${active ? 'text-amber-200' : 'text-amber-700'}`}>{mismatch}</span>}
@@ -1155,25 +1161,7 @@ function InteriorTab({
         </p>
       </Section>
 
-      <Section icon={Layers} title="Izolacija">
-        <div className="grid grid-cols-3 gap-1.5">
-          {INSULATION_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={scene.insulation === option.id}
-              onClick={() => onSceneChange({ insulation: option.id })}
-              className={`rounded-lg border px-2 py-2 text-left transition ${
-                scene.insulation === option.id ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 bg-white text-stone-800 hover:border-stone-400'
-              }`}
-            >
-              <span className="block text-xs font-medium">{option.name}</span>
-              <span className={`block text-[10px] ${scene.insulation === option.id ? 'text-stone-300' : 'text-stone-500'}`}>{option.detail}</span>
-            </button>
-          ))}
-        </div>
-        <Hint>Sendvič paneli su već izolovani, pa se za njih vuna ne računa.</Hint>
-      </Section>
+      <InsulationSection scene={scene} onSceneChange={onSceneChange} />
 
       <Section icon={DoorClosed} title="Prostorije">
         <div className="grid grid-cols-2 gap-1.5">
@@ -1540,7 +1528,7 @@ function OffersSection({ scene, estimate, partners, onSceneChange }) {
   )
 }
 
-function EstimateTab({ scene, estimate, quote, total, partners, billing, onSceneChange }) {
+function EstimateTab({ scene, estimate, quote, total, partners, billing, onSceneChange, onDimensionChange, onDoorChange, onSettle }) {
   const full = billing.access.full
   const status = accessLabel(billing.access)
   const [copied, setCopied] = useState(false)
@@ -1601,6 +1589,8 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
       <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200">
         <CostBox scene={scene} quote={quote} compact />
       </div>
+
+      <AdviceBox scene={scene} onDimensionChange={onDimensionChange} onDoorChange={onDoorChange} onSceneChange={onSceneChange} onSettle={onSettle} />
 
       {estimate.warnings.map((warning) => (
         <p key={warning} className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200">
@@ -1671,6 +1661,80 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
         ))}
       </ul>
     </div>
+  )
+}
+
+/* ---------- Izolacija ---------- */
+
+// Prvo kaže šta već izoluje panel, pa tek onda nudi vunu i OSB tamo gde treba.
+function InsulationSection({ scene, onSceneChange }) {
+  const state = insulationState(scene)
+  const both = state.wallPanel && state.roofPanel
+  const detailFor = (option) => {
+    if (option.id === 'walls') return state.wallPanel ? 'Zidovi su već izolovani panelom' : option.detail
+    if (option.id === 'full') {
+      if (both) return 'Već imaš u panelima'
+      if (state.wallPanel) return 'Vuna i OSB samo ispod krova'
+      if (state.roofPanel) return 'Vuna i OSB samo na zidovima'
+    }
+    return option.detail
+  }
+  return (
+    <Section icon={Layers} title="Izolacija">
+      {(state.wallPanel || state.roofPanel) && (
+        <div className="space-y-1 rounded-lg bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-950 ring-1 ring-emerald-200">
+          {state.wallPanel && (
+            <p className="flex gap-1.5">
+              <Check size={13} className="mt-0.5 shrink-0 text-emerald-600" />
+              <span>
+                <span className="font-semibold">Zidovi su već izolovani:</span> {state.wallPanel}. Vuna i OSB na zidovima nisu potrebni.
+              </span>
+            </p>
+          )}
+          {state.roofPanel && (
+            <p className="flex gap-1.5">
+              <Check size={13} className="mt-0.5 shrink-0 text-emerald-600" />
+              <span>
+                <span className="font-semibold">Krov je već izolovan:</span> {state.roofPanel}. Vuna i OSB ispod krova nisu potrebni.
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+      {both ? (
+        <Hint>Ceo objekat je izolovan panelima, pa dodatna izolacija nije potrebna. Ako promeniš zid ili krov na običan lim, ovde možeš da dodaš vunu i OSB.</Hint>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-1.5">
+            {INSULATION_OPTIONS.map((option) => {
+              const active = scene.insulation === option.id
+              // Za zidove od panela izbor „Zidovi” ne menja ništa.
+              const pointless = option.id === 'walls' && state.wallPanel
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={pointless && !active}
+                  onClick={() => onSceneChange({ insulation: option.id })}
+                  className={`rounded-lg border px-2 py-2 text-left transition disabled:opacity-45 ${
+                    active ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 bg-white text-stone-800 hover:border-stone-400'
+                  }`}
+                >
+                  <span className="block text-xs font-medium">{option.name}</span>
+                  <span className={`block text-[10px] ${active ? 'text-stone-300' : 'text-stone-500'}`}>{detailFor(option)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <Hint>
+            {state.liningWalls || state.liningRoof
+              ? `Iznutra ${state.liningWalls && state.liningRoof ? 'na zidovima i ispod krova' : state.liningWalls ? 'na zidovima' : 'ispod krova'} ide mineralna vuna 10 cm, parna brana i OSB table 12 mm. U 3D se vide OSB table; najbolje kroz vrata ili kad skineš krov.${state.liningRoof ? ' Obloga krova je teška oko 12 kg/m² i uračunata je u proveru nosača; ako zbog nje nešto ne prolazi, videćeš upozorenje u delu Objekat.' : ''}`
+              : 'Bez izolacije je objekat leti vruć, a zimi hladan i vlaži se sa unutrašnje strane lima.'}
+          </Hint>
+        </>
+      )}
+    </Section>
   )
 }
 
@@ -1924,8 +1988,17 @@ function Slider({ label, value, min, max, step = 0.05, onChange, onSettle, forma
   const upper = Math.max(min, max)
   const shown = Math.min(Math.max(value, min), upper)
   const percent = upper - min < 0.001 ? 0 : ((shown - min) / (upper - min)) * 100
+  // Dugmad − i + pomeraju za jedan pristojan korak (mere po 10 cm), za tačno podešavanje bez prevlačenja.
+  const nudgeStep = step >= 0.1 || upper - min <= 1 ? step : 0.1
+  const decimals = Math.max(0, -Math.floor(Math.log10(step) + 1e-9))
+  const nudge = (direction) => {
+    const next = Math.min(upper, Math.max(min, Math.round((shown + direction * nudgeStep) / step) * step))
+    onChange(Number(next.toFixed(decimals)))
+    onSettle?.()
+  }
+  const stepButton = 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-stone-700 ring-1 ring-stone-200 transition hover:ring-stone-400 active:bg-stone-100 disabled:opacity-30 md:size-7'
   return (
-    <label className="block">
+    <div className="block">
       <span className="mb-1.5 flex items-center justify-between text-sm">
         <span className="flex items-center gap-1.5 text-stone-700">
           {label}
@@ -1933,28 +2006,36 @@ function Slider({ label, value, min, max, step = 0.05, onChange, onSettle, forma
         </span>
         <span className="rounded-md bg-white px-1.5 py-0.5 font-medium text-stone-900 tabular-nums ring-1 ring-stone-200">{formatValue(value)}</span>
       </span>
-      <input
-        type="range"
-        aria-label={label}
-        min={min}
-        max={upper}
-        step={step}
-        value={shown}
-        disabled={locked}
-        onChange={(event) => onChange(Number(event.target.value))}
-        onPointerUp={onSettle}
-        onPointerCancel={onSettle}
-        onKeyUp={onSettle}
-        className="range w-full disabled:opacity-40"
-        style={{ '--fill': `${percent}%` }}
-      />
+      <span className="flex items-center gap-2">
+        <button type="button" aria-label={`${label}: manje`} disabled={locked || shown <= min} onClick={() => nudge(-1)} className={stepButton}>
+          <Minus size={14} />
+        </button>
+        <input
+          type="range"
+          aria-label={label}
+          min={min}
+          max={upper}
+          step={step}
+          value={shown}
+          disabled={locked}
+          onChange={(event) => onChange(Number(event.target.value))}
+          onPointerUp={onSettle}
+          onPointerCancel={onSettle}
+          onKeyUp={onSettle}
+          className="range min-w-0 flex-1 disabled:opacity-40"
+          style={{ '--fill': `${percent}%` }}
+        />
+        <button type="button" aria-label={`${label}: više`} disabled={locked || shown >= upper} onClick={() => nudge(1)} className={stepButton}>
+          <Plus size={14} />
+        </button>
+      </span>
       {showRange && (
-        <span className="mt-0.5 flex justify-between text-[10px] text-stone-400">
+        <span className="mt-0.5 flex justify-between px-10 text-[10px] text-stone-400">
           <span>{formatValue(min)}</span>
           <span>{formatValue(upper)}</span>
         </span>
       )}
-    </label>
+    </div>
   )
 }
 
