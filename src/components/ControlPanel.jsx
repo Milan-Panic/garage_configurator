@@ -1670,15 +1670,23 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
 function InsulationSection({ scene, onSceneChange }) {
   const state = insulationState(scene)
   const both = state.wallPanel && state.roofPanel
-  const detailFor = (option) => {
-    if (option.id === 'walls') return state.wallPanel ? 'Zidovi su već izolovani panelom' : option.detail
-    if (option.id === 'full') {
-      if (both) return 'Već imaš u panelima'
-      if (state.wallPanel) return 'Vuna i OSB samo ispod krova'
-      if (state.roofPanel) return 'Vuna i OSB samo na zidovima'
-    }
-    return option.detail
-  }
+  const mode = scene.insulation || 'none'
+  // Nude se samo izbori koji nešto menjaju. Kad je jedan deo već od panela, bira se samo drugi.
+  const choices = state.wallPanel
+    ? [
+        { id: 'none', name: 'Krov bez izolacije', detail: 'Samo lim na krovu', active: mode !== 'full' },
+        { id: 'full', name: 'Izoluj i krov', detail: 'Vuna 10 cm i OSB ispod krova', active: mode === 'full' },
+      ]
+    : state.roofPanel
+      ? [
+          { id: 'none', name: 'Zidovi bez izolacije', detail: 'Samo lim na zidovima', active: mode === 'none' },
+          { id: 'walls', name: 'Izoluj i zidove', detail: 'Vuna 10 cm i OSB iznutra', active: mode !== 'none' },
+        ]
+      : INSULATION_OPTIONS.map((option) => ({ ...option, active: mode === option.id }))
+  // Šta na kraju ostaje bez izolacije, da tekst ispod bude tačan.
+  const wallsWarm = Boolean(state.wallPanel) || state.liningWalls
+  const roofWarm = Boolean(state.roofPanel) || state.liningRoof
+  const cold = !wallsWarm && !roofWarm ? 'ceo objekat' : !roofWarm ? 'krov' : !wallsWarm ? 'zidovi' : null
   return (
     <Section icon={Layers} title="Izolacija">
       {(state.wallPanel || state.roofPanel) && (
@@ -1705,32 +1713,30 @@ function InsulationSection({ scene, onSceneChange }) {
         <Hint>Ceo objekat je izolovan panelima, pa dodatna izolacija nije potrebna. Ako promeniš zid ili krov na običan lim, ovde možeš da dodaš vunu i OSB.</Hint>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-1.5">
-            {INSULATION_OPTIONS.map((option) => {
-              const active = scene.insulation === option.id
-              // Za zidove od panela izbor „Zidovi” ne menja ništa.
-              const pointless = option.id === 'walls' && state.wallPanel
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={pointless && !active}
-                  onClick={() => onSceneChange({ insulation: option.id })}
-                  className={`rounded-lg border px-2 py-2 text-left transition disabled:opacity-45 ${
-                    active ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 bg-white text-stone-800 hover:border-stone-400'
-                  }`}
-                >
-                  <span className="block text-xs font-medium">{option.name}</span>
-                  <span className={`block text-[10px] ${active ? 'text-stone-300' : 'text-stone-500'}`}>{detailFor(option)}</span>
-                </button>
-              )
-            })}
+          <div className={`grid gap-1.5 ${choices.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+            {choices.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={option.active}
+                onClick={() => onSceneChange({ insulation: option.id })}
+                className={`rounded-lg border px-2 py-2 text-left transition ${
+                  option.active ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 bg-white text-stone-800 hover:border-stone-400'
+                }`}
+              >
+                <span className="block text-xs font-medium">{option.name}</span>
+                <span className={`block text-[10px] ${option.active ? 'text-stone-300' : 'text-stone-500'}`}>{option.detail}</span>
+              </button>
+            ))}
           </div>
           <Hint>
             {state.liningWalls || state.liningRoof
-              ? `Iznutra ${state.liningWalls && state.liningRoof ? 'na zidovima i ispod krova' : state.liningWalls ? 'na zidovima' : 'ispod krova'} ide mineralna vuna 10 cm, parna brana i OSB table 12 mm. U 3D se vide OSB table; najbolje kroz vrata ili kad skineš krov.${state.liningRoof ? ' Obloga krova je teška oko 12 kg/m² i uračunata je u proveru nosača; ako zbog nje nešto ne prolazi, videćeš upozorenje u delu Objekat.' : ''}`
-              : 'Bez izolacije je objekat leti vruć, a zimi hladan i vlaži se sa unutrašnje strane lima.'}
+              ? `Iznutra ${state.liningWalls && state.liningRoof ? 'na zidovima i ispod krova' : state.liningWalls ? 'na zidovima' : 'ispod krova'} ide mineralna vuna 10 cm, parna brana i OSB table 12 mm. U 3D se vide OSB table; najbolje kroz vrata ili kad skineš krov.${state.liningRoof ? ' Obloga krova je teška oko 12 kg/m² i uračunata je u proveru nosača; ako zbog nje nešto ne prolazi, videćeš upozorenje u delu Objekat.' : ''} `
+              : ''}
+            {cold === 'ceo objekat' && 'Bez izolacije je objekat leti vruć, a zimi hladan, i sa unutrašnje strane lima se skuplja vlaga.'}
+            {cold === 'krov' && 'Krov ostaje neizolovan: leti kroz njega ulazi toplota, a zimi se ispod lima skuplja vlaga (kondenz) i kaplje.'}
+            {cold === 'zidovi' && 'Zidovi ostaju neizolovani: zimi su hladni, a sa unutrašnje strane lima se skuplja vlaga.'}
+            {!cold && 'Ceo objekat je izolovan.'}
           </Hint>
         </>
       )}
