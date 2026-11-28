@@ -7,7 +7,7 @@ import { AssemblySheet, CuttingSheet, PanelSheet, PositionsSheet, ShoppingSheet,
 import { positionLookup } from '../cutting'
 import { ElevationSheet, PlanSheet, RoofPlanSheet, SectionSheet } from '../components/Drawings'
 import { LockedPreview } from '../components/LockedPreview'
-import { GarageView } from '../components/GarageView'
+import { GarageView } from '../components/Lazy3D'
 import { PatternSwatch } from '../components/PatternSwatch'
 import { LogoMark } from '../components/SiteHeader'
 import { INSULATION_OPTIONS, findRal, sceneMaterials } from '../materials'

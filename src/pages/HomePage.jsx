@@ -15,7 +15,7 @@ import { TrustBadge } from '../components/TrustBadge'
 import { GalleryGrid } from '../components/Gallery'
 import { useGallery } from '../gallery'
 import { initialScene, normalizeScene } from '../scene'
-import { GarageView } from '../components/GarageView'
+import { GarageView } from '../components/Lazy3D'
 import { LogoMark } from '../components/SiteHeader'
 import { SKILLS } from './craftsmen'
 

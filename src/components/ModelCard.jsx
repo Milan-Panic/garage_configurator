@@ -3,7 +3,7 @@ import { Eye, Ruler } from 'lucide-react'
 import { modelPrice, sceneViewProps } from '../modelView'
 import { formatRange } from '../pricing'
 import { viewsLabel } from '../views'
-import { GarageView } from './GarageView'
+import { GarageView } from './Lazy3D'
 
 const SHOT_VERSION = 1
 

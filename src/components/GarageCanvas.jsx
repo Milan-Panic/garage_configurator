@@ -25,6 +25,11 @@ const VIEWS = [
   { id: 'top', label: 'Odozgo', phi: 0.06, theta: 0 },
 ]
 
+// Telefon: manje piksela i manja mapa senki, da se prikaz ne seče i da baterija traje.
+const PHONE = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+const DPR = PHONE ? [1, 1.5] : [1, 2]
+const SHADOW_MAP = PHONE ? 1024 : 2048
+
 export function GarageCanvas({
   dimensions,
   wallMaterial,
@@ -114,7 +119,7 @@ export function GarageCanvas({
       <Canvas
         shadows
         frameloop="demand"
-        dpr={[1, 2]}
+        dpr={DPR}
         camera={{ position: [4.6, 3.5, 15], fov: 40, near: 0.1, far: 400 }}
         gl={{ antialias: true, alpha: true }}
         onCreated={(state) => {
@@ -135,7 +140,7 @@ export function GarageCanvas({
           position={[offsetX + 16, 24, 10]}
           intensity={1.75}
           castShadow
-          shadow-mapSize={[2048, 2048]}
+          shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]}
           shadow-camera-near={1}
           shadow-camera-far={90}
           shadow-camera-left={-30}

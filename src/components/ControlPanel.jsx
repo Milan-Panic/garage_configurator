@@ -4,6 +4,8 @@ import {
   AppWindow,
   CarFront,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCopy,
   Copy,
   DoorClosed,
@@ -90,6 +92,9 @@ const TABS = [
   { id: 'estimate', label: 'Računica', icon: ScrollText },
   { id: 'projects', label: 'Projekti', icon: FolderOpen },
 ]
+
+// Redosled koraka za dugmad „Nazad” i „Dalje” na telefonu. Projekti nisu korak.
+const STEPS = TABS.filter((entry) => entry.id !== 'projects')
 
 const STYLE_PRESETS = [
   {
@@ -194,8 +199,13 @@ export function ControlPanel(props) {
           ? { tone: 'bg-amber-400', text: 'Čuvam…' }
           : { tone: 'bg-emerald-500', text: 'Sačuvano' }
 
+  const step = mobileOpen ? STEPS.findIndex((entry) => entry.id === tab) : -1
+  const previous = step > 0 ? STEPS[step - 1] : null
+  const next = step >= 0 && step < STEPS.length - 1 ? STEPS[step + 1] : null
+  const stepping = step >= 0
+
   return (
-    <aside className="flex max-h-[50dvh] min-h-0 w-full shrink-0 flex-col border-b border-stone-200 bg-[var(--panel)] md:max-h-none md:w-[400px] md:border-r md:border-b-0">
+    <aside className="flex max-h-[52dvh] min-h-0 w-full shrink-0 flex-col border-t border-stone-200 bg-[var(--panel)] md:max-h-none md:w-[400px] md:border-t-0 md:border-r">
       <header className="space-y-1.5 border-b border-stone-200 bg-white px-3 pt-1.5 md:space-y-3 md:px-4 md:pt-4">
         <div className="flex items-center gap-1 md:gap-2">
           <div className="relative min-w-0 flex-1">
@@ -266,7 +276,18 @@ export function ControlPanel(props) {
         {tab === 'projects' && <ProjectsTab {...props} />}
       </div>
 
-      <footer className="flex items-center gap-3 border-t border-stone-200 bg-white px-3 py-1.5 md:px-4 md:py-3">
+      <footer className="flex items-center gap-2 border-t border-stone-200 bg-white px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:gap-3 md:px-4 md:py-3">
+        {stepping && (
+          <button
+            type="button"
+            aria-label={previous ? `Nazad: ${previous.label}` : 'Nazad'}
+            disabled={!previous}
+            onClick={() => previous && setTab(previous.id)}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-stone-300 text-stone-800 active:bg-stone-100 disabled:opacity-30 md:hidden"
+          >
+            <ChevronLeft size={22} />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -278,10 +299,23 @@ export function ControlPanel(props) {
           <span className="block text-[11px] leading-tight text-stone-500 md:text-xs">Okvirno, {VAT_LABEL}</span>
           <span className="font-display block truncate text-base leading-tight font-bold text-stone-950 tabular-nums md:text-xl">{formatRange(total)}</span>
         </button>
+        {next && (
+          <button
+            type="button"
+            onClick={() => setTab(next.id)}
+            className="btn-tape h-12 shrink-0 flex-col gap-0! px-4 leading-tight md:hidden!"
+          >
+            <span className="flex items-center gap-0.5 text-base">
+              Dalje
+              <ChevronRight size={18} />
+            </span>
+            <span className="text-[11px] font-semibold opacity-75">{next.label}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => navigate('/majstori')}
-          className="btn-tape px-3 py-2 text-sm md:px-4 md:py-2.5"
+          className={`btn-tape h-12 px-3 text-sm md:h-auto md:px-4 md:py-2.5 ${next ? 'max-md:hidden!' : ''}`}
         >
           <Send size={15} />
           Pošalji upit
