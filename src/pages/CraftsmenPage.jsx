@@ -14,6 +14,7 @@ import { badgeFor } from '../badges'
 import { navigate } from '../nav'
 import { useAccount } from '../account'
 import { jobsFor, skillName } from './craftsmen'
+import { levelOf } from '../levels'
 
 const SHOTS = [
   { id: 'ugao', label: 'Ugao', theta: 0.55 },
@@ -144,6 +145,8 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
       setError('Upit nije poslat. Za upit treba nalog, da bi odgovor majstora stigao na tvoj profil.')
       return
     }
+    // Firma i majstor odmah vide koji nivo usluge kupac želi.
+    const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, text.trim()].filter(Boolean).join('\n')
     const views = SHOTS.map((shot) => shots[shot.id]).filter(Boolean)
     const saved = []
     try {
@@ -159,7 +162,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             lastName,
             phone,
             email,
-            note,
+            note: withLevel(note),
             projectName,
             orientationTotal: quote[job.skill]?.total || 0,
             estimate: {
@@ -186,7 +189,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             lastName,
             phone,
             email,
-            note,
+            note: withLevel(note),
             projectName,
             items: entry.items,
           }),
@@ -363,6 +366,9 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             <span className="mb-1 block font-medium text-stone-800">Poruka</span>
             <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
           </label>
+          <p className="text-sm text-stone-700">
+            Nivo usluge: <span className="font-semibold text-stone-950">{levelOf(scene.level).name}</span>. Ide uz poruku, a menjaš ga u Računici.
+          </p>
           {error && <p className="text-sm text-red-700">{error}</p>}
           {sent.length > 0 && (
             <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">

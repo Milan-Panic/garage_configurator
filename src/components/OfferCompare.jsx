@@ -1,5 +1,6 @@
 import { ListChecks } from 'lucide-react'
 import { yearsLabel } from '../badges'
+import { SERVICE_LEVELS } from '../levels'
 import { navigate } from '../nav'
 import { formatDin } from '../prices'
 import { TrustBadge } from './TrustBadge'
@@ -14,6 +15,7 @@ export function OfferTerms({ offer }) {
     ['Garancija: konstrukcija / pokrivač / montaža', [terms.warrantyStructure, terms.warrantyCover, terms.warrantyWork].map((value) => (value ? yearsLabel(value) : '—')).join(' / ')],
     ['Rok montaže', terms.installDays ? `oko ${terms.installDays} dana` : 'nije upisan'],
     ['Avans', terms.deposit || 'nije upisan'],
+    ['Nivoi usluge', terms.levels?.length ? SERVICE_LEVELS.filter((level) => terms.levels.includes(level.id)).map((level) => level.name).join(', ') : 'nije upisano'],
   ]
   return (
     <span className="mt-1.5 block space-y-1">

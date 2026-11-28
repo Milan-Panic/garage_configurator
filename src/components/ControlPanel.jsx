@@ -58,8 +58,10 @@ import {
 import { navigate } from '../nav'
 import { packageOffers } from '../partners'
 import { formatDin, quoteItems } from '../prices'
-import { VAT_LABEL, formatRange } from '../pricing'
+import { VAT_LABEL, formatRange, formatSpan } from '../pricing'
 import { CostBox } from './CostBox'
+import { LevelPicker } from './LevelPicker'
+import { levelOf, levelSpan } from '../levels'
 import { OfferGuide, OfferTerms } from './OfferCompare'
 import { formatSavedAt } from '../projects'
 import { openAccountPrompt, useAccount } from '../account'
@@ -296,8 +298,12 @@ export function ControlPanel(props) {
           }}
           className="min-w-0 flex-1 text-left"
         >
-          <span className="block text-[11px] leading-tight text-stone-500 md:text-xs">Okvirno, {VAT_LABEL}</span>
-          <span className="font-display block truncate text-base leading-tight font-bold text-stone-950 tabular-nums md:text-xl">{formatRange(total)}</span>
+          <span className="block truncate text-[11px] leading-tight text-stone-500 md:text-xs">
+            {levelOf(props.scene.level).name}, okvirno {VAT_LABEL}
+          </span>
+          <span className="font-display block truncate text-base leading-tight font-bold text-stone-950 tabular-nums md:text-xl">
+            {total > 0 ? formatSpan(levelSpan(props.scene, props.quote, total, props.scene.level)) : '—'}
+          </span>
         </button>
         {next && (
           <button
@@ -1563,8 +1569,12 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
 
   return (
     <div className="space-y-6">
+      <Section icon={Layers} title="Šta želiš da firma uradi?">
+        <LevelPicker scene={scene} quote={quote} total={total} billing={billing} onChange={(level) => onSceneChange({ level })} />
+      </Section>
+
       <div className="rounded-xl bg-stone-900 p-4 text-white">
-        <p className="text-xs text-stone-400">Okvirna cena, {VAT_LABEL}</p>
+        <p className="text-xs text-stone-400">Materijal po poslovima, {VAT_LABEL}</p>
         <p className="mt-1 text-2xl font-semibold tabular-nums">{formatRange(total)}</p>
         <p className="mt-1 text-xs text-stone-400">
           okvirno {formatRange(total / Math.max(1, area))} po m² · nije ponuda firme

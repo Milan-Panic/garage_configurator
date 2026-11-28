@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { PriceEditor } from '../components/PriceEditor'
 import { ProtectionInfo } from '../components/Protection'
 import { CHARGE_KIND } from '../partners'
+import { SERVICE_LEVELS } from '../levels'
 import { PACKAGES, formatDin, packageName } from '../prices'
 
 const TOKEN_KEY = 'mera-partner-token'
@@ -235,6 +236,7 @@ function TermsForm({ terms = {}, onSave }) {
     deposit: terms.deposit || '',
     pricesWithVat: terms.pricesWithVat !== false,
     protection: Boolean(terms.protection),
+    levels: terms.levels || [],
   })
   const [note, setNote] = useState('')
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }))
@@ -257,6 +259,30 @@ function TermsForm({ terms = {}, onSave }) {
         <span className="mb-1 block font-medium text-stone-800">Avans</span>
         <input value={values.deposit} onChange={set('deposit')} maxLength={200} placeholder="npr. 30% avans uz avansni račun, ostatak po montaži" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
       </label>
+      <fieldset className="sm:col-span-2">
+        <legend className="mb-1 font-medium text-stone-800">Koje nivoe usluge nudiš</legend>
+        <div className="grid gap-1.5 sm:grid-cols-3">
+          {SERVICE_LEVELS.map((level) => (
+            <label key={level.id} className="flex items-start gap-2 rounded-lg border border-stone-200 p-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={values.levels.includes(level.id)}
+                onChange={(event) =>
+                  setValues((current) => ({
+                    ...current,
+                    levels: event.target.checked ? [...current.levels, level.id] : current.levels.filter((id) => id !== level.id),
+                  }))
+                }
+              />
+              <span>
+                <span className="block font-medium text-stone-900">{level.name}</span>
+                <span className="block text-xs text-stone-600">{level.detail}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label className="flex items-center gap-2 sm:col-span-2">
         <input type="checkbox" checked={values.pricesWithVat} onChange={(event) => setValues((current) => ({ ...current, pricesWithVat: event.target.checked }))} />
         Cene u mom cenovniku su sa PDV-om. Ako nisu, Mera kupcu dodaje 20% da ponude budu uporedive.
