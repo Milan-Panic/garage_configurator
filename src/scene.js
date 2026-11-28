@@ -7,6 +7,7 @@ import { BUILDING_TYPES, DEFAULT_CANOPY, DEFAULT_ELECTRIC, VENTILATION_OPTIONS, 
 import { DEFAULT_SITE, normalizeSite } from './site'
 import { DEFAULT_SKYLIGHTS, normalizeSkylights } from './skylights'
 import { DEFAULT_STRUCTURE, normalizeStructure } from './systems'
+import { DEFAULT_LEVEL, normalizeLevel } from './levels'
 
 const DOOR_STYLES = ['none', 'opening', 'sectional', 'tilt', 'single', 'double', 'roller']
 // Stilovi bez krila: nema materijala vrata, motora ni otvorenosti.
@@ -41,6 +42,7 @@ export const initialScene = {
   skylights: DEFAULT_SKYLIGHTS,
   units: 1,
   structure: DEFAULT_STRUCTURE,
+  level: DEFAULT_LEVEL,
 }
 
 export function scenesEqual(left, right) {
@@ -173,6 +175,7 @@ export function normalizeScene(raw) {
     skylights: normalizeSkylights(source.skylights),
     units: normalizeUnits(source.units),
     structure: normalizeStructure(source.structure),
+    level: normalizeLevel(source.level),
   }
 }
 

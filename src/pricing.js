@@ -39,6 +39,7 @@ export const EXTRA_COSTS = {
   assembly: [2500, 5000], // montaža celog objekta, RSD po m² osnove
   shellAssembly: [900, 1800], // montaža lima, panela i vrata kad je konstrukcija uračunata
   slabWork: [1500, 2500], // rad na betonskoj ploči, RSD po m²
+  slabFull: [4500, 7000], // ploča 15 cm sa mrežom, materijal i rad, kad ploča nije u crtežu
   transport: [10000, 40000],
   crane: [20000, 60000],
   permit: [40000, 150000],
