@@ -476,6 +476,24 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
             ? 'Na izloženom mestu objekat dobija jača ukrućenja, pa je malo skuplji.'
             : 'Izaberi Izloženo ako je objekat na brdu, na otvorenom polju ili na košavi.'}
         </Hint>
+        {/* Koliko je svaki deo konstrukcije opterećen snegom i vetrom; uvek vidljivo. */}
+        <div className="space-y-1.5">
+          <p className="text-sm text-stone-700">Opterećenje konstrukcije</p>
+          <ul className="space-y-1 text-xs">
+            {estimate.sizing.members.map((member) => {
+              const used = Math.round(member.check.use * 100)
+              return (
+                <li key={member.id} className="flex items-center gap-2">
+                  <span className="w-24 shrink-0 text-stone-600">{member.name}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded bg-stone-200">
+                    <span className={`block h-full ${used > 100 ? 'bg-red-500' : used > 85 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, used)}%` }} />
+                  </span>
+                  <span className={`w-10 shrink-0 text-right tabular-nums ${used > 100 ? 'font-semibold text-red-700' : 'text-stone-700'}`}>{used}%</span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
         <Expert title="Sneg, vetar i provera nosača">
         <Slider
           label="Nadmorska visina"
@@ -494,20 +512,6 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
           <Stat label="Sneg na krovu" value={`${String(snowLoad(site)).replace('.', ',')} kN/m²`} />
           <Stat label="Težina krova" value={`${estimate.sizing.loads.g.toFixed(2).replace('.', ',')} kN/m²`} />
         </div>
-        <ul className="space-y-1 text-xs">
-          {estimate.sizing.members.map((member) => {
-            const used = Math.round(member.check.use * 100)
-            return (
-              <li key={member.id} className="flex items-center gap-2">
-                <span className="w-24 shrink-0 text-stone-600">{member.name}</span>
-                <span className="h-1.5 flex-1 overflow-hidden rounded bg-stone-200">
-                  <span className={`block h-full ${used > 100 ? 'bg-red-500' : used > 85 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, used)}%` }} />
-                </span>
-                <span className={`w-10 shrink-0 text-right tabular-nums ${used > 100 ? 'font-semibold text-red-700' : 'text-stone-700'}`}>{used}%</span>
-              </li>
-            )
-          })}
-        </ul>
         <Hint>
           Presek nosača prati sneg i raspon: {estimate.profiles.rafter.name} preko {estimate.sizing.span.toFixed(2).replace('.', ',')} m. Vrednosti su okvirne; merodavan je proračun statičara po
           SRPS EN 1991.
