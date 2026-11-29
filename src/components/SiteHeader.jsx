@@ -37,12 +37,12 @@ export function SiteHeader() {
         </span>
       </a>
 
-      <span className="flex-1 lg:hidden" />
-      <nav className="hidden min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] lg:flex lg:justify-center" aria-label="Glavni meni">
+      <span className="flex-1 xl:hidden" />
+      <nav className="hidden min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] xl:flex xl:justify-center" aria-label="Glavni meni">
         {main.map((route) => (
           <NavLink key={route.path} route={route} active={path === route.path} />
         ))}
-        <span className="mx-3 hidden h-5 w-px self-center bg-white/15 lg:block" />
+        <span className="mx-3 hidden h-5 w-px self-center bg-white/15 xl:block" />
         {partner.map((route) => (
           <NavLink key={route.path} route={route} active={path === route.path} subtle />
         ))}
@@ -64,15 +64,15 @@ export function SiteHeader() {
         aria-expanded={open}
         aria-controls="mobilni-meni"
         aria-label={open ? 'Zatvori meni' : 'Otvori meni'}
-        className="my-2.5 flex shrink-0 items-center rounded-lg px-2 text-stone-200 hover:bg-white/10 hover:text-white lg:hidden"
+        className="my-2.5 flex shrink-0 items-center rounded-lg px-2 text-stone-200 hover:bg-white/10 hover:text-white xl:hidden"
       >
         {open ? <X size={24} /> : <Menu size={24} />}
       </button>
 
       {open && (
         <>
-          <button type="button" aria-label="Zatvori meni" onClick={() => setOpenFor(null)} className="fixed inset-0 top-[52px] z-40 bg-stone-950/40 lg:hidden" />
-          <nav id="mobilni-meni" aria-label="Glavni meni" className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-52px)] overflow-y-auto bg-stone-900 px-4 pb-5 shadow-xl lg:hidden">
+          <button type="button" aria-label="Zatvori meni" onClick={() => setOpenFor(null)} className="fixed inset-0 top-[52px] z-40 bg-stone-950/40 xl:hidden" />
+          <nav id="mobilni-meni" aria-label="Glavni meni" className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-52px)] overflow-y-auto bg-stone-900 px-4 pb-5 shadow-xl xl:hidden">
             <ul className="divide-y divide-white/10">
               {[...main, ...EXTRA].map((route) => (
                 <MenuItem key={route.path} route={route} active={path === route.path} />
