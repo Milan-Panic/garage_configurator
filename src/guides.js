@@ -7,19 +7,19 @@ export const GUIDES = [
     slug: 'koliko-kosta-montazna-garaza',
     title: 'Koliko košta montažna garaža',
     description: 'Okvirne cene montažnih garaža po veličini, šta ulazi u cenu i koji troškovi dolaze posebno. Cene se računaju iz istog cenovnika kao konfigurator.',
-    reviewed: false,
+    reviewed: true,
   },
   {
     slug: 'lim-0-5-ili-0-7',
     title: 'Lim 0,5 ili 0,7 mm: koji izabrati',
     description: 'Razlika između tanjeg i debljeg trapeznog lima za garažu i halu: nosivost, sneg, grad, buka i cena. Šta da pitaš firmu pre nego što platiš.',
-    reviewed: false,
+    reviewed: true,
   },
   {
     slug: 'sta-ulazi-u-cenu',
     title: 'Šta ulazi u cenu montažnog objekta',
     description: 'Materijal, montaža, ploča, prevoz, dizalica, struja i papiri: šta je obično u ponudi, a šta se doplaćuje. Kako da uporediš dve ponude.',
-    reviewed: false,
+    reviewed: true,
   },
 ]
 
@@ -38,7 +38,7 @@ export const CITIES = [
 ]
 
 // Sve stranice po gradovima dele isti tekst, pa se pregledaju zajedno.
-export const CITY_PAGES_REVIEWED = false
+export const CITY_PAGES_REVIEWED = true
 
 export const guidePath = (slug) => `/vodic/${slug}`
 export const cityPath = (slug) => `/montazne-garaze/${slug}`
