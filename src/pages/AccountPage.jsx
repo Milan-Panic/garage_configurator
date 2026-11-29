@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PasswordInput } from '../components/PasswordInput'
 import { FolderOpen, LogOut, Trash2 } from 'lucide-react'
 import {
   changePassword,
@@ -491,7 +492,11 @@ function Field({ label, value, onChange, type = 'text', autoComplete }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-stone-700">{label}</span>
-      <input type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-[15px]" />
+      {type === 'password' ? (
+        <PasswordInput value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-[15px]" />
+      ) : (
+        <input type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-[15px]" />
+      )}
     </label>
   )
 }

@@ -153,8 +153,9 @@ function seedCraftsmen() {
 }
 
 function seedAdmin() {
+  // Prvi admin se pravi samo kad nijednog nema; posle se nalog menja u bazi, a ADMIN_EMAIL ostaje adresa za obaveštenja.
   const email = adminEmail()
-  const existing = database.prepare('SELECT id FROM admins WHERE email = ?').get(email)
+  const existing = database.prepare('SELECT id FROM admins LIMIT 1').get()
   if (existing) return
   database.prepare('INSERT INTO admins (id, email, name, password_hash) VALUES (?, ?, ?, ?)').run(
     'admin',
