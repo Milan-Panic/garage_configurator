@@ -1,4 +1,5 @@
-import { CircleUser } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CircleUser, Menu, X } from 'lucide-react'
 import { openAccountPrompt, useAccount } from '../account'
 import { navigate, ROUTES, usePath } from '../nav'
 
@@ -6,9 +7,19 @@ export function SiteHeader() {
   const path = usePath()
   const main = ROUTES.filter((route) => route.main && route.path !== '/')
   const partner = ROUTES.filter((route) => !route.main)
+  // Na telefonu i užim ekranima meni je iza dugmeta; zatvara se kad se ode na drugu stranu.
+  const [openFor, setOpenFor] = useState(null)
+  const open = openFor === path
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (event) => event.key === 'Escape' && setOpenFor(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   return (
-    <header className="flex shrink-0 items-stretch gap-4 bg-stone-900 px-4 text-stone-300 md:px-6">
+    <header className="relative flex shrink-0 items-stretch gap-2 bg-stone-900 px-4 text-stone-300 md:gap-4 md:px-6">
       <a
         href="/"
         aria-label="Mera, početna strana"
@@ -26,7 +37,8 @@ export function SiteHeader() {
         </span>
       </a>
 
-      <nav className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] md:justify-center" aria-label="Glavni meni">
+      <span className="flex-1 lg:hidden" />
+      <nav className="hidden min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] lg:flex lg:justify-center" aria-label="Glavni meni">
         {main.map((route) => (
           <NavLink key={route.path} route={route} active={path === route.path} />
         ))}
@@ -46,6 +58,35 @@ export function SiteHeader() {
         </button>
       )}
       <AccountLink active={path === '/nalog'} />
+      <button
+        type="button"
+        onClick={() => setOpenFor(open ? null : path)}
+        aria-expanded={open}
+        aria-controls="mobilni-meni"
+        aria-label={open ? 'Zatvori meni' : 'Otvori meni'}
+        className="my-2.5 flex shrink-0 items-center rounded-lg px-2 text-stone-200 hover:bg-white/10 hover:text-white lg:hidden"
+      >
+        {open ? <X size={24} /> : <Menu size={24} />}
+      </button>
+
+      {open && (
+        <>
+          <button type="button" aria-label="Zatvori meni" onClick={() => setOpenFor(null)} className="fixed inset-0 top-[52px] z-40 bg-stone-950/40 lg:hidden" />
+          <nav id="mobilni-meni" aria-label="Glavni meni" className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-52px)] overflow-y-auto bg-stone-900 px-4 pb-5 shadow-xl lg:hidden">
+            <ul className="divide-y divide-white/10">
+              {[...main, ...EXTRA].map((route) => (
+                <MenuItem key={route.path} route={route} active={path === route.path} />
+              ))}
+            </ul>
+            <p className="mt-4 mb-1 text-xs font-semibold tracking-wide text-stone-500 uppercase">Za firme i majstore</p>
+            <ul className="divide-y divide-white/10">
+              {partner.map((route) => (
+                <MenuItem key={route.path} route={route} active={path === route.path} subtle />
+              ))}
+            </ul>
+          </nav>
+        </>
+      )}
     </header>
   )
 }
@@ -66,6 +107,30 @@ function AccountLink({ active }) {
       <span className="hidden max-w-[10rem] truncate md:inline">{user ? user.name.split(' ')[0] : 'Prijava'}</span>
       <span className="sr-only md:hidden">{user ? 'Moj nalog' : 'Prijava'}</span>
     </button>
+  )
+}
+
+// Strane koje su u meniju na telefonu, a na računaru su u podnožju naslovne.
+const EXTRA = [
+  { path: '/vodici', label: 'Vodiči' },
+  { path: '/galerija', label: 'Završeni objekti' },
+]
+
+function MenuItem({ route, active, subtle = false }) {
+  return (
+    <li>
+      <a
+        href={route.path}
+        aria-current={active ? 'page' : undefined}
+        onClick={(event) => {
+          event.preventDefault()
+          navigate(route.path)
+        }}
+        className={`flex items-center gap-3 border-l-[3px] py-3.5 pl-3 ${subtle ? 'text-[15px]' : 'text-lg font-semibold'} ${active ? 'border-tape text-white' : subtle ? 'border-transparent text-stone-400' : 'border-transparent text-stone-200'}`}
+      >
+        {route.label}
+      </a>
+    </li>
   )
 }
 
