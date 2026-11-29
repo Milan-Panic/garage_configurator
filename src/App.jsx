@@ -26,6 +26,9 @@ import { diyOrder, loadBilling, unlockProject, useBilling } from './billing/paym
 import { diyPrice, footprintArea } from './billing/plans'
 import { loadAccount, readAccount, requireAccount, useAccount } from './account'
 import { readDraft, writeDraft } from './draft'
+import { claimGuestInquiries } from './guest'
+import { GuidePage, GuidesIndex, CityPage } from './pages/GuidePage'
+import { TrackPage } from './pages/TrackPage'
 import { clampDimension } from './config'
 import { settleCar, settleFurniture } from './collide'
 import { DOOR_MATERIALS, doorMaterialsFor, sceneMaterials } from './materials'
@@ -215,8 +218,39 @@ function Configurator({ boot }) {
   const path = usePath()
   const resetMatch = /^\/nalog\/nova-lozinka\/([a-f0-9]{48})$/.exec(path)
   const profileMatch = /^\/(firma|majstor)\/([^/]+)$/.exec(path)
+  const guideMatch = /^\/vodic\/([a-z0-9-]+)$/.exec(path)
+  const cityMatch = /^\/montazne-garaze\/([a-z0-9-]+)$/.exec(path)
+  const trackMatch = /^\/pracenje\/(gost-[a-f0-9]{24})$/.exec(path)
+  const shareMatch = /^\/deljeno\/([a-f0-9]{6,20})$/.exec(path)
   const account = useAccount()
   const userId = account.user?.id ?? null
+
+  // Posle prijave upiti poslati bez naloga iz ovog pregledača prelaze na nalog.
+  useEffect(() => {
+    if (userId) claimGuestInquiries().catch(() => {})
+  }, [userId])
+
+  // Deljeni link otvara isti objekat kao novi, nesačuvan crtež.
+  const shareId = shareMatch?.[1] ?? null
+  const [shareProblem, setShareProblem] = useState('')
+  useEffect(() => {
+    if (!shareId) return
+    let stop = false
+    fetch('/api/shares/' + shareId)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Link više ne važi.'))))
+      .then((payload) => {
+        if (stop) return
+        if (startFromRef.current(payload.scene, 'objektom iz linka') === false) {
+          setShareProblem('Deljeni objekat nije otvoren, tvoj crtež je ostao. Sačuvaj ga, pa otvori link ponovo.')
+          return
+        }
+        if (payload.name) setProjectName(payload.name)
+      })
+      .catch((error) => !stop && setShareProblem(error.message))
+    return () => {
+      stop = true
+    }
+  }, [shareId])
   // Za koji nalog je biblioteka učitana; kad se promeni prijava, biblioteka se učitava ponovo.
   const libraryOwner = useRef(boot.owner)
   const activeProject = library.projects.find((project) => project.id === library.activeId) ?? null
@@ -417,9 +451,11 @@ function Configurator({ boot }) {
     storeLibrary({ ...libraryRef.current, activeId: null })
   }
 
-  function startFrom(source) {
+  const startFromRef = useRef(null)
+  startFromRef.current = startFrom
+  function startFrom(source, what = 'ovim primerom') {
     if (!libraryRef.current.activeId && isSceneDirty(null, nameRef.current, sceneRef.current)) {
-      if (!window.confirm('Trenutni projekat nije sačuvan. Da li da ga zamenim ovim primerom?')) return
+      if (!window.confirm(`Trenutni projekat nije sačuvan. Da li da ga zamenim ${what}?`)) return false
     }
     const nextScene = normalizeScene(source)
     adoptIds(nextScene)
@@ -761,7 +797,8 @@ function Configurator({ boot }) {
     onUnlock: unlockFromSubscription,
   }
 
-  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/cene', '/radionica', '/partner', '/admin', '/ponuda', '/paketi', '/nalog', '/galerija']
+  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/cene', '/radionica', '/partner', '/admin', '/ponuda', '/paketi', '/nalog', '/galerija', '/vodici']
+  const routed = profileMatch || guideMatch || cityMatch || trackMatch || shareMatch
 
   return (
     <>
@@ -785,7 +822,14 @@ function Configurator({ boot }) {
       {path === '/partner' && <PartnerPage />}
       {path === '/admin' && <AdminPage />}
       {profileMatch && <ProfilePage key={path} kind={profileMatch[1] === 'firma' ? 'partner' : 'craftsman'} id={decodeURIComponent(profileMatch[2])} />}
-      {!pages.includes(path) && !resetMatch && !profileMatch && <HomePage onStartFrom={startFrom} onQuiz={() => setQuizOpen(true)} />}
+      {path === '/vodici' && <GuidesIndex />}
+      {guideMatch && <GuidePage key={path} slug={guideMatch[1]} />}
+      {cityMatch && <CityPage key={path} slug={cityMatch[1]} />}
+      {trackMatch && <TrackPage key={path} guestKey={trackMatch[1]} />}
+      {shareMatch && (
+        <div className="mx-auto max-w-xl px-6 py-10 text-stone-700">{shareProblem ? <p>{shareProblem}</p> : <p>Otvaram deljeni objekat…</p>}</div>
+      )}
+      {!pages.includes(path) && !resetMatch && !routed && <HomePage onStartFrom={startFrom} onQuiz={() => setQuizOpen(true)} />}
       {quizOpen && (
         <StartQuiz
           onClose={closeQuiz}

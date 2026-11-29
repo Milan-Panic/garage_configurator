@@ -2,6 +2,19 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { configureMail, mailReady, sendMail } from './mailer.js'
 import { modelViews, recordModelView } from './statsDb.js'
+import {
+  GUEST_KEY,
+  adminComments,
+  claimGuest,
+  createComment,
+  createShare,
+  moderateComment,
+  newGuestKey,
+  openShare,
+  pendingComments,
+  shareStats,
+  topicComments,
+} from './communityDb.js'
 import { adminReviews, createReview, galleryItems, reviewPhotoPath, setReviewHidden } from './reviewDb.js'
 import {
   adminEmail,
@@ -60,6 +73,7 @@ import {
   markLeadContacted,
 } from './partnerDb.js'
 import { PACKAGES } from '../src/prices.js'
+import { publishedGuidePaths } from '../src/guides.js'
 import {
   changePassword,
   createReset,
@@ -195,14 +209,72 @@ function createMiddleware(root) {
     }
     if (url === '/api/partner-leads' && req.method === 'POST') {
       const user = currentUser(req)
-      if (!user) return sendJson(res, 401, { error: 'Za upit firmi prijavi se na nalog.' })
       handleJson(req, res, async (raw) => {
-        const projectId = ownsProject(user.id, raw.projectId) ? raw.projectId : null
-        const result = createLead({ ...raw, customerKey: user.id, projectId })
+        // Bez naloga: upit ide pod tajnim ključem koji je i link za praćenje.
+        const customerKey = user ? user.id : guestKey(raw.guestKey)
+        if (!user && (raw.website || limited(req, 'upit', 30))) return sendJson(res, 429, { error: 'Previše upita za kratko vreme. Pokušaj ponovo za sat vremena.' })
+        const projectId = user && ownsProject(user.id, raw.projectId) ? raw.projectId : null
+        const result = createLead({ ...raw, customerKey, projectId })
         if (result.error) return sendJson(res, 400, result)
         await notifyNewLead(result.lead).catch((error) => console.error(error))
-        sendJson(res, 200, { id: result.id, code: result.code })
+        sendJson(res, 200, { id: result.id, code: result.code, guestKey: user ? null : customerKey })
       })
+      return
+    }
+    // Praćenje upita poslatih bez naloga, preko tajnog linka.
+    const track = /^\/api\/track\/([^/]+)$/.exec(url || '')
+    if (track && req.method === 'GET') {
+      const key = decodeURIComponent(track[1])
+      if (!GUEST_KEY.test(key)) return sendJson(res, 404, { error: 'Link za praćenje nije ispravan.' })
+      sendJson(res, 200, { inquiries: customerInquiries(key), leads: customerLeads(key) })
+      return
+    }
+    if (url === '/api/customer/claim' && req.method === 'POST') {
+      const user = currentUser(req)
+      if (!user) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      handleJson(req, res, (raw) => sendJson(res, 200, { moved: claimGuest(raw.key, user.id) }))
+      return
+    }
+    // Deljeni crtež: link koji otvara isti objekat u konfiguratoru.
+    if (url === '/api/shares' && req.method === 'POST') {
+      handleJson(req, res, (raw) => {
+        if (limited(req, 'deljenje', 40)) return sendJson(res, 429, { error: 'Previše deljenja za kratko vreme.' })
+        const result = createShare(raw)
+        sendJson(res, result.error ? 400 : 200, result)
+      })
+      return
+    }
+    const share = /^\/api\/shares\/([a-f0-9]{6,20})$/.exec(url || '')
+    if (share && req.method === 'GET') {
+      const found = openShare(share[1])
+      if (!found) return sendJson(res, 404, { error: 'Link više ne važi.' })
+      sendJson(res, 200, found)
+      return
+    }
+    // Komentari ispod dozvola i vodiča; vide se tek posle odobrenja.
+    if (url === '/api/comments' && req.method === 'GET') {
+      const topic = new URL(req.url, 'http://mera').searchParams.get('topic') || ''
+      sendJson(res, 200, { comments: topicComments(topic) })
+      return
+    }
+    if (url === '/api/comments' && req.method === 'POST') {
+      handleJson(req, res, (raw) => {
+        if (raw.website || limited(req, 'komentar', 8)) return sendJson(res, 429, { error: 'Previše poruka za kratko vreme. Pokušaj ponovo kasnije.' })
+        const result = createComment(raw)
+        sendJson(res, result.error ? 400 : 200, result)
+      })
+      return
+    }
+    if (url === '/api/sitemap.xml' || url === '/sitemap.xml') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8')
+      res.end(sitemap(req))
+      return
+    }
+    if (url === '/robots.txt') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end(`User-agent: *\nDisallow: /admin\nDisallow: /partner\nDisallow: /radionica\nDisallow: /nalog\nDisallow: /pracenje/\nSitemap: ${origin(req)}/sitemap.xml\n`)
       return
     }
     if (url === '/api/customer/leads' && req.method === 'GET') {
@@ -338,12 +410,25 @@ function createMiddleware(root) {
             mail: recentMail(),
             mailReady: mailReady(),
             reviews: adminReviews(),
+            comments: adminComments(),
+            pendingComments: pendingComments(),
+            shares: shareStats(),
           })
         })
         .catch((error) => {
           console.error(error)
           sendJson(res, 500, { error: 'Upiti nisu učitani.' })
         })
+      return
+    }
+    if (url?.startsWith('/api/admin/comments/') && req.method === 'PUT') {
+      const admin = adminFromToken(bearer(req))
+      if (!admin) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      const id = decodeURIComponent(url.slice('/api/admin/comments/'.length))
+      handleJson(req, res, (raw) => {
+        const result = moderateComment(id, raw)
+        sendJson(res, result.error ? 400 : 200, result)
+      })
       return
     }
     if (url?.startsWith('/api/admin/reviews/') && req.method === 'PUT') {
@@ -520,15 +605,17 @@ async function handleInquiry(root, req, res) {
     return
   }
   const user = currentUser(req)
-  if (!user) {
-    sendJson(res, 401, { error: 'Za upit majstoru prijavi se na nalog.' })
-    return
-  }
   const raw = parseJson(await readBody(req))
   if (!raw) {
     sendJson(res, 400, { error: 'Telo zahteva nije ispravan JSON.' })
     return
   }
+  // Bez naloga: upit ide pod tajnim ključem koji je i link za praćenje. Admin ga odobrava kao i ostale.
+  if (!user && (raw.website || limited(req, 'upit', 30))) {
+    sendJson(res, 429, { error: 'Previše upita za kratko vreme. Pokušaj ponovo za sat vremena.' })
+    return
+  }
+  const customerKey = user ? user.id : guestKey(raw.guestKey)
   const idPreview = `upit-${Date.now().toString(36)}`
   const directory = path.resolve(root, 'data/inquiries')
   await fs.mkdir(directory, { recursive: true })
@@ -541,15 +628,46 @@ async function handleInquiry(root, req, res) {
     await fs.writeFile(path.join(directory, fileName), Buffer.from(match[1], 'base64'))
     views.push(fileName)
   }
-  const projectId = ownsProject(user.id, raw.projectId) ? raw.projectId : null
-  const result = createInquiry({ ...raw, views, customerKey: user.id, projectId })
+  const projectId = user && ownsProject(user.id, raw.projectId) ? raw.projectId : null
+  const result = createInquiry({ ...raw, views, customerKey, projectId })
   if (result.error) {
     sendJson(res, 400, result)
     return
   }
   const inquiry = getInquiry(result.id)
   await notifyNewInquiry(inquiry).catch((error) => console.error(error))
-  sendJson(res, 200, { id: result.id, status: 'pending' })
+  sendJson(res, 200, { id: result.id, status: 'pending', guestKey: user ? null : customerKey })
+}
+
+function guestKey(value) {
+  return GUEST_KEY.test(String(value || '')) ? value : newGuestKey()
+}
+
+// Jednostavna zaštita od spama: najviše max zahteva po adresi na sat, po vrsti.
+const hits = new Map()
+function limited(req, bucket, max, windowMs = 3_600_000) {
+  const forwarded = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+  const key = `${bucket}:${forwarded || req.socket?.remoteAddress || '?'}`
+  const now = Date.now()
+  const recent = (hits.get(key) || []).filter((at) => now - at < windowMs)
+  recent.push(now)
+  hits.set(key, recent)
+  if (hits.size > 5000) hits.clear()
+  return recent.length > max
+}
+
+function origin(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost')
+  const proto = String(req.headers['x-forwarded-proto'] || (host.startsWith('localhost') ? 'http' : 'https')).split(',')[0]
+  return `${proto}://${host}`
+}
+
+// Mapa sajta: stalne strane i samo vodiči koje je vlasnik pregledao.
+function sitemap(req) {
+  const base = origin(req)
+  const paths = ['/', '/modeli', '/konfigurator', '/dozvole', '/galerija', '/vodici', ...publishedGuidePaths()]
+  const urls = paths.map((entry) => `  <url><loc>${base}${entry === '/' ? '' : entry}</loc></url>`).join('\n')
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
 
 async function notifyNewInquiry(inquiry) {
@@ -575,6 +693,7 @@ async function notifyNewInquiry(inquiry) {
   })
   await deliver({
     to: inquiry.customer_email,
+    track: inquiry.customer_key,
     subject: `Upit je primljen: ${skillLabel(inquiry.skill)}`,
     text: [
       `Zdravo ${inquiry.first_name || inquiry.customer_name},`,
@@ -610,6 +729,7 @@ async function notifyApproved(inquiry) {
   })
   await deliver({
     to: inquiry.customer_email,
+    track: inquiry.customer_key,
     subject: `Upit je poslat majstoru: ${skillLabel(inquiry.skill)}`,
     text: [
       `Zdravo ${inquiry.first_name || inquiry.customer_name},`,
@@ -626,6 +746,7 @@ async function notifyRejected(inquiry) {
   if (!inquiry?.customer_email) return
   await deliver({
     to: inquiry.customer_email,
+    track: inquiry.customer_key,
     subject: `Upit nije odobren: ${skillLabel(inquiry.skill)}`,
     text: [
       `Zdravo ${inquiry.first_name || inquiry.customer_name},`,
@@ -695,6 +816,7 @@ async function notifyNewLead(lead) {
   })
   await deliver({
     to: lead.customer_email,
+    track: lead.customer_key,
     subject: `Upit je primljen: ${label}`,
     text: [
       `Zdravo ${lead.first_name},`,
@@ -713,6 +835,7 @@ async function notifyLeadDecision(lead) {
   if (lead.status === 'rejected') {
     await deliver({
       to: lead.customer_email,
+      track: lead.customer_key,
       subject: `Upit nije odobren: ${label}`,
       text: [`Zdravo ${lead.first_name},`, '', `Upit firmi ${lead.partner?.name} za paket „${label}” nije prosleđen.`, '', 'Mera'].join('\n'),
     })
@@ -735,6 +858,7 @@ async function notifyLeadDecision(lead) {
   })
   await deliver({
     to: lead.customer_email,
+    track: lead.customer_key,
     subject: `Upit je poslat firmi: ${label}`,
     text: [
       `Zdravo ${lead.first_name},`,
@@ -750,7 +874,9 @@ async function notifyLeadDecision(lead) {
 
 async function deliver(message) {
   if (!message.to) return null
-  const entry = await sendMail(message)
+  const { track: key, ...mail } = message
+  if (GUEST_KEY.test(String(key || ''))) mail.text = `${mail.text}\n\nPrati upit: ${publicUrl()}/pracenje/${key}\nKad napraviš nalog, upit prelazi na njega i možeš da oceniš posao.`
+  const entry = await sendMail(mail)
   logMail(entry)
   return entry
 }

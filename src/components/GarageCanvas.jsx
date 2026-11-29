@@ -2,8 +2,9 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Box, Camera, Eye, EyeOff, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
+import { Box, Camera, Eye, EyeOff, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Send, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
 import { ArPanel } from './ArPanel'
+import { ShareDialog } from './ShareDialog'
 import { formatMeters } from '../config'
 import { roofGeometry } from '../roof'
 import { Car } from './Car'
@@ -64,6 +65,7 @@ export function GarageCanvas({
   // Zaključan raspored: predmeti, prozori i vrata se ne pomeraju slučajnim prevlačenjem.
   const [locked, setLocked] = useState(false)
   const [camera, setCamera] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [yard, setYard] = useState(false)
   // Kupčeva fotografija placa kao pozadina. Ostaje samo u ovom pregledaču.
   const [photo, setPhoto] = useState(null)
@@ -364,9 +366,32 @@ export function GarageCanvas({
             <Camera size={14} />
             Slika
           </button>
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            title="Pošalji crtež na Viber ili kopiraj link"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100"
+          >
+            <Send size={14} />
+            Pošalji
+          </button>
         </div>
       </div>
 
+      {sharing && (
+        <ShareDialog
+          scene={scene}
+          name={projectName}
+          getImage={() => {
+            // Slika trenutnog pogleda za deljenje sa telefona.
+            const state = three.current
+            if (!state) return Promise.resolve(null)
+            state.gl.render(state.scene, state.camera)
+            return new Promise((resolve) => state.gl.domElement.toBlob(resolve, 'image/png'))
+          }}
+          onClose={() => setSharing(false)}
+        />
+      )}
       {camera && <ArPanel getBuilding={() => three.current?.scene.getObjectByName('mera-building')} onClose={() => setCamera(false)} />}
       <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-3 rounded-xl border border-white/60 bg-white/85 px-2.5 py-1.5 text-xs md:bottom-3 md:left-3 md:px-3 md:py-2 md:text-sm text-stone-700 shadow-sm backdrop-blur">
         <Maximize2 size={16} className="text-stone-400" aria-hidden="true" />

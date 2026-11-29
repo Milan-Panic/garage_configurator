@@ -16,6 +16,8 @@ export function AdminPage() {
   const [mail, setMail] = useState([])
   const [mailReady, setMailReady] = useState(false)
   const [reviews, setReviews] = useState([])
+  const [comments, setComments] = useState([])
+  const [shares, setShares] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -40,6 +42,8 @@ export function AdminPage() {
         setMail(payload.mail || [])
         setMailReady(Boolean(payload.mailReady))
         setReviews(payload.reviews || [])
+        setComments(payload.comments || [])
+        setShares(payload.shares || null)
       }
     }
     load().catch(() => {})
@@ -115,6 +119,17 @@ export function AdminPage() {
     })
     const payload = await response.json().catch(() => ({}))
     if (response.ok) setReviews(payload.reviews || [])
+  }
+
+  // Komentari: vide se na strani tek posle odobrenja, uz odgovor Mere.
+  async function moderate(id, change) {
+    const response = await fetch(`/api/admin/comments/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(change),
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (response.ok) setComments(payload.comments || [])
   }
 
   const pending = inquiries.filter((item) => item.status === 'pending')
@@ -205,6 +220,24 @@ export function AdminPage() {
                 <InquiryCard key={item.id} item={item} />
               ))}
             </section>
+
+            <section className="space-y-3">
+              <h2 className="text-xl font-semibold text-stone-950">Komentari na dozvolama i vodičima</h2>
+              {comments.length === 0 && <p className="text-sm text-stone-600">Još nema komentara.</p>}
+              {comments.map((item) => (
+                <CommentRow key={item.id} item={item} onModerate={moderate} />
+              ))}
+            </section>
+
+            {shares && (
+              <section className="space-y-2">
+                <h2 className="text-xl font-semibold text-stone-950">Deljenje crteža</h2>
+                <p className="text-sm text-stone-700">
+                  U poslednjih 30 dana: {shares.last30} deljenja.{' '}
+                  {shares.channels.map((entry) => `${entry.channel === 'viber' ? 'Viber' : entry.channel === 'share' ? 'deljenje sa telefona' : 'kopiran link'}: ${entry.count} (otvoreno ${entry.opens} puta)`).join(' · ') || 'Još niko nije delio crtež.'}
+                </p>
+              </section>
+            )}
 
             <section className="space-y-3">
               <h2 className="text-xl font-semibold text-stone-950">Ocene kupaca</h2>
@@ -389,4 +422,32 @@ function statusText(status) {
   if (status === 'declined') return 'majstor odbio'
   if (status === 'paid') return 'kontakt otvoren (stari model)'
   return status
+}
+
+function CommentRow({ item, onModerate }) {
+  const [reply, setReply] = useState(item.reply || '')
+  const where = item.topic === 'dozvole' ? 'Dozvole' : item.topic.startsWith('grad-') ? `Grad: ${item.topic.slice(5)}` : `Vodič: ${item.topic.replace(/^vodic-/, '')}`
+  return (
+    <article className={`rounded-lg border bg-white p-3 text-sm ${item.approved ? 'border-stone-200' : 'border-amber-400'}`}>
+      <p className="text-xs text-stone-500">
+        {where} · {item.name}
+        {item.city ? `, ${item.city}` : ''} · {new Date(item.createdAt).toLocaleString('sr-Latn-RS')} · {item.approved ? 'objavljen' : 'čeka odobrenje'}
+      </p>
+      <p className="mt-1 whitespace-pre-line text-stone-900">{item.body}</p>
+      <textarea value={reply} onChange={(event) => setReply(event.target.value)} rows={2} placeholder="Odgovor Mere (nije obavezan)" className="mt-2 w-full rounded-lg border border-stone-300 px-3 py-2" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={() => onModerate(item.id, { approved: true, reply })} className="rounded-lg bg-stone-900 px-3 py-1.5 font-medium text-white">
+          {item.approved ? 'Sačuvaj odgovor' : 'Objavi'}
+        </button>
+        {item.approved && (
+          <button type="button" onClick={() => onModerate(item.id, { approved: false, reply })} className="rounded-lg border border-stone-300 px-3 py-1.5">
+            Skloni sa strane
+          </button>
+        )}
+        <button type="button" onClick={() => onModerate(item.id, { remove: true })} className="rounded-lg border border-red-300 px-3 py-1.5 text-red-700">
+          Obriši
+        </button>
+      </div>
+    </article>
+  )
 }

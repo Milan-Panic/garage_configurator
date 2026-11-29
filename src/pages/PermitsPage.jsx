@@ -1,4 +1,6 @@
 import { navigate } from '../nav'
+import { Comments } from '../components/Comments'
+import { useMeta } from '../meta'
 
 const LAW = {
   label: 'Zakon o planiranju i izgradnji',
@@ -88,6 +90,7 @@ function SourceLink({ source }) {
 }
 
 export function PermitsPage() {
+  useMeta({ title: 'Dozvole za montažne objekte', description: 'Kada za garažu, ostavu ili halu treba dozvola, koji su koraci i gde se proverava. Uz izvore iz propisa.' })
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-10">
@@ -153,6 +156,8 @@ export function PermitsPage() {
             </li>
           ))}
         </ul>
+
+        <Comments topic="dozvole" title="Pitanja i iskustva sa dozvolama" />
       </div>
     </div>
   )

@@ -116,7 +116,7 @@ const FEATURES = [
 
 const QUESTIONS = [
   ['Da li je cena ponuda?', 'Ne. To je okvirna cena materijala sa PDV-om, data kao raspon. Pored nje piše šta nije uračunato (montaža, prevoz, ploča, dozvola) i koliko to okvirno košta. Ponuda je cena koju firma ili majstor da za tvoj objekat.'],
-  ['Da li treba nalog?', 'Za crtanje ne treba: trenutni crtež se pamti u pregledaču. Nalog treba kad čuvaš projekte, šalješ upit ili kupuješ paket. Pravi se imejlom ili preko Google-a.'],
+  ['Da li treba nalog?', 'Ne treba za crtanje, računicu ni upit: crtež se pamti u pregledaču, a upit šalješ sa imenom, imejlom i telefonom i pratiš ga preko linka. Nalog treba kad čuvaš projekte na više uređaja ili kupuješ paket „Uradi sam“. Pravi se imejlom ili preko Google-a.'],
   ['Kada majstor dobija moj broj?', 'Kad prihvati upit i unese svoju cenu. Tada i ti vidiš njegov telefon. Upit i kontakt ne plaćaš.'],
   ['Šta se plaća?', 'Dokumentacija za izradu: crteži sa kotama, spisak profila, raspored rezanja i lista za nabavku. Konfigurator, orijentaciona cena i upiti su besplatni. Cene su na strani Paketi.'],
   ['Da li je ponuda firme konačna?', 'Ne. Računa se iz cenovnika firme za tvoje količine. Firma potvrđuje konačnu cenu i dostavu kad dobije upit.'],
@@ -493,6 +493,12 @@ export function HomePage({ onStartFrom, onQuiz }) {
             <span className="font-display text-lg font-bold text-white">Mera</span>
             <span>Montažni objekti po meri</span>
           </span>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Korisno">
+            <a href="/vodici" onClick={(event) => { event.preventDefault(); navigate('/vodici') }} className="hover:text-white">Vodiči</a>
+            <a href="/galerija" onClick={(event) => { event.preventDefault(); navigate('/galerija') }} className="hover:text-white">Završeni objekti</a>
+            <a href="/dozvole" onClick={(event) => { event.preventDefault(); navigate('/dozvole') }} className="hover:text-white">Dozvole</a>
+            <a href="/montazne-garaze/beograd" onClick={(event) => { event.preventDefault(); navigate('/montazne-garaze/beograd') }} className="hover:text-white">Garaže po gradovima</a>
+          </nav>
           <span>Cene su okvirne, sa PDV-om. Količine nisu statički proračun.</span>
         </div>
       </footer>

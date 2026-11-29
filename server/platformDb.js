@@ -4,6 +4,7 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { openAccounts } from './accountDb.js'
 import { openPartners } from './partnerDb.js'
+import { openCommunity } from './communityDb.js'
 import { openReviews, reviewedJob, reviewsFor, reviewSummary, typicalHours } from './reviewDb.js'
 
 const DEMO_PASSWORD = 'radionica'
@@ -126,6 +127,7 @@ export function openPlatform(root) {
   seedAdmin()
   openPartners(database, { hashPassword, checkPassword })
   openReviews(database, root)
+  openCommunity(database)
   openAccounts(database, { hashPassword, checkPassword })
   return database
 }
