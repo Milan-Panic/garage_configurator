@@ -12,7 +12,8 @@ import { ConfirmDone } from '../components/ConfirmDone'
 import { TrackSteps } from '../components/TrackSteps'
 import { badgeFor } from '../badges'
 import { navigate } from '../nav'
-import { useAccount } from '../account'
+import { openAccountPrompt, useAccount } from '../account'
+import { readGuestKey, trackUrl, writeGuestKey } from '../guest'
 import { jobsFor, skillName } from './craftsmen'
 import { levelOf } from '../levels'
 
@@ -56,6 +57,9 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState([])
+  // Upit bez naloga: link za praćenje i polje koje popunjavaju samo programi za spam.
+  const [trackLink, setTrackLink] = useState('')
+  const [trap, setTrap] = useState('')
   const [pending, setPending] = useState(false)
   const quote = useMemo(
     () => orientationQuote(scene, estimate, applyOffers(prices, partners, scene.offers)),
@@ -138,12 +142,22 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
       return
     }
     setPending(true)
-    // Upit ide uz projekat sačuvan na nalogu; bez prijave se ovde staje.
-    const record = await onSaveProject()
-    if (!record) {
-      setPending(false)
-      setError('Upit nije poslat. Za upit treba nalog, da bi odgovor majstora stigao na tvoj profil.')
-      return
+    // Sa nalogom upit ide uz projekat sačuvan na nalogu. Bez naloga ide sa crtežom i pogledima,
+    // pod tajnim ključem koji je i link za praćenje; posle prijave prelazi na nalog.
+    let record = null
+    if (account.user) {
+      record = await onSaveProject()
+      if (!record) {
+        setPending(false)
+        setError('Upit nije poslat jer projekat nije sačuvan na nalogu. Pokušaj ponovo.')
+        return
+      }
+    }
+    let guestKey = account.user ? null : readGuestKey()
+    const remember = (payload) => {
+      if (!payload.guestKey) return
+      guestKey = payload.guestKey
+      writeGuestKey(guestKey)
     }
     // Firma i majstor odmah vide koji nivo usluge kupac želi.
     const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, text.trim()].filter(Boolean).join('\n')
@@ -155,7 +169,9 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            projectId: record.id,
+            projectId: record?.id ?? null,
+            guestKey,
+            website: trap,
             craftsmanId: chosen[job.skill],
             skill: job.skill,
             firstName,
@@ -174,6 +190,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
         })
         const payload = await response.json()
         if (!response.ok) throw new Error(payload.error || 'Upit nije sačuvan.')
+        remember(payload)
         const craftsman = craftsmen.find((entry) => entry.id === chosen[job.skill])
         saved.push(`${skillName(job.skill)} → ${craftsman?.shop ?? payload.id}`)
       }
@@ -182,7 +199,9 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            projectId: record.id,
+            projectId: record?.id ?? null,
+            guestKey,
+            website: trap,
             partnerId: entry.offer.partner.id,
             package: entry.pack.id,
             firstName,
@@ -196,9 +215,11 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
         })
         const payload = await response.json()
         if (!response.ok) throw new Error(payload.error || 'Upit firmi nije sačuvan.')
+        remember(payload)
         saved.push(`${entry.pack.name} → ${entry.offer.partner.name} (kod ${payload.code})`)
       }
       setSent(saved)
+      setTrackLink(guestKey ? trackUrl(guestKey) : '')
       setNote('')
     } catch (reason) {
       setError(reason.message || 'Upit nije sačuvan.')
@@ -356,7 +377,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           <p className="text-sm text-stone-600">
             {account.user
               ? 'Podaci su sa tvog profila i idu uz upit. Projekat se čuva na nalogu, a odgovor majstora vidiš i na profilu.'
-              : 'Za upit treba nalog: projekat se čuva na njemu, a tamo stiže i odgovor majstora. Prijava se traži kad pošalješ upit.'}
+              : 'Nalog nije potreban. Upit šalješ sa imenom, imejlom i telefonom, a na imejl stiže link za praćenje. Sa nalogom vidiš sve upite na jednom mestu i možeš da oceniš posao.'}
           </p>
           <Field label="Ime" value={firstName} onChange={setFirstName} />
           <Field label="Prezime" value={lastName} onChange={setLastName} />
@@ -375,6 +396,24 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
               Upiti čekaju odobrenje: {sent.join('; ')}. Majstor i firma ih još ne vide.
             </p>
           )}
+          {trackLink && (
+            <div className="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-stone-200">
+              <p className="text-stone-800">
+                Prati upit na linku (stiže i na imejl):{' '}
+                <a href={trackLink} className="font-medium break-all underline">
+                  {trackLink}
+                </a>
+              </p>
+              <p className="mt-1 text-stone-600">
+                Hoćeš sve na jednom mestu?{' '}
+                <button type="button" onClick={() => openAccountPrompt('', 'register')} className="underline">
+                  Napravi nalog
+                </button>{' '}
+                i upiti prelaze na njega.
+              </p>
+            </div>
+          )}
+          <input value={trap} onChange={(event) => setTrap(event.target.value)} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
           <button type="submit" disabled={pending} className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white disabled:opacity-50">
             {pending ? 'Šaljem…' : 'Pošalji poseban upit za svaki uključen posao i ponudu'}
           </button>
