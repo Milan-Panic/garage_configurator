@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PasswordInput } from './PasswordInput'
 import { X } from 'lucide-react'
 import { closeAccountPrompt, forgotPassword, login, loginWithGoogle, register, useAccount, useAccountPrompt } from '../account'
 
@@ -94,8 +95,7 @@ function AccountModal({ prompt }) {
             {mode !== 'forgot' && (
               <label className="block text-sm">
                 <span className="mb-1 block text-stone-700">Lozinka{mode === 'register' ? ', bar 8 znakova' : ''}</span>
-                <input
-                  type="password"
+                <PasswordInput
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}

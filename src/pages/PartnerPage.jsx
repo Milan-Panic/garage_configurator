@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { PasswordInput } from '../components/PasswordInput'
 import { PriceEditor } from '../components/PriceEditor'
 import { ProtectionInfo } from '../components/Protection'
 import { CHARGE_KIND } from '../partners'
@@ -362,7 +363,11 @@ function Input({ name, label, type = 'text', required = true }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-stone-800">{label}</span>
-      <input name={name} type={type} required={required} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+      {type === 'password' ? (
+        <PasswordInput name={name} required={required} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+      ) : (
+        <input name={name} type={type} required={required} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+      )}
     </label>
   )
 }

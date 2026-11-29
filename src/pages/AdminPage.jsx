@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PasswordInput } from '../components/PasswordInput'
 import { useAccount } from '../account'
 import { resetBilling, shiftClock, useBilling } from '../billing/paymentService'
 import { formatDin } from '../prices'
@@ -148,11 +149,11 @@ export function AdminPage() {
             <h2 className="font-semibold text-stone-950">Prijava</h2>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-stone-800">Imejl</span>
-              <input name="email" type="email" required defaultValue="milan.88.panic@gmail.com" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+              <input name="email" type="email" required autoComplete="username" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-stone-800">Lozinka</span>
-              <input name="password" type="password" required className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+              <PasswordInput name="password" required autoComplete="current-password" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
             </label>
             {error && <p className="text-sm text-red-700">{error}</p>}
             <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Prijavi se</button>
