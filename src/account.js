@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import { navigate } from './nav'
+import { PORTAL_PATHS, enterPortal } from './portal'
 
 // Ko je prijavljen. Sesija je u httpOnly kolačiću, pa je JavaScript ne vidi:
 // stanje se uvek pita od servera preko /api/account/me.
@@ -41,6 +43,13 @@ export async function loadAccount() {
 
 export async function login(email, password) {
   const payload = await request('/api/account/login', { method: 'POST', body: { email, password } })
+  // Majstor ili dobavljač materijala: otvara se samo njegov portal, bez kupčevog naloga.
+  if (payload.role && PORTAL_PATHS[payload.role]) {
+    enterPortal(payload.role, payload.token)
+    closeAccountPrompt()
+    navigate(PORTAL_PATHS[payload.role])
+    return null
+  }
   return signedIn(payload.user)
 }
 

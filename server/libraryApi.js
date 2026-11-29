@@ -985,6 +985,11 @@ function handleAccount(url, req, res) {
   }
   if (url === '/api/account/login' && req.method === 'POST') {
     return handleJson(req, res, (raw) => {
+      // Ista prijava za sve: majstor i dobavljač materijala dobijaju samo pristup svom portalu.
+      const craftsman = loginCraftsman(raw.email, raw.password)
+      if (craftsman) return sendJson(res, 200, { role: 'craftsman', token: craftsman.token })
+      const supplier = loginPartner(raw.email, raw.password)
+      if (supplier) return sendJson(res, 200, { role: 'partner', token: supplier.token })
       const result = loginUser(raw.email, raw.password)
       if (!result) return sendJson(res, 401, { error: 'Imejl ili lozinka nisu tačni.' })
       signIn(result)

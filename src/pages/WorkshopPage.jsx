@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PasswordInput } from '../components/PasswordInput'
+import { openAccountPrompt } from '../account'
+import { notifyPortal, onPortalChange } from '../portal'
 import { formatDin } from '../prices'
 import { ProtectionInfo } from '../components/Protection'
 import { SKILLS, skillName } from './craftsmen'
@@ -15,6 +17,9 @@ export function WorkshopPage({ invite = null }) {
   const [mode, setMode] = useState(invite ? 'register' : 'login')
   const [error, setError] = useState('')
 
+  // Prijava ide preko zajedničkog prozora; kad se završi, strana preuzme novi pristup.
+  useEffect(() => onPortalChange(() => setToken(localStorage.getItem(TOKEN_KEY) || '')), [])
+
   useEffect(() => {
     if (!token) return undefined
     let stop = false
@@ -23,6 +28,7 @@ export function WorkshopPage({ invite = null }) {
       const payload = await response.json()
       if (response.status === 401) {
         localStorage.removeItem(TOKEN_KEY)
+        notifyPortal()
         if (!stop) {
           setToken('')
           setCraftsman(null)
@@ -41,25 +47,6 @@ export function WorkshopPage({ invite = null }) {
       clearInterval(timer)
     }
   }, [token])
-
-  async function login(event) {
-    event.preventDefault()
-    setError('')
-    const form = new FormData(event.currentTarget)
-    const response = await fetch('/api/workshop/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
-    })
-    const payload = await response.json()
-    if (!response.ok) {
-      setError(payload.error || 'Prijava nije uspela.')
-      return
-    }
-    localStorage.setItem(TOKEN_KEY, payload.token)
-    setToken(payload.token)
-    setCraftsman(payload.craftsman)
-  }
 
   async function register(event) {
     event.preventDefault()
@@ -124,15 +111,15 @@ export function WorkshopPage({ invite = null }) {
         {!token && (
           <div className="mt-8 space-y-4">
             {mode !== 'register' ? (
-              <form onSubmit={login} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
+              <div className="space-y-3 rounded-xl border border-stone-300 bg-white p-4 text-sm">
                 <h2 className="font-semibold text-stone-950">Prijava</h2>
-                <Field name="email" label="Imejl" />
-                <Field name="password" label="Lozinka" type="password" />
-                {error && <p className="text-sm text-red-700">{error}</p>}
-                {mode === 'registered' && <p className="text-sm text-emerald-900">Nalog je otvoren. Prijavi se.</p>}
-                <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Prijavi se</button>
-                {!invite && <p className="text-xs text-stone-500">Nalog majstora otvara Mera: dobiješ poziv na imejl sa linkom. Majstor može da radi i kao firma.</p>}
-              </form>
+                {mode === 'registered' && <p className="text-emerald-900">Nalog je otvoren. Prijavi se imejlom i lozinkom koje si upisao.</p>}
+                <p className="text-stone-700">Prijavljuješ se istim dugmetom „Prijava“ kao i svi na sajtu. Sa nalogom majstora otvara ti se samo ovaj portal.</p>
+                <button type="button" onClick={() => openAccountPrompt('', 'login')} className="rounded-lg bg-stone-900 px-4 py-3 font-medium text-white">
+                  Prijavi se
+                </button>
+                {!invite && <p className="text-xs text-stone-500">Nalog majstora otvara Mera: dobiješ poziv na imejl sa linkom.</p>}
+              </div>
             ) : (
               <form onSubmit={register} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
                 <h2 className="font-semibold text-stone-950">Novi majstor</h2>
@@ -173,6 +160,7 @@ export function WorkshopPage({ invite = null }) {
                 type="button"
                 onClick={() => {
                   localStorage.removeItem(TOKEN_KEY)
+                  notifyPortal()
                   setToken('')
                   setCraftsman(null)
                 }}
