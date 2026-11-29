@@ -119,7 +119,9 @@ function createMiddleware(root) {
   startReminders()
 
   return (req, res, next) => {
-    noStore(res)
+    // Biblioteke koje Vite pakuje imaju verziju u adresi (?v=…), pa se pri promeni menja i adresa.
+    // Njih pregledač i Cloudflare smeju da čuvaju; sve ostalo ide bez keša (vidi noStore).
+    if (!/^\/node_modules\/\.vite\/deps\/[^?]+\?v=[a-f0-9]+$/.test(req.url || '')) noStore(res)
     const url = req.url?.split('?')[0]
     if (url === '/api/prices') {
       handlePrices(root, req, res).catch((error) => {
