@@ -6,11 +6,13 @@ import { SKILLS, skillName } from './craftsmen'
 
 const TOKEN_KEY = 'mera-workshop-token'
 
-export function WorkshopPage() {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '')
+// Portal za majstore. Nalog se otvara samo preko poziva Mere (invite), inače je ovde samo prijava.
+export function WorkshopPage({ invite = null }) {
+  // Link iz poziva uvek otvara formu za novi nalog, i kad je u pregledaču već neko prijavljen.
+  const [token, setToken] = useState(() => (invite ? '' : localStorage.getItem(TOKEN_KEY) || ''))
   const [craftsman, setCraftsman] = useState(null)
   const [inquiries, setInquiries] = useState([])
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState(invite ? 'register' : 'login')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -62,7 +64,8 @@ export function WorkshopPage() {
   async function register(event) {
     event.preventDefault()
     setError('')
-    const form = new FormData(event.currentTarget)
+    const element = event.currentTarget
+    const form = new FormData(element)
     const response = await fetch('/api/workshop/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,7 +74,8 @@ export function WorkshopPage() {
         shop: form.get('shop'),
         city: form.get('city'),
         phone: form.get('phone'),
-        email: form.get('email'),
+        email: invite?.email,
+        invite: invite?.token,
         password: form.get('password'),
         bio: form.get('bio'),
         skills: form.getAll('skills'),
@@ -84,7 +88,7 @@ export function WorkshopPage() {
     }
     setMode('login')
     setError('')
-    event.currentTarget.reset()
+    element.reset()
     setMode('registered')
   }
 
@@ -112,16 +116,13 @@ export function WorkshopPage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Upiti za tvoje skilove</h1>
+        <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">{invite && !token ? 'Otvori nalog majstora' : 'Portal za majstore'}</h1>
         <p className="mt-3 text-sm leading-relaxed text-stone-700">
           Upit vidiš tek kad bude odobren, i stiže na imejl sa kojim si otvorio nalog. Prihvatanjem kažeš svoju cenu i kupac vidi baš nju. Čim prihvatiš, vidiš telefon kupca, pa ga ti zoveš.
         </p>
 
         {!token && (
           <div className="mt-8 space-y-4">
-            <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
-              Probni nalozi imaju lozinku <span className="font-medium">radionica</span>. Imejlovi: bravar@okvir.mera, krov@lim.mera, oluk@lim.mera, limar@zemun.mera, rolo@pancevo.mera, stolarija@pancevo.mera, zidar@subotica.mera.
-            </p>
             {mode !== 'register' ? (
               <form onSubmit={login} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
                 <h2 className="font-semibold text-stone-950">Prijava</h2>
@@ -130,16 +131,16 @@ export function WorkshopPage() {
                 {error && <p className="text-sm text-red-700">{error}</p>}
                 {mode === 'registered' && <p className="text-sm text-emerald-900">Nalog je otvoren. Prijavi se.</p>}
                 <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Prijavi se</button>
-                <button type="button" onClick={() => setMode('register')} className="ml-3 text-sm text-stone-700">Otvori nalog radionice</button>
+                {!invite && <p className="text-xs text-stone-500">Nalog majstora otvara Mera: dobiješ poziv na imejl sa linkom. Majstor može da radi i kao firma.</p>}
               </form>
             ) : (
               <form onSubmit={register} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
                 <h2 className="font-semibold text-stone-950">Novi majstor</h2>
+                <p className="text-sm text-stone-600">Nalog se otvara za imejl iz poziva: <span className="font-medium text-stone-900">{invite?.email}</span></p>
                 <Field name="profession" label="Profesija" />
-                <Field name="shop" label="Radionica" />
+                <Field name="shop" label="Radionica ili firma" defaultValue={invite?.name} />
                 <Field name="city" label="Grad" />
                 <Field name="phone" label="Telefon" />
-                <Field name="email" label="Imejl, na njega stiže odobreni upit" />
                 <Field name="password" label="Lozinka" type="password" />
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-stone-800">Šta radiš</span>
@@ -156,7 +157,7 @@ export function WorkshopPage() {
                 </fieldset>
                 {error && <p className="text-sm text-red-700">{error}</p>}
                 <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Sačuvaj nalog</button>
-                <button type="button" onClick={() => setMode('login')} className="ml-3 text-sm text-stone-700">Nazad na prijavu</button>
+                <button type="button" onClick={() => setMode('login')} className="ml-3 text-sm text-stone-700">Već imam nalog</button>
               </form>
             )}
           </div>
@@ -264,14 +265,14 @@ function workshopStatus(status) {
   return 'Novo. Odgovori cenom ili odbij.'
 }
 
-function Field({ name, label, type = 'text' }) {
+function Field({ name, label, type = 'text', defaultValue }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-stone-800">{label}</span>
       {type === 'password' ? (
         <PasswordInput name={name} required className="w-full rounded-lg border border-stone-300 px-3 py-2" />
       ) : (
-        <input name={name} type={type} required className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+        <input name={name} type={type} required defaultValue={defaultValue} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
       )}
     </label>
   )

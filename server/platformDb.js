@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { openAccounts } from './accountDb.js'
 import { openPartners } from './partnerDb.js'
 import { openCommunity } from './communityDb.js'
+import { openInvites } from './inviteDb.js'
 import { openReviews, reviewedJob, reviewsFor, reviewSummary, typicalHours } from './reviewDb.js'
 
 const DEMO_PASSWORD = 'radionica'
@@ -128,6 +129,7 @@ export function openPlatform(root) {
   openPartners(database, { hashPassword, checkPassword })
   openReviews(database, root)
   openCommunity(database)
+  openInvites(database)
   openAccounts(database, { hashPassword, checkPassword })
   return database
 }
@@ -265,6 +267,13 @@ export function registerCraftsman(input) {
   const insertSkill = database.prepare('INSERT INTO craftsman_skills (craftsman_id, skill) VALUES (?, ?)')
   skills.forEach((item) => insertSkill.run(id, item))
   return { craftsman: publicCraftsman(id) }
+}
+
+export function adminCreateCraftsman(input) {
+  const typed = String(input.password ?? '')
+  const password = typed || randomBytes(5).toString('hex')
+  const result = registerCraftsman({ ...input, password })
+  return result.error ? result : { ...result, password }
 }
 
 export function loginCraftsman(email, password) {

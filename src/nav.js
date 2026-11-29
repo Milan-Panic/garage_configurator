@@ -7,10 +7,13 @@ export const ROUTES = [
   { path: '/majstori', label: 'Majstori', main: true },
   { path: '/dozvole', label: 'Dozvole', main: true },
   { path: '/paketi', label: 'Paketi', main: true },
-  { path: '/radionica', label: 'Radionica' },
-  { path: '/partner', label: 'Za firme' },
-  { path: '/cene', label: 'Cene materijala' },
-  { path: '/admin', label: 'Admin' },
+]
+
+// Prijava za majstore i dobavljače materijala: nije u glavnom meniju, nego u burger meniju i podnožju.
+// Nalog im otvara Mera (poziv iz admina), pa ovde nema registracije.
+export const PORTALS = [
+  { path: '/radionica', label: 'Prijava za majstore' },
+  { path: '/partner', label: 'Prijava za dobavljače materijala' },
 ]
 
 const listeners = new Set()

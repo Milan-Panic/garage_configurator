@@ -296,12 +296,13 @@ function insertPartner(contact, password, status, terms = {}) {
   return { partner: present(partnerRow(id)) }
 }
 
-export function registerPartner(input) {
+// Dobavljač otvara nalog preko poziva Mere, pa je odmah aktivan.
+export function registerPartner(input, status = 'pending') {
   const contact = readContact(input)
   if (contact.error) return contact
   const password = String(input.password ?? '')
   if (password.length < 6) return { error: 'Lozinka mora da ima bar 6 znakova.' }
-  return insertPartner(contact, password, 'pending')
+  return insertPartner(contact, password, status)
 }
 
 export function adminCreatePartner(input) {

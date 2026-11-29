@@ -498,6 +498,8 @@ export function HomePage({ onStartFrom, onQuiz }) {
             <a href="/galerija" onClick={(event) => { event.preventDefault(); navigate('/galerija') }} className="hover:text-white">Završeni objekti</a>
             <a href="/dozvole" onClick={(event) => { event.preventDefault(); navigate('/dozvole') }} className="hover:text-white">Dozvole</a>
             <a href="/montazne-garaze/beograd" onClick={(event) => { event.preventDefault(); navigate('/montazne-garaze/beograd') }} className="hover:text-white">Garaže po gradovima</a>
+            <a href="/radionica" onClick={(event) => { event.preventDefault(); navigate('/radionica') }} className="hover:text-white">Prijava za majstore</a>
+            <a href="/partner" onClick={(event) => { event.preventDefault(); navigate('/partner') }} className="hover:text-white">Prijava za dobavljače</a>
           </nav>
           <span>Cene su okvirne, sa PDV-om. Količine nisu statički proračun.</span>
         </div>

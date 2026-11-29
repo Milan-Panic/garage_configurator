@@ -302,7 +302,7 @@ export function ControlPanel(props) {
           className="min-w-0 flex-1 text-left"
         >
           <span className="block truncate text-[11px] leading-tight text-stone-500 md:text-xs">
-            {levelOf(props.scene.level).name}, okvirno {VAT_LABEL}
+            {levelOf(props.scene.level).name}, {Object.keys(props.scene.offers || {}).length > 0 ? 'po ceni dobavljača' : 'okvirno'} {VAT_LABEL}
           </span>
           <span className="font-display block truncate text-base leading-tight font-bold text-stone-950 tabular-nums md:text-xl">
             {total > 0 ? formatSpan(levelSpan(props.scene, props.quote, total, props.scene.level)) : '—'}
@@ -1476,9 +1476,17 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
 /* ---------- Računica ---------- */
 
 function OffersSection({ scene, estimate, partners, onSceneChange }) {
-  if (partners.length === 0) return null
-  const packs = packageOffers(partners, quoteItems(scene, estimate)).filter((entry) => entry.offers.length > 0)
-  if (packs.length === 0) return null
+  // Bez dobavljača računica ide po okvirnim cenama Mere; to se kaže, da kupac zna da izbor postoji.
+  const packs = partners.length ? packageOffers(partners, quoteItems(scene, estimate)).filter((entry) => entry.offers.length > 0) : []
+  if (packs.length === 0) {
+    return (
+      <Section icon={Store} title="Cene dobavljača materijala">
+        <Hint>
+          Računica sada ide po okvirnim cenama Mere. Kad dobavljači materijala unesu cenovnik, ovde biraš dobavljača za svaki paket i računica se preračuna po njegovim cenama.
+        </Hint>
+      </Section>
+    )
+  }
 
   function choose(pack, id) {
     const offers = { ...scene.offers }
@@ -1488,8 +1496,11 @@ function OffersSection({ scene, estimate, partners, onSceneChange }) {
   }
 
   return (
-    <Section icon={Store} title="Ponude firmi">
-      <Hint>Jedna firma za ceo paket. Sve ponude su u istim kolonama i sa PDV-om. Izabrana ponuda menja cene iz računice, a upit šalješ na strani Majstori.</Hint>
+    <Section icon={Store} title="Cene dobavljača materijala">
+      <Hint>
+        Izaberi dobavljača za paket i računica se preračuna po njegovim cenama. Bez izbora važe okvirne cene Mere. Sve ponude su u istim kolonama i sa PDV-om, a upit šalješ na strani
+        Majstori.
+      </Hint>
       {packs.map(({ pack, offers }) => (
         <div key={pack.id} className="space-y-1.5">
           <p className="text-sm font-medium text-stone-900">{pack.name}</p>
