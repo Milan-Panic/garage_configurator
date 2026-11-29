@@ -101,7 +101,11 @@ export function PermitsPage() {
         </p>
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-950 ring-1 ring-amber-200">
           Ovo je opšta informacija, nije pravni savet. Propisi se menjaju, a konačan odgovor za tvoju parcelu daje opštinska služba za urbanizam.
-          Pregled je sastavljen u novembru 2026.
+          Mera ne odgovara za odluke donete na osnovu ovog pregleda. Ko hoće da istraži više, propisi i zvanični izvori su{' '}
+          <a href="#izvori" className="font-medium underline">
+            na dnu strane
+          </a>
+          . Pregled je sastavljen u novembru 2026.
         </p>
 
         <div className="mt-8 space-y-3">
@@ -146,7 +150,7 @@ export function PermitsPage() {
           Složi objekat
         </button>
 
-        <h2 className="mt-10 text-xl font-semibold text-stone-950">Izvori</h2>
+        <h2 id="izvori" className="mt-10 scroll-mt-4 text-xl font-semibold text-stone-950">Izvori</h2>
         <p className="mt-2 text-sm text-stone-700">Propisi su prvi na spisku. Pročitaj važeći tekst, jer se izmene objavljuju u Službenom glasniku.</p>
         <ul className="mt-3 space-y-2 text-sm text-stone-700">
           {SOURCES.map((source) => (
