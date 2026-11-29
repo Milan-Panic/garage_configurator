@@ -9,7 +9,7 @@ import { StartQuiz } from './components/StartQuiz'
 import { ProfilePage } from './pages/ProfilePage'
 import { recordModelView } from './views'
 import { CraftsmenPage } from './pages/CraftsmenPage'
-import { PricesPage } from './pages/PricesPage'
+import { InvitePage } from './pages/InvitePage'
 import { WorkshopPage } from './pages/WorkshopPage'
 import { AdminPage } from './pages/AdminPage'
 import { PartnerPage } from './pages/PartnerPage'
@@ -221,6 +221,7 @@ function Configurator({ boot }) {
   const guideMatch = /^\/vodic\/([a-z0-9-]+)$/.exec(path)
   const cityMatch = /^\/montazne-garaze\/([a-z0-9-]+)$/.exec(path)
   const trackMatch = /^\/pracenje\/(gost-[a-f0-9]{24})$/.exec(path)
+  const inviteMatch = /^\/poziv\/([a-f0-9]{20,64})$/.exec(path)
   const shareMatch = /^\/deljeno\/([a-f0-9]{6,20})$/.exec(path)
   const account = useAccount()
   const userId = account.user?.id ?? null
@@ -797,8 +798,8 @@ function Configurator({ boot }) {
     onUnlock: unlockFromSubscription,
   }
 
-  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/cene', '/radionica', '/partner', '/admin', '/ponuda', '/paketi', '/nalog', '/galerija', '/vodici']
-  const routed = profileMatch || guideMatch || cityMatch || trackMatch || shareMatch
+  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/ponuda', '/paketi', '/nalog', '/galerija', '/vodici']
+  const routed = profileMatch || guideMatch || cityMatch || trackMatch || shareMatch || inviteMatch
 
   return (
     <>
@@ -817,10 +818,10 @@ function Configurator({ boot }) {
       {path === '/galerija' && <GalleryPage />}
       {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={() => setQuizOpen(true)} />}
       {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} billing={billing} />}
-      {path === '/cene' && <PricesPage />}
       {path === '/radionica' && <WorkshopPage />}
       {path === '/partner' && <PartnerPage />}
-      {path === '/admin' && <AdminPage />}
+      {path === '/admin-area' && <AdminPage />}
+      {inviteMatch && <InvitePage key={path} token={inviteMatch[1]} />}
       {profileMatch && <ProfilePage key={path} kind={profileMatch[1] === 'firma' ? 'partner' : 'craftsman'} id={decodeURIComponent(profileMatch[2])} />}
       {path === '/vodici' && <GuidesIndex />}
       {guideMatch && <GuidePage key={path} slug={guideMatch[1]} />}

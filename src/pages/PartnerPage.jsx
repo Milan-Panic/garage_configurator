@@ -8,10 +8,13 @@ import { PACKAGES, formatDin, packageName } from '../prices'
 
 const TOKEN_KEY = 'mera-partner-token'
 
-export function PartnerPage() {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '')
+// Portal za dobavljače materijala (firme koje prodaju materijal i komplet pakete).
+// Nalog se otvara samo preko poziva Mere (invite), inače je ovde samo prijava.
+export function PartnerPage({ invite = null }) {
+  // Link iz poziva uvek otvara formu za novi nalog, i kad je u pregledaču već neko prijavljen.
+  const [token, setToken] = useState(() => (invite ? '' : localStorage.getItem(TOKEN_KEY) || ''))
   const [data, setData] = useState(null)
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState(invite ? 'register' : 'login')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -63,7 +66,8 @@ export function PartnerPage() {
         name: form.get('name'),
         city: form.get('city'),
         phone: form.get('phone'),
-        email: form.get('email'),
+        email: invite?.email,
+        invite: invite?.token,
         website: form.get('website'),
         delivery: form.get('delivery'),
         password: form.get('password'),
@@ -78,7 +82,7 @@ export function PartnerPage() {
       return
     }
     setMode('login')
-    setNotice('Prijava je poslata. Možeš odmah da se prijaviš i uneseš cene, a kupci ih vide kad administrator odobri firmu.')
+    setNotice('Nalog je otvoren. Prijavi se i unesi cenovnik: kupci tada vide tvoju komplet ponudu.')
   }
 
   async function savePrices(prices, validUntil) {
@@ -127,7 +131,7 @@ export function PartnerPage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Partnerski nalog</h1>
+        <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">{invite && !token ? 'Otvori nalog dobavljača' : 'Portal za dobavljače materijala'}</h1>
         <p className="mt-3 text-sm leading-relaxed text-stone-700">
           Unesi cene za artikle koje prodaješ. Kupac tada vidi tvoju komplet ponudu izračunatu za svoj objekat, a do tebe stiže upit sa spiskom stavki.
         </p>
@@ -137,10 +141,12 @@ export function PartnerPage() {
 
         {!token && (
           <div className="mt-8 max-w-md">
-            <div className="mb-3 flex gap-2">
-              <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')} className={tabClass(mode === 'login')}>Prijava</button>
-              <button type="button" aria-pressed={mode === 'register'} onClick={() => setMode('register')} className={tabClass(mode === 'register')}>Postani partner</button>
-            </div>
+            {invite && (
+              <div className="mb-3 flex gap-2">
+                <button type="button" aria-pressed={mode === 'register'} onClick={() => setMode('register')} className={tabClass(mode === 'register')}>Otvori nalog</button>
+                <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')} className={tabClass(mode === 'login')}>Već imam nalog</button>
+              </div>
+            )}
             {notice && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">{notice}</p>}
             {mode === 'login' ? (
               <form onSubmit={login} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
@@ -148,13 +154,14 @@ export function PartnerPage() {
                 <Input name="password" label="Lozinka" type="password" />
                 {error && <p className="text-sm text-red-700">{error}</p>}
                 <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Prijavi se</button>
+                {!invite && <p className="text-xs text-stone-500">Nalog dobavljača materijala otvara Mera: dobiješ poziv na imejl sa linkom.</p>}
               </form>
             ) : (
               <form onSubmit={register} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
-                <Input name="name" label="Naziv firme" />
+                <p className="text-sm text-stone-600">Nalog se otvara za imejl iz poziva: <span className="font-medium text-stone-900">{invite?.email}</span></p>
+                <Input name="name" label="Naziv firme" defaultValue={invite?.name} />
                 <Input name="city" label="Grad" />
                 <Input name="phone" label="Telefon" />
-                <Input name="email" label="Imejl" type="email" />
                 <Input name="website" label="Sajt" required={false} />
                 <Input name="delivery" label="Dostava (npr. cela Vojvodina, preko 50.000 RSD besplatno)" required={false} />
                 <Input name="pib" label="PIB (9 cifara)" required={false} />
@@ -171,7 +178,7 @@ export function PartnerPage() {
                   ))}
                 </fieldset>
                 {error && <p className="text-sm text-red-700">{error}</p>}
-                <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Pošalji prijavu</button>
+                <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Otvori nalog</button>
               </form>
             )}
           </div>
@@ -359,14 +366,14 @@ function LeadCard({ lead, onSale, onContacted }) {
   )
 }
 
-function Input({ name, label, type = 'text', required = true }) {
+function Input({ name, label, type = 'text', required = true, defaultValue }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-stone-800">{label}</span>
       {type === 'password' ? (
         <PasswordInput name={name} required={required} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
       ) : (
-        <input name={name} type={type} required={required} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+        <input name={name} type={type} required={required} defaultValue={defaultValue} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
       )}
     </label>
   )

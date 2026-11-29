@@ -15,6 +15,7 @@ import {
   shareStats,
   topicComments,
 } from './communityDb.js'
+import { createInvite, listInvites, openInvite, revokeInvite, useInvite } from './inviteDb.js'
 import { adminReviews, createReview, galleryItems, reviewPhotoPath, setReviewHidden } from './reviewDb.js'
 import {
   adminEmail,
@@ -48,6 +49,7 @@ import {
   setCraftsmanVerified,
   inquiryJob,
   setCraftsmanProtection,
+  adminCreateCraftsman,
 } from './platformDb.js'
 import {
   adminCreatePartner,
@@ -142,6 +144,13 @@ function createMiddleware(root) {
       const found = profile[1] === 'partner' ? publicPartner(id) : craftsmanProfile(id)
       if (!found) return sendJson(res, 404, { error: 'Profil nije pronađen.' })
       sendJson(res, 200, { profile: found })
+      return
+    }
+    const inviteMatch = /^\/api\/invites\/([a-f0-9]{20,64})$/.exec(url || '')
+    if (inviteMatch && req.method === 'GET') {
+      const invite = openInvite(inviteMatch[1])
+      if (!invite) return sendJson(res, 404, { error: 'Poziv nije važeći ili je istekao. Javi se Meri za novi.' })
+      sendJson(res, 200, { invite: { kind: invite.kind, email: invite.email, name: invite.name } })
       return
     }
     // Ocena posla: samo kupac čiji je upit, i tek kad potvrdi da je posao završen.
@@ -276,7 +285,7 @@ function createMiddleware(root) {
     if (url === '/robots.txt') {
       res.statusCode = 200
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-      res.end(`User-agent: *\nDisallow: /admin\nDisallow: /partner\nDisallow: /radionica\nDisallow: /nalog\nDisallow: /pracenje/\nSitemap: ${origin(req)}/sitemap.xml\n`)
+      res.end(`User-agent: *\nDisallow: /admin-area\nDisallow: /partner\nDisallow: /radionica\nDisallow: /nalog\nDisallow: /pracenje/\nSitemap: ${origin(req)}/sitemap.xml\n`)
       return
     }
     if (url === '/api/customer/leads' && req.method === 'GET') {
@@ -286,12 +295,15 @@ function createMiddleware(root) {
     }
     if (url === '/api/partner/register' && req.method === 'POST') {
       handleJson(req, res, async (raw) => {
-        const result = registerPartner(raw)
+        const invite = openInvite(raw.invite, 'partner')
+        if (!invite) return sendJson(res, 403, { error: 'Nalog dobavljača se otvara samo preko poziva Mere.' })
+        const result = registerPartner({ ...raw, email: invite.email }, 'active')
         if (result.error) return sendJson(res, 400, result)
+        useInvite(invite.token)
         await deliver({
           to: adminEmail(),
-          subject: `Nova firma čeka odobrenje: ${result.partner.name}`,
-          text: [`${result.partner.name}, ${result.partner.city}`, `${result.partner.phone} · ${result.partner.email}`, '', `Odobri: ${publicUrl()}/admin`].join('\n'),
+          subject: `Dobavljač je otvorio nalog: ${result.partner.name}`,
+          text: [`${result.partner.name}, ${result.partner.city}`, `${result.partner.phone} · ${result.partner.email}`, '', `Pregled: ${publicUrl()}/admin-area`].join('\n'),
         }).catch((error) => console.error(error))
         sendJson(res, 200, { ok: true })
       })
@@ -351,8 +363,11 @@ function createMiddleware(root) {
     }
     if (url === '/api/workshop/register' && req.method === 'POST') {
       handleJson(req, res, (raw) => {
-        const result = registerCraftsman(raw)
+        const invite = openInvite(raw.invite, 'craftsman')
+        if (!invite) return sendJson(res, 403, { error: 'Nalog majstora se otvara samo preko poziva Mere.' })
+        const result = registerCraftsman({ ...raw, email: invite.email })
         if (result.error) return sendJson(res, 400, result)
+        useInvite(invite.token)
         sendJson(res, 200, result)
       })
       return
@@ -415,12 +430,55 @@ function createMiddleware(root) {
             comments: adminComments(),
             pendingComments: pendingComments(),
             shares: shareStats(),
+            invites: listInvites(),
           })
         })
         .catch((error) => {
           console.error(error)
           sendJson(res, 500, { error: 'Upiti nisu učitani.' })
         })
+      return
+    }
+    if (url === '/api/admin/invites' && req.method === 'POST') {
+      const admin = adminFromToken(bearer(req))
+      if (!admin) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      handleJson(req, res, async (raw) => {
+        const result = createInvite(raw)
+        if (result.error) return sendJson(res, 400, result)
+        const link = `${origin(req)}/poziv/${result.invite.token}`
+        const who = result.invite.kind === 'craftsman' ? 'majstora' : 'dobavljača materijala'
+        const mail = await deliver({
+          to: result.invite.email,
+          subject: `Poziv za nalog ${who} na Meri`,
+          text: [
+            result.invite.name ? `Zdravo, ${result.invite.name},` : 'Zdravo,',
+            '',
+            `Mera te poziva da otvoriš nalog ${who}. Na linku upišeš podatke i lozinku:`,
+            link,
+            '',
+            'Link važi 14 dana i može da se iskoristi jednom.',
+            '',
+            'Mera',
+          ].join('\n'),
+        }).catch(() => null)
+        sendJson(res, 200, { invite: result.invite, link, mailed: Boolean(mail?.sent), invites: listInvites() })
+      })
+      return
+    }
+    if (url?.startsWith('/api/admin/invites/') && req.method === 'DELETE') {
+      const admin = adminFromToken(bearer(req))
+      if (!admin) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      sendJson(res, 200, revokeInvite(decodeURIComponent(url.slice('/api/admin/invites/'.length))))
+      return
+    }
+    if (url === '/api/admin/craftsmen' && req.method === 'POST') {
+      const admin = adminFromToken(bearer(req))
+      if (!admin) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      handleJson(req, res, (raw) => {
+        const result = adminCreateCraftsman(raw)
+        if (result.error) return sendJson(res, 400, result)
+        sendJson(res, 200, { ...result, craftsmen: listCraftsmanTerms() })
+      })
       return
     }
     if (url?.startsWith('/api/admin/comments/') && req.method === 'PUT') {
@@ -536,7 +594,7 @@ async function runReminders() {
         `Kupac: ${inquiry.customer_name}, ${inquiry.customer_phone}, ${inquiry.customer_email}`,
         '',
         'Kupac sada može da povuče upit i izabere drugog majstora.',
-        `${publicUrl()}/admin`,
+        `${publicUrl()}/admin-area`,
       ].join('\n'),
     })
     markReminded(inquiry.id)
@@ -690,7 +748,7 @@ async function notifyNewInquiry(inquiry) {
       `Orijentaciono: ${money}`,
       inquiry.note ? `Poruka: ${inquiry.note}` : '',
       '',
-      `Odobri ili odbij: ${publicUrl()}/admin`,
+      `Odobri ili odbij: ${publicUrl()}/admin-area`,
     ].filter((line) => line !== '').join('\n'),
   })
   await deliver({
@@ -813,7 +871,7 @@ async function notifyNewLead(lead) {
       `Kupac: ${lead.customer_name}, ${lead.customer_phone}, ${lead.customer_email}`,
       `Ponuda po cenovniku: ${formatMoney(lead.offer_total)} (${lead.covered} od ${lead.articles} artikala)`,
       '',
-      `Odobri ili odbij: ${publicUrl()}/admin`,
+      `Odobri ili odbij: ${publicUrl()}/admin-area`,
     ].join('\n'),
   })
   await deliver({

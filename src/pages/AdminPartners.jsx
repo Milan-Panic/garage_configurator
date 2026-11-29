@@ -76,9 +76,9 @@ export function AdminPartners({ token }) {
     <div className="space-y-8 border-t border-stone-300 pt-8">
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold text-stone-950">Partnerske firme</h2>
+          <h2 className="text-xl font-semibold text-stone-950">Dobavljači materijala</h2>
           <button type="button" onClick={() => setAdding((current) => !current)} className="rounded-lg bg-stone-900 px-3 py-2 text-sm font-medium text-white">
-            {adding ? 'Odustani' : 'Dodaj firmu'}
+            {adding ? 'Odustani' : 'Dodaj dobavljača ručno'}
           </button>
         </div>
         {error && <p className="text-sm text-red-700">{error}</p>}
@@ -90,10 +90,10 @@ export function AdminPartners({ token }) {
         )}
         {adding && (
           <div className="rounded-xl border border-stone-300 bg-white p-4">
-            <PartnerForm initial={EMPTY} creating submitLabel="Dodaj firmu" onSubmit={createPartner} />
+            <PartnerForm initial={EMPTY} creating submitLabel="Dodaj dobavljača" onSubmit={createPartner} />
           </div>
         )}
-        {data.partners.length === 0 && !adding && <p className="text-sm text-stone-600">Još nema firmi.</p>}
+        {data.partners.length === 0 && !adding && <p className="text-sm text-stone-600">Još nema dobavljača.</p>}
         {data.partners.map((partner) => (
           <details key={partner.id} className="rounded-xl border border-stone-300 bg-white p-4 text-sm">
             <summary className="cursor-pointer font-medium text-stone-950">
@@ -132,7 +132,7 @@ export function AdminPartners({ token }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-stone-950">Upiti za firme</h2>
+        <h2 className="text-xl font-semibold text-stone-950">Upiti za dobavljače</h2>
         {pending.length === 0 && <p className="text-sm text-stone-600">Nema upita na čekanju.</p>}
         {data.leads.map((lead) => (
           <article key={lead.id} className="rounded-xl border border-stone-300 bg-white p-4 text-sm">
@@ -161,7 +161,7 @@ export function AdminPartners({ token }) {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold text-stone-950">Naplata od firmi</h2>
+          <h2 className="text-xl font-semibold text-stone-950">Naplata od dobavljača</h2>
           <button
             type="button"
             onClick={() =>

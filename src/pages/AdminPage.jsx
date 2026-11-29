@@ -4,9 +4,20 @@ import { useAccount } from '../account'
 import { resetBilling, shiftClock, useBilling } from '../billing/paymentService'
 import { formatDin } from '../prices'
 import { AdminPartners } from './AdminPartners'
+import { AdminPrices } from './AdminPrices'
+import { CraftsmanForm, InviteBox } from './AdminInvites'
 import { skillName } from './craftsmen'
 
 const TOKEN_KEY = 'mera-admin-token'
+
+const ADMIN_TABS = [
+  ['upiti', 'Upiti'],
+  ['majstori', 'Majstori'],
+  ['dobavljaci', 'Dobavljači materijala'],
+  ['cene', 'Cene materijala'],
+  ['sadrzaj', 'Komentari i ocene'],
+  ['posta', 'Pošta'],
+]
 
 export function AdminPage() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '')
@@ -19,6 +30,8 @@ export function AdminPage() {
   const [reviews, setReviews] = useState([])
   const [comments, setComments] = useState([])
   const [shares, setShares] = useState(null)
+  const [invites, setInvites] = useState([])
+  const [tab, setTab] = useState('upiti')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -45,6 +58,7 @@ export function AdminPage() {
         setReviews(payload.reviews || [])
         setComments(payload.comments || [])
         setShares(payload.shares || null)
+        setInvites(payload.invites || [])
       }
     }
     load().catch(() => {})
@@ -139,10 +153,7 @@ export function AdminPage() {
   return (
     <div className="relative h-full overflow-y-auto">
       <div className="mx-auto max-w-4xl px-6 py-10">
-        <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Odobrenje upita</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-700">
-          Upit prvo stiže ovde. Odobrenje šalje majstoru poruku sa linkom na Radionicu. Odbijen upit majstor ne vidi.
-        </p>
+        <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Admin</h1>
 
         {!token && (
           <form onSubmit={login} className="mt-8 max-w-md space-y-3 rounded-xl border border-stone-300 bg-white p-4">
@@ -182,97 +193,134 @@ export function AdminPage() {
               </p>
             )}
 
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Čeka odobrenje</h2>
-              {pending.length === 0 && <p className="text-sm text-stone-600">Nema upita na čekanju.</p>}
-              {pending.map((item) => (
-                <InquiryCard key={item.id} item={item} onDecide={decide} />
+            <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-stone-300 pb-px [scrollbar-width:none]" aria-label="Delovi admina">
+              {ADMIN_TABS.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`shrink-0 border-b-[3px] px-3 py-2 text-sm font-semibold ${tab === id ? 'border-tape text-stone-950' : 'border-transparent text-stone-500 hover:text-stone-900'}`}
+                >
+                  {label}
+                  {id === 'upiti' && pending.length > 0 ? ` (${pending.length})` : ''}
+                </button>
               ))}
-            </section>
+            </nav>
 
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Provizija po majstoru</h2>
-              <p className="max-w-2xl text-sm text-stone-700">
-                Dogovara se sa svakim majstorom i naplaćuje od njega. Kupac je ne vidi i ne plaća. Računa se na cenu koju majstor unese kad prihvati
-                upit, a važi za upite prihvaćene posle izmene.
-              </p>
-              <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-                {craftsmen.map((item) => (
-                  <CommissionRow key={item.id} item={item} onSave={saveCommission} onVerify={saveVerified} />
+            {tab === 'upiti' && (
+              <div className="space-y-8">
+              <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Čeka odobrenje</h2>
+                {pending.length === 0 && <p className="text-sm text-stone-600">Nema upita na čekanju.</p>}
+                {pending.map((item) => (
+                  <InquiryCard key={item.id} item={item} onDecide={decide} />
                 ))}
-              </div>
-            </section>
-
-            <DemoBilling />
-
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Naknade po starom modelu</h2>
-              <p className="text-sm text-stone-700">Istorija uplata kupaca dok je važilo 10% na upit: {formatDin(feeSum)} od {fees.length} uplata. Novih više nema.</p>
-              {fees.map((item) => (
-                <p key={item.id} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800">
-                  {skillName(item.skill)} · {item.customerName} · naknada {formatDin(item.feeAmount)} · cena majstora {formatDin(item.craftsmanPrice)}
-                </p>
-              ))}
-            </section>
-
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Svi upiti</h2>
-              {inquiries.filter((item) => item.status !== 'pending').map((item) => (
-                <InquiryCard key={item.id} item={item} />
-              ))}
-            </section>
-
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Komentari na dozvolama i vodičima</h2>
-              {comments.length === 0 && <p className="text-sm text-stone-600">Još nema komentara.</p>}
-              {comments.map((item) => (
-                <CommentRow key={item.id} item={item} onModerate={moderate} />
-              ))}
-            </section>
-
-            {shares && (
-              <section className="space-y-2">
-                <h2 className="text-xl font-semibold text-stone-950">Deljenje crteža</h2>
-                <p className="text-sm text-stone-700">
-                  U poslednjih 30 dana: {shares.last30} deljenja.{' '}
-                  {shares.channels.map((entry) => `${entry.channel === 'viber' ? 'Viber' : entry.channel === 'share' ? 'deljenje sa telefona' : 'kopiran link'}: ${entry.count} (otvoreno ${entry.opens} puta)`).join(' · ') || 'Još niko nije delio crtež.'}
-                </p>
               </section>
+                <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Svi upiti</h2>
+                {inquiries.filter((item) => item.status !== 'pending').map((item) => (
+                  <InquiryCard key={item.id} item={item} />
+                ))}
+              </section>
+                <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Naknade po starom modelu</h2>
+                <p className="text-sm text-stone-700">Istorija uplata kupaca dok je važilo 10% na upit: {formatDin(feeSum)} od {fees.length} uplata. Novih više nema.</p>
+                {fees.map((item) => (
+                  <p key={item.id} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800">
+                    {skillName(item.skill)} · {item.customerName} · naknada {formatDin(item.feeAmount)} · cena majstora {formatDin(item.craftsmanPrice)}
+                  </p>
+                ))}
+              </section>
+                </div>
             )}
 
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Ocene kupaca</h2>
-              {reviews.length === 0 && <p className="text-sm text-stone-600">Još nema ocena.</p>}
-              {reviews.map((item) => (
-                <article key={item.id} className={`flex gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm ${item.hidden ? 'opacity-60' : ''}`}>
-                  {item.photo && <img src={item.photo} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-stone-900">
-                      {'★'.repeat(item.rating)} · {item.kind === 'partner' ? 'firma' : 'majstor'} {item.targetId} · {item.name}, {item.city}
-                    </p>
-                    {item.comment && <p className="mt-1 text-stone-700">{item.comment}</p>}
-                  </div>
-                  <label className="flex shrink-0 items-center gap-1.5 text-xs">
-                    <input type="checkbox" checked={item.hidden} onChange={(event) => hideReview(item.id, event.target.checked)} />
-                    Sakrij
-                  </label>
-                </article>
-              ))}
-            </section>
+            {tab === 'majstori' && (
+              <div className="space-y-6">
+                <p className="max-w-2xl text-sm text-stone-700">Majstori i radionice koji rade montažu i izvođenje. Majstor može da radi i kao firma. Nalog dobija preko poziva ili ga ti uneseš ručno.</p>
+                <InviteBox token={token} kind="craftsman" invites={invites} onInvites={setInvites} />
+                <CraftsmanForm token={token} onCreated={setCraftsmen} />
+              <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Provizija po majstoru</h2>
+                <p className="max-w-2xl text-sm text-stone-700">
+                  Dogovara se sa svakim majstorom i naplaćuje od njega. Kupac je ne vidi i ne plaća. Računa se na cenu koju majstor unese kad prihvati
+                  upit, a važi za upite prihvaćene posle izmene.
+                </p>
+                <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+                  {craftsmen.map((item) => (
+                    <CommissionRow key={item.id} item={item} onSave={saveCommission} onVerify={saveVerified} />
+                  ))}
+                </div>
+              </section>
+                </div>
+            )}
 
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold text-stone-950">Pošta</h2>
-              {mail.length === 0 && <p className="text-sm text-stone-600">Još nema poruka.</p>}
-              {mail.map((item) => (
-                <article key={`${item.createdAt}-${item.subject}-${item.to}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
-                  <p className="font-medium text-stone-950">{item.subject}</p>
-                  <p className="text-stone-600">{item.to} · {item.sent ? 'poslato' : item.error}</p>
-                  <pre className="mt-2 whitespace-pre-wrap text-stone-700">{item.body}</pre>
-                </article>
-              ))}
-            </section>
+            {tab === 'dobavljaci' && (
+              <div className="space-y-6">
+                <p className="max-w-2xl text-sm text-stone-700">Firme koje prodaju materijal i komplet pakete. Kupac u Računici bira njihovu ponudu i tada računica ide po njihovim cenama.</p>
+                <InviteBox token={token} kind="partner" invites={invites} onInvites={setInvites} />
+                <AdminPartners token={token} />
+              </div>
+            )}
 
-            <AdminPartners token={token} />
+            {tab === 'cene' && <AdminPrices token={token} />}
+
+            {tab === 'sadrzaj' && (
+              <div className="space-y-8">
+              <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Komentari na dozvolama i vodičima</h2>
+                {comments.length === 0 && <p className="text-sm text-stone-600">Još nema komentara.</p>}
+                {comments.map((item) => (
+                  <CommentRow key={item.id} item={item} onModerate={moderate} />
+                ))}
+              </section>
+                <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Ocene kupaca</h2>
+                {reviews.length === 0 && <p className="text-sm text-stone-600">Još nema ocena.</p>}
+                {reviews.map((item) => (
+                  <article key={item.id} className={`flex gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm ${item.hidden ? 'opacity-60' : ''}`}>
+                    {item.photo && <img src={item.photo} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-stone-900">
+                        {'★'.repeat(item.rating)} · {item.kind === 'partner' ? 'firma' : 'majstor'} {item.targetId} · {item.name}, {item.city}
+                      </p>
+                      {item.comment && <p className="mt-1 text-stone-700">{item.comment}</p>}
+                    </div>
+                    <label className="flex shrink-0 items-center gap-1.5 text-xs">
+                      <input type="checkbox" checked={item.hidden} onChange={(event) => hideReview(item.id, event.target.checked)} />
+                      Sakrij
+                    </label>
+                  </article>
+                ))}
+              </section>
+                {shares && (
+                <section className="space-y-2">
+                  <h2 className="text-xl font-semibold text-stone-950">Deljenje crteža</h2>
+                  <p className="text-sm text-stone-700">
+                    U poslednjih 30 dana: {shares.last30} deljenja.{' '}
+                    {shares.channels.map((entry) => `${entry.channel === 'viber' ? 'Viber' : entry.channel === 'share' ? 'deljenje sa telefona' : 'kopiran link'}: ${entry.count} (otvoreno ${entry.opens} puta)`).join(' · ') || 'Još niko nije delio crtež.'}
+                  </p>
+                </section>
+              )}
+                </div>
+            )}
+
+            {tab === 'posta' && (
+              <div className="space-y-8">
+              <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Pošta</h2>
+                {mail.length === 0 && <p className="text-sm text-stone-600">Još nema poruka.</p>}
+                {mail.map((item) => (
+                  <article key={`${item.createdAt}-${item.subject}-${item.to}`} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
+                    <p className="font-medium text-stone-950">{item.subject}</p>
+                    <p className="text-stone-600">{item.to} · {item.sent ? 'poslato' : item.error}</p>
+                    <pre className="mt-2 whitespace-pre-wrap text-stone-700">{item.body}</pre>
+                  </article>
+                ))}
+              </section>
+                  <DemoBilling />
+              </div>
+            )}
           </div>
         )}
       </div>

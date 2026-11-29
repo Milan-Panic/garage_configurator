@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { CircleUser, Menu, X } from 'lucide-react'
 import { openAccountPrompt, useAccount } from '../account'
-import { navigate, ROUTES, usePath } from '../nav'
+import { navigate, PORTALS, ROUTES, usePath } from '../nav'
 
 export function SiteHeader() {
   const path = usePath()
   const main = ROUTES.filter((route) => route.main && route.path !== '/')
-  const partner = ROUTES.filter((route) => !route.main)
   // Na telefonu i užim ekranima meni je iza dugmeta; zatvara se kad se ode na drugu stranu.
   const [openFor, setOpenFor] = useState(null)
   const open = openFor === path
@@ -42,10 +41,6 @@ export function SiteHeader() {
         {main.map((route) => (
           <NavLink key={route.path} route={route} active={path === route.path} />
         ))}
-        <span className="mx-3 hidden h-5 w-px self-center bg-white/15 xl:block" />
-        {partner.map((route) => (
-          <NavLink key={route.path} route={route} active={path === route.path} subtle />
-        ))}
       </nav>
 
       {path !== '/konfigurator' && (
@@ -78,9 +73,9 @@ export function SiteHeader() {
                 <MenuItem key={route.path} route={route} active={path === route.path} />
               ))}
             </ul>
-            <p className="mt-4 mb-1 text-xs font-semibold tracking-wide text-stone-500 uppercase">Za firme i majstore</p>
+            <p className="mt-4 mb-1 text-xs font-semibold tracking-wide text-stone-500 uppercase">Za majstore i dobavljače</p>
             <ul className="divide-y divide-white/10">
-              {partner.map((route) => (
+              {PORTALS.map((route) => (
                 <MenuItem key={route.path} route={route} active={path === route.path} subtle />
               ))}
             </ul>
