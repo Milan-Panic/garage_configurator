@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PasswordInput } from '../components/PasswordInput'
+import { openAccountPrompt } from '../account'
+import { notifyPortal, onPortalChange } from '../portal'
 import { PriceEditor } from '../components/PriceEditor'
 import { ProtectionInfo } from '../components/Protection'
 import { CHARGE_KIND } from '../partners'
@@ -22,7 +24,11 @@ export function PartnerPage({ invite = null }) {
     localStorage.removeItem(TOKEN_KEY)
     setToken('')
     setData(null)
+    notifyPortal()
   }, [])
+
+  // Prijava ide preko zajedničkog prozora; kad se završi, strana preuzme novi pristup.
+  useEffect(() => onPortalChange(() => setToken(localStorage.getItem(TOKEN_KEY) || '')), [])
 
   const load = useCallback(async () => {
     const response = await fetch('/api/partner/me', { headers: { Authorization: `Bearer ${token}` } })
@@ -36,24 +42,6 @@ export function PartnerPage({ invite = null }) {
   useEffect(() => {
     if (token) load().catch(() => {})
   }, [token, load])
-
-  async function login(event) {
-    event.preventDefault()
-    setError('')
-    const form = new FormData(event.currentTarget)
-    const response = await fetch('/api/partner/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
-    })
-    const payload = await response.json()
-    if (!response.ok) {
-      setError(payload.error || 'Prijava nije uspela.')
-      return
-    }
-    localStorage.setItem(TOKEN_KEY, payload.token)
-    setToken(payload.token)
-  }
 
   async function register(event) {
     event.preventDefault()
@@ -81,7 +69,7 @@ export function PartnerPage({ invite = null }) {
       setError(payload.error || 'Prijava firme nije poslata.')
       return
     }
-    setMode('login')
+    setMode('registered')
     setNotice('Nalog je otvoren. Prijavi se i unesi cenovnik: kupci tada vide tvoju komplet ponudu.')
   }
 
@@ -144,18 +132,20 @@ export function PartnerPage({ invite = null }) {
             {invite && (
               <div className="mb-3 flex gap-2">
                 <button type="button" aria-pressed={mode === 'register'} onClick={() => setMode('register')} className={tabClass(mode === 'register')}>Otvori nalog</button>
-                <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')} className={tabClass(mode === 'login')}>Već imam nalog</button>
+                <button type="button" aria-pressed={mode !== 'register'} onClick={() => setMode('login')} className={tabClass(mode !== 'register')}>Već imam nalog</button>
               </div>
             )}
             {notice && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">{notice}</p>}
-            {mode === 'login' ? (
-              <form onSubmit={login} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
-                <Input name="email" label="Imejl" type="email" />
-                <Input name="password" label="Lozinka" type="password" />
-                {error && <p className="text-sm text-red-700">{error}</p>}
-                <button type="submit" className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white">Prijavi se</button>
+            {mode !== 'register' ? (
+              <div className="space-y-3 rounded-xl border border-stone-300 bg-white p-4 text-sm">
+                <h2 className="font-semibold text-stone-950">Prijava</h2>
+                {mode === 'registered' && <p className="text-emerald-900">Nalog je otvoren. Prijavi se imejlom i lozinkom koje si upisao.</p>}
+                <p className="text-stone-700">Prijavljuješ se istim dugmetom „Prijava“ kao i svi na sajtu. Sa nalogom dobavljača materijala otvara ti se samo ovaj portal.</p>
+                <button type="button" onClick={() => openAccountPrompt('', 'login')} className="rounded-lg bg-stone-900 px-4 py-3 font-medium text-white">
+                  Prijavi se
+                </button>
                 {!invite && <p className="text-xs text-stone-500">Nalog dobavljača materijala otvara Mera: dobiješ poziv na imejl sa linkom.</p>}
-              </form>
+              </div>
             ) : (
               <form onSubmit={register} className="space-y-3 rounded-xl border border-stone-300 bg-white p-4">
                 <p className="text-sm text-stone-600">Nalog se otvara za imejl iz poziva: <span className="font-medium text-stone-900">{invite?.email}</span></p>

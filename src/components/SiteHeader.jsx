@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CircleUser, Menu, X } from 'lucide-react'
 import { openAccountPrompt, useAccount } from '../account'
-import { navigate, PORTALS, ROUTES, usePath } from '../nav'
+import { navigate, ROUTES, usePath } from '../nav'
+import { PORTAL_PATHS, usePortal } from '../portal'
 
 export function SiteHeader() {
   const path = usePath()
@@ -73,12 +74,6 @@ export function SiteHeader() {
                 <MenuItem key={route.path} route={route} active={path === route.path} />
               ))}
             </ul>
-            <p className="mt-4 mb-1 text-xs font-semibold tracking-wide text-stone-500 uppercase">Za majstore i dobavljače</p>
-            <ul className="divide-y divide-white/10">
-              {PORTALS.map((route) => (
-                <MenuItem key={route.path} route={route} active={path === route.path} subtle />
-              ))}
-            </ul>
           </nav>
         </>
       )}
@@ -89,8 +84,23 @@ export function SiteHeader() {
 // Prijavljen korisnik ide na profil; gost dobija prozor za prijavu.
 function AccountLink({ active }) {
   const account = useAccount()
+  const portal = usePortal()
   if (account.status === 'loading') return <span className="w-9 shrink-0" />
   const user = account.user
+  if (!user && portal) {
+    const to = PORTAL_PATHS[portal]
+    return (
+      <button
+        type="button"
+        onClick={() => navigate(to)}
+        className="my-2.5 flex shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-stone-200 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <CircleUser size={18} aria-hidden="true" />
+        <span className="hidden md:inline">Moj portal</span>
+        <span className="sr-only md:hidden">Moj portal</span>
+      </button>
+    )
+  }
   return (
     <button
       type="button"
