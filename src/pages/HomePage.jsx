@@ -16,7 +16,6 @@ import { GalleryGrid } from '../components/Gallery'
 import { useGallery } from '../gallery'
 import { initialScene, normalizeScene } from '../scene'
 import { GarageView } from '../components/Lazy3D'
-import { LogoMark } from '../components/SiteHeader'
 import { SKILLS } from './craftsmen'
 
 const PRICES = mergePrices(null)
@@ -436,34 +435,20 @@ export function HomePage({ onStartFrom, onQuiz }) {
             <div className="mt-6 border-t-[1.5px] border-stone-900 pt-4">
               <h3 className="font-display text-2xl font-bold text-stone-950">Radiš montažne objekte, krovove ili vrata</h3>
               <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-stone-600">
-                Registruj radionicu i dobijaj upite sa gotovom računicom i crtežom. Plaćaš samo kad posao prihvatiš.
+                Majstori na Meri dobijaju upite sa gotovom računicom i crtežom. Plaćaš samo kad posao prihvatiš. Nalog majstora otvara Mera, na poziv.
               </p>
               <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-600" aria-label="Gradovi sa radionicama">
                 {cities.map((city) => (
                   <li key={city}>{city}</li>
                 ))}
               </ul>
-              <button
-                type="button"
-                onClick={() => navigate('/radionica')}
-                className="mt-4 rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-700"
-              >
-                Registruj radionicu
-              </button>
             </div>
             <div className="mt-8 border-t-[1.5px] border-stone-900 pt-4">
               <h3 className="font-display text-2xl font-bold text-stone-950">Prodaješ lim, panele, vrata ili elektro opremu</h3>
               <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-stone-600">
-                Unesi cenovnik jednom. Kupci vide tvoju komplet ponudu za svoj objekat, a stižu ti upiti sa gotovim spiskom stavki.
+                Dobavljač materijala unese cenovnik jednom. Kupci vide njegovu komplet ponudu za svoj objekat, a stižu mu upiti sa gotovim spiskom stavki. Nalog dobavljača otvara Mera, na poziv.
                 Paketi su: {PACKAGES.map((pack) => pack.name.toLowerCase()).join(', ')}.
               </p>
-              <button
-                type="button"
-                onClick={() => navigate('/partner')}
-                className="mt-4 rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-700"
-              >
-                Unesi cenovnik
-              </button>
             </div>
           </div>
           <div>
@@ -485,23 +470,6 @@ export function HomePage({ onStartFrom, onQuiz }) {
         </div>
       </section>
 
-      <footer className="bg-stone-900 text-stone-400">
-        <div className="tape h-3" aria-hidden="true" />
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm md:px-6">
-          <span className="flex items-center gap-2.5">
-            <LogoMark size={24} />
-            <span className="font-display text-lg font-bold text-white">Mera</span>
-            <span>Montažni objekti po meri</span>
-          </span>
-          <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Korisno">
-            <a href="/vodici" onClick={(event) => { event.preventDefault(); navigate('/vodici') }} className="hover:text-white">Vodiči</a>
-            <a href="/galerija" onClick={(event) => { event.preventDefault(); navigate('/galerija') }} className="hover:text-white">Završeni objekti</a>
-            <a href="/dozvole" onClick={(event) => { event.preventDefault(); navigate('/dozvole') }} className="hover:text-white">Dozvole</a>
-            <a href="/montazne-garaze/beograd" onClick={(event) => { event.preventDefault(); navigate('/montazne-garaze/beograd') }} className="hover:text-white">Garaže po gradovima</a>
-          </nav>
-          <span>Cene su okvirne, sa PDV-om. Količine nisu statički proračun.</span>
-        </div>
-      </footer>
     </div>
   )
 }
