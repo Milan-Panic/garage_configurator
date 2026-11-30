@@ -283,6 +283,7 @@ details > summary::-webkit-details-marker {
   #root,
   .app-shell,
   .app-shell > div,
+  .page-scroll,
   .offer {
     display: block !important;
     height: auto !important;
@@ -319,4 +320,11 @@ details > summary::-webkit-details-marker {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+
+/* Strana i podnožje skroluju se zajedno: koren strane gubi svoj skrol unutar .page-scroll. */
+.page-scroll > .h-full {
+  height: auto;
+  flex: 1 0 auto;
+  overflow: visible;
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ControlPanel } from './components/ControlPanel'
 import { GarageCanvas } from './components/Lazy3D'
 import { SiteHeader } from './components/SiteHeader'
+import { SiteFooter } from './components/SiteFooter'
 import { navigate, usePath } from './nav'
 import { HomePage } from './pages/HomePage'
 import { ModelsPage } from './pages/ModelsPage'
@@ -803,6 +804,9 @@ function Configurator({ boot }) {
 
   return (
     <>
+      {path !== '/konfigurator' && (
+      // Strane se skroluju zajedno sa podnožjem; unutrašnji skrol strana gasi pravilo .page-scroll u CSS-u.
+      <div className="page-scroll flex h-full flex-col overflow-y-auto">
       {path === '/majstori' && (
         <CraftsmenPage
           scene={fullScene}
@@ -831,6 +835,9 @@ function Configurator({ boot }) {
         <div className="mx-auto max-w-xl px-6 py-10 text-stone-700">{shareProblem ? <p>{shareProblem}</p> : <p>Otvaram deljeni objekat…</p>}</div>
       )}
       {!pages.includes(path) && !resetMatch && !routed && <HomePage onStartFrom={startFrom} onQuiz={() => setQuizOpen(true)} />}
+      <SiteFooter />
+      </div>
+      )}
       {quizOpen && (
         <StartQuiz
           onClose={closeQuiz}
