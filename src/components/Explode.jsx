@@ -19,7 +19,7 @@ export function ExplodeProvider({ on, instant = false, children }) {
     const s = state.current
     if (s.value === s.target) return
     if (instant) s.value = s.target
-    else s.value += (s.target - s.value) * (1 - Math.exp(-Math.min(delta, 0.1) * 3.2))
+    else s.value += (s.target - s.value) * (1 - Math.exp(-Math.min(delta, 0.1) * 2.4))
     if (Math.abs(s.target - s.value) < 0.001) s.value = s.target
     invalidate()
   })
