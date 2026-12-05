@@ -22,6 +22,8 @@ export function ModelsPage({ onStartFrom, onQuiz }) {
   const [category, setCategory] = useState('all')
   const [size, setSize] = useState('all')
   const [sort, setSort] = useState('popular')
+  // Kartica čiji se objekat trenutno prikazuje u 3D i rastavlja (samo jedna).
+  const [live, setLive] = useState(null)
   const prices = useMemo(() => Object.fromEntries(MODELS.map((model) => [model.id, modelPrice(model.scene)])), [])
 
   const shown = useMemo(() => {
@@ -90,7 +92,7 @@ export function ModelsPage({ onStartFrom, onQuiz }) {
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((model) => (
-            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={open} />
+            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={open} live={live === model.id} onLive={() => setLive(model.id)} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-stone-600">Nema modela za ovaj izbor. Probaj drugu veličinu.</p>}
