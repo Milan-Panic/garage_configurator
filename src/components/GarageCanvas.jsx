@@ -2,7 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Box, Camera, Eye, EyeOff, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Send, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
+import { Box, Boxes, Camera, Eye, EyeOff, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Send, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
 import { ArPanel } from './ArPanel'
 import { ShareDialog } from './ShareDialog'
 import { formatMeters } from '../config'
@@ -13,6 +13,8 @@ import { findCollisions } from '../collide'
 import { SceneExtras } from './Extras'
 import { FurniturePiece } from './Furniture'
 import { Garage } from './Garage'
+import { CameraPull, Drift, ExplodeProvider } from './Explode'
+import { outward } from '../explode'
 import { liningOf } from '../insulation'
 import { Ground } from './Ground'
 import { PedestrianDoor } from './PedestrianDoor'
@@ -60,6 +62,8 @@ export function GarageCanvas({
   const rise = roofGeometry(dimensions, roof).rise
   const [xray, setXray] = useState(false)
   const [openTop, setOpenTop] = useState(false)
+  // Rastavljen prikaz: krov gore, zidovi u stranu, u sredini čelični skelet.
+  const [apart, setApart] = useState(false)
   // Bez opreme: sakriva nameštaj i auto, ostaje sam objekat.
   const [bare, setBare] = useState(false)
   // Zaključan raspored: predmeti, prozori i vrata se ne pomeraju slučajnim prevlačenjem.
@@ -132,7 +136,7 @@ export function GarageCanvas({
         }}
         onPointerMissed={() => onSelect(null)}
       >
-        <DragLock.Provider value={locked}>
+        <DragLock.Provider value={locked || apart}>
         {!photo && !yard && <color attach="background" args={['#dbe4ec']} />}
         {!photo && !yard && <fog attach="fog" args={['#dbe4ec', 34, 90]} />}
         {!photo && yard && <Yard width={width * units} length={length} offsetX={offsetX} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
@@ -164,6 +168,8 @@ export function GarageCanvas({
           )}
         </group>
         {/* Sam objekat, bez tla i opreme: ovaj deo ide u kameru (AR). */}
+        <ExplodeProvider on={apart}>
+        <CameraPull key={`${view.id}-${view.nonce}-${width}-${length}-${height}`} />
         <group name="mera-building">
         <Garage
           width={width}
@@ -193,8 +199,8 @@ export function GarageCanvas({
           onSelectRoom={(id) => onSelect({ kind: 'room', id })}
         />
         {pedestrianDoors.map((item) => (
+          <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
           <PedestrianDoor
-            key={item.id}
             item={item}
             dimensions={dimensions}
             selected={selected?.kind === 'pedestrian' && selected.id === item.id}
@@ -202,10 +208,11 @@ export function GarageCanvas({
             onChange={(patch) => onChangePedestrian(item.id, patch)}
             onGestureEnd={onGestureEnd}
           />
+          </Drift>
         ))}
         {windows.map((item) => (
+          <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
           <WindowUnit
-            key={item.id}
             item={item}
             dimensions={dimensions}
             selected={selected?.kind === 'window' && selected.id === item.id}
@@ -213,8 +220,10 @@ export function GarageCanvas({
             onChange={(patch) => onChangeWindow(item.id, patch)}
             onGestureEnd={onGestureEnd}
           />
+          </Drift>
         ))}
         </group>
+        </ExplodeProvider>
         {!bare && furniture.map((item) => (
           <FurniturePiece
             key={item.id}
@@ -284,6 +293,18 @@ export function GarageCanvas({
           >
             <SquareDashed size={14} />
             Bez krova
+          </button>
+          <button
+            type="button"
+            aria-pressed={apart}
+            onClick={() => setApart((value) => !value)}
+            title="Rastavi objekat na delove: krov, zidove sa vratima i prozorima, i čelični skelet"
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+              apart ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            <Boxes size={14} />
+            {apart ? 'Sastavi' : 'Rastavi'}
           </button>
           <button
             type="button"

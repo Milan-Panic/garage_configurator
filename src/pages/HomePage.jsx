@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { navigate } from '../nav'
 import { DOOR_MATERIALS, ROOF_MATERIALS, WALL_MATERIALS, sceneMaterials } from '../materials'
 import { clampDoor, clampPedestrian, clampWindow } from '../layout'
@@ -160,6 +161,15 @@ export function HomePage({ onStartFrom, onQuiz }) {
     .map((entry) => entry.model)
   const [cities, setCities] = useState(['Beograd', 'Zemun', 'Novi Sad', 'Pančevo', 'Subotica'])
   const [pick, setPick] = useState(0)
+  // Objekat se sam rastavi pa sastavi, na po 5 sekundi; ikonica u uglu to zaustavlja.
+  const [cycling, setCycling] = useState(!STILL)
+  const [phase, setPhase] = useState(false)
+  const apart = cycling && phase
+  useEffect(() => {
+    if (!cycling) return undefined
+    const timer = setInterval(() => setPhase((value) => !value), 5000)
+    return () => clearInterval(timer)
+  }, [cycling])
   const [size, setSize] = useState(SAMPLES[0].scene.dimensions)
   const sample = SAMPLES[pick]
   const live = useMemo(() => resize(sample.scene, size.width, size.length), [sample, size.width, size.length])
@@ -252,16 +262,30 @@ export function HomePage({ onStartFrom, onQuiz }) {
         </div>
 
         {/* List crteža: model u okviru, ispod njega pečat sa merama i cenom. */}
-        <figure className="overflow-hidden rounded-lg border-[1.5px] border-stone-900 bg-white">
+        <figure className="relative overflow-hidden rounded-lg border-[1.5px] border-stone-900 bg-white">
           <GarageView
             {...viewProps(shown)}
             theta={0.7}
             orbit
             autoRotate={!STILL}
-            explodable
+            autoRotateSpeed={0.9}
+            exploded={apart}
             background={CANVAS}
             className="h-[300px] w-full cursor-grab active:cursor-grabbing sm:h-[400px] xl:h-[460px]"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setPhase(false)
+              setCycling((value) => !value)
+            }}
+            aria-pressed={!cycling}
+            aria-label={cycling ? 'Zaustavi rastavljanje objekta' : 'Pokreni rastavljanje objekta'}
+            title={cycling ? 'Zaustavi rastavljanje objekta' : 'Pokreni rastavljanje objekta'}
+            className="absolute top-2 right-2 z-10 flex size-9 items-center justify-center rounded-full bg-white/90 text-stone-800 shadow-sm backdrop-blur hover:bg-white"
+          >
+            {cycling ? <Pause size={16} /> : <Play size={16} />}
+          </button>
           <figcaption className="border-t-[1.5px] border-stone-900">
             <dl className="grid grid-cols-2 sm:grid-cols-[1fr_1.3fr_0.8fr_1.6fr]">
               <Stamp label="Objekat" value={sample.type} className="border-r border-b sm:border-b-0" />

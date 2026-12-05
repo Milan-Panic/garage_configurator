@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Eye, Ruler } from 'lucide-react'
+import { Boxes, Eye, Ruler } from 'lucide-react'
 import { modelPrice, sceneViewProps } from '../modelView'
 import { formatRange } from '../pricing'
 import { viewsLabel } from '../views'
@@ -63,8 +63,9 @@ export function ShotQueue({ models }) {
   )
 }
 
-export function ModelCard({ model, views, onOpen, compact = false }) {
+export function ModelCard({ model, views, onOpen, compact = false, live = false, onLive }) {
   useShotVersion()
+  const [apart, setApart] = useState(false)
   const image = readShot(model)
   const price = useMemo(() => modelPrice(model.scene), [model])
   const label = viewsLabel(views)
@@ -72,6 +73,10 @@ export function ModelCard({ model, views, onOpen, compact = false }) {
   const units = model.scene.units || 1
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-stone-300 bg-white">
+      <div className="relative">
+      {live ? (
+        <LiveModel model={model} apart={apart} />
+      ) : (
       <button type="button" onClick={() => onOpen(model)} className="relative block aspect-[3/2] w-full bg-stone-200" aria-label={`Otvori model ${model.name}`}>
         {image ? <img src={image} alt={model.name} className="h-full w-full object-cover" loading="lazy" /> : <span className="absolute inset-0 animate-pulse bg-stone-200" />}
         <span className="absolute top-2 left-2 rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-stone-800">
@@ -84,6 +89,29 @@ export function ModelCard({ model, views, onOpen, compact = false }) {
           )}
         </span>
       </button>
+      )}
+      {onLive && (
+        <button
+          type="button"
+          aria-pressed={live && apart}
+          onClick={() => {
+            if (!live) {
+              onLive()
+              setApart(true)
+            } else {
+              setApart((value) => !value)
+            }
+          }}
+          title="Rastavi objekat na delove: krov, zidove i čelični skelet"
+          className={`absolute top-2 right-2 flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold shadow-sm ${
+            live && apart ? 'bg-accent-500 text-white' : 'bg-white/90 text-stone-800 hover:bg-white'
+          }`}
+        >
+          <Boxes size={12} />
+          {live && apart ? 'Sastavi' : 'Rastavi'}
+        </button>
+      )}
+      </div>
       <div className="flex flex-1 flex-col p-3">
         <h3 className={`font-display leading-tight font-bold text-stone-950 ${compact ? 'text-lg' : 'text-xl'}`}>{model.name}</h3>
         {!compact && <p className="mt-1 flex-1 text-sm leading-snug text-stone-600">{model.description}</p>}
@@ -100,6 +128,28 @@ export function ModelCard({ model, views, onOpen, compact = false }) {
         </button>
       </div>
     </article>
+  )
+}
+
+// Živi 3D prikaz jedne kartice: samo jedan na strani, da katalog ne otvara desetine 3D platna.
+// Rastavljanje kreće tek kad se prikaz pojavi, da se vidi kako se objekat razdvaja.
+function LiveModel({ model, apart }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 700)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <GarageView
+      {...sceneViewProps(model.scene)}
+      theta={0.7}
+      orbit
+      autoRotate
+      autoRotateSpeed={0.9}
+      exploded={apart && ready}
+      background="#e7e5e4"
+      className="aspect-[3/2] w-full cursor-grab active:cursor-grabbing"
+    />
   )
 }
 
