@@ -2,7 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Box, Boxes, Camera, Eye, EyeOff, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Send, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
+import { Box, Boxes, Camera, EyeOff, Hand, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Send, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
 import { ArPanel } from './ArPanel'
 import { ShareDialog } from './ShareDialog'
 import { formatMeters } from '../config'
@@ -21,13 +21,9 @@ import { PedestrianDoor } from './PedestrianDoor'
 import { Yard } from './Yard'
 import { WindowUnit } from './WindowUnit'
 
-const VIEWS = [
-  { id: 'corner', label: 'Ugao', phi: 1.2, theta: 0.62 },
-  { id: 'front', label: 'Napred', phi: 1.42, theta: 0 },
-  { id: 'side', label: 'Bok', phi: 1.42, theta: Math.PI / 2 },
-  { id: 'back', label: 'Pozadi', phi: 1.3, theta: Math.PI + 0.5 },
-  { id: 'top', label: 'Odozgo', phi: 0.06, theta: 0 },
-]
+// Početni pogled sa ugla; dalje kupac sam okreće i približava objekat.
+const VIEW = { id: 'corner', phi: 1.2, theta: 0.62, nonce: 0 }
+const TOUCH = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
 
 // Telefon: manje piksela i manja mapa senki, da se prikaz ne seče i da baterija traje.
 const PHONE = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
@@ -82,7 +78,13 @@ export function GarageCanvas({
     ? furniture.find((item) => (item.type === 'lift2' || item.type === 'lift4') && Math.abs(item.x - car.x) < 0.7 && Math.abs(item.z - car.z) < 1.2)
     : null
   const carBase = car ? (liftUnderCar?.type === 'lift4' ? Math.max(0.14, car.elevation || 0) : car.elevation || 0) : 0
-  const [view, setView] = useState({ ...VIEWS[0], nonce: 0 })
+  const view = VIEW
+  // Kratko obaveštenje kako se pogled namešta; nestaje posle par sekundi ili prvog dodira.
+  const [howTo, setHowTo] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setHowTo(false), 6000)
+    return () => clearTimeout(timer)
+  }, [])
   const three = useRef(null)
   const roofLabel =
     roof.kind === 'mono' ? `Jedna voda ${roof.pitch}°` : roof.kind === 'duo' ? `Dve vode ${roof.pitch}°` : 'Ravan krov'
@@ -124,6 +126,7 @@ export function GarageCanvas({
   return (
     <div className="absolute inset-0 bg-cover bg-center" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>
       <Canvas
+        onPointerDown={() => setHowTo(false)}
         shadows
         frameloop="demand"
         dpr={DPR}
@@ -250,23 +253,8 @@ export function GarageCanvas({
         </DragLock.Provider>
       </Canvas>
 
-      {/* Na računaru opcije idu odmah posle pogleda i prelamaju se u sledeći red; na telefonu je to traka koja se prevlači. */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-2 md:inset-x-3 md:top-3 md:justify-start md:gap-1.5">
-        <div className="pointer-events-auto hidden items-center gap-1 rounded-xl border border-white/60 bg-white/85 p-1 shadow-sm backdrop-blur md:flex">
-          <Eye size={14} className="mx-1.5 text-stone-500" aria-hidden="true" />
-          {VIEWS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              onClick={() => setView((current) => ({ ...entry, nonce: current.nonce + 1 }))}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                view.id === entry.id ? 'bg-stone-900 text-white' : 'text-stone-700 hover:bg-stone-100'
-              }`}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
+      {/* Na računaru opcije idu jedna za drugom preko vrha prikaza i prelamaju se u sledeći red; na telefonu je to traka koja se prevlači. */}
+      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-2 md:inset-x-3 md:top-3 md:gap-1.5">
         <div
           className="pointer-events-auto flex max-w-full touch-pan-x md:contents items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-xl border border-white/60 bg-white/85 p-0.5 shadow-sm backdrop-blur [scrollbar-width:none] md:gap-1 md:p-1"
           onPointerDown={(event) => event.stopPropagation()}
@@ -425,6 +413,15 @@ export function GarageCanvas({
             {units > 1 ? `${units} u nizu · ` : ''}
             {roofLabel} · {(width * length * units).toFixed(1).replace('.', ',')} m²
           </span>
+        </span>
+      </div>
+      <div
+        aria-hidden={!howTo}
+        className={`pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-4 transition-opacity duration-700 md:bottom-20 ${howTo ? 'opacity-100' : 'opacity-0'}`}
+      >
+        <span className="flex items-center gap-2 rounded-full bg-stone-900/85 px-4 py-2 text-center text-xs text-white shadow-lg backdrop-blur md:text-sm">
+          <Hand size={16} aria-hidden="true" />
+          {TOUCH ? 'Prevuci prstom da okreneš objekat, a raširi dva prsta da ga približiš.' : 'Prevuci mišem da okreneš objekat, a točkićem ga približi ili udalji.'}
         </span>
       </div>
       <div className="pointer-events-none absolute right-3 bottom-3 hidden items-center gap-2 rounded-xl border border-white/60 bg-white/85 px-3 py-2 text-xs text-stone-500 shadow-sm backdrop-blur lg:flex">
