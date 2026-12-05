@@ -9,6 +9,8 @@ import { PatternMesh } from './PatternMesh'
 import { Bar, Box } from './parts'
 import { Roof } from './Roof'
 import { Lining } from './Lining'
+import { Drift } from './Explode'
+import { outward, useExploded } from '../explode'
 
 const WALL_IDS = ['front', 'back', 'left', 'right']
 const STEEL = { color: '#b4532a', roughness: 0.55, metalness: 0.35 }
@@ -36,9 +38,10 @@ export function Garage({
   lining = null,
 }) {
   const dimensions = useMemo(() => ({ width, length, height }), [width, length, height])
+  const exploded = useExploded()
   return (
     <group>
-      {!xray && (lining?.walls || lining?.roof) && (
+      {!xray && !exploded && (lining?.walls || lining?.roof) && (
         <Lining
           dimensions={dimensions}
           roof={roof}
@@ -49,8 +52,8 @@ export function Garage({
         />
       )}
       {WALL_IDS.map((id) => (
+        <Drift key={id} dir={outward(id, dimensions)} distance={1.5} delay={0.12}>
         <Wall
-          key={id}
           id={id}
           dimensions={dimensions}
           material={wallMaterial}
@@ -60,6 +63,7 @@ export function Garage({
           doorMaterial={doorMaterial}
           ghost={xray}
         />
+        </Drift>
       ))}
       {floorMaterial && floorMaterial.id !== 'beton' && (
         <PatternMesh
@@ -69,9 +73,13 @@ export function Garage({
           shadows="receive"
         />
       )}
-      {!hideRoof && <Roof dimensions={dimensions} roof={roof} wallMaterial={wallMaterial} roofMaterial={roofMaterial} gutters={gutters} ghost={xray} />}
+      {!hideRoof && (
+        <Drift dir={[0, 1, 0]} distance={1.9}>
+          <Roof dimensions={dimensions} roof={roof} wallMaterial={wallMaterial} roofMaterial={roofMaterial} gutters={gutters} ghost={xray} />
+        </Drift>
+      )}
       {canopy?.enabled && <Canopy canopy={canopy} dimensions={dimensions} material={roofMaterial} wallMaterial={wallMaterial} />}
-      {xray && <Structure dimensions={dimensions} roof={roof} door={door} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} />}
+      {(xray || exploded) && <Structure dimensions={dimensions} roof={roof} door={door} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} />}
     </group>
   )
 }

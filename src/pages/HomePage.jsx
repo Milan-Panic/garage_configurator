@@ -258,6 +258,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
             theta={0.7}
             orbit
             autoRotate={!STILL}
+            explodable
             background={CANVAS}
             className="h-[300px] w-full cursor-grab active:cursor-grabbing sm:h-[400px] xl:h-[460px]"
           />
