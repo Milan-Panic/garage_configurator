@@ -1,10 +1,12 @@
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { roofGeometry } from '../roof'
 import { SceneExtras, StaticWindow } from './Extras'
 import { Garage } from './Garage'
+import { outward } from '../explode'
+import { CameraPull, Drift, ExplodeProvider } from './Explode'
 import { liningOf } from '../insulation'
 import { Ground } from './Ground'
 import { PedestrianDoor } from './PedestrianDoor'
@@ -12,6 +14,8 @@ import { Yard } from './Yard'
 
 const noop = () => {}
 const PHONE = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+const STILL = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 // Neinteraktivan prikaz objekta: za početnu stranu, upite i slike u ponudi.
 // `scene` dodaje struju, panele, prostorije i niz; `setting="yard"` crta dvorište.
@@ -39,14 +43,55 @@ export function GarageView({
   className = 'h-56 w-full',
   autoRotate = false,
   background = '#dbe4ec',
+  explodable = false,
 }) {
   const { width, length, height } = dimensions
   const units = scene?.units || 1
   const offsetX = ((units - 1) * width) / 2
   const rise = roofGeometry(dimensions, roof).rise
   const yard = setting === 'yard'
+  const aimHeight = height + rise * 0.5
+  const [exploded, setExploded] = useState(false)
+  const lastToggle = useRef(0)
+  const tap = useRef(null)
+  const center = useMemo(() => new THREE.Vector3(offsetX, Math.max(1.05, aimHeight * 0.42), 0), [offsetX, aimHeight])
+  const distance = (Math.hypot(width * units, length) * 1.15 + 4.4) / zoom
+
+  function toggle() {
+    const now = performance.now()
+    // Dupli dodir na telefonu ume da pošalje i dvoklik; drugi okidač se preskače.
+    if (now - lastToggle.current < 450) return
+    lastToggle.current = now
+    setExploded((value) => !value)
+  }
+
+  // Dupli dodir: dva kratka dodira blizu jedan drugom, bez povlačenja.
+  function onPointerUp(event) {
+    if (event.pointerType !== 'touch') return
+    const now = performance.now()
+    const last = tap.current
+    if (last && now - last.time < 320 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 30) {
+      tap.current = null
+      toggle()
+      return
+    }
+    tap.current = { time: now, x: event.clientX, y: event.clientY }
+  }
+
+  const gestures = explodable
+    ? {
+        onDoubleClick: toggle,
+        onContextMenu: (event) => {
+          event.preventDefault()
+          toggle()
+        },
+        onPointerUp,
+      }
+    : {}
+
   return (
-    <div className={className}>
+    <div className={explodable ? `relative ${className}` : className} {...gestures}>
+      {explodable && <ExplodeHint exploded={exploded} onToggle={() => setExploded((value) => !value)} />}
       <Canvas
         shadows
         dpr={onShot ? 2 : [1, 1.5]}
@@ -79,6 +124,8 @@ export function GarageView({
         <group position={[offsetX, 0, 0]}>
           <Ground width={width * units} length={length} plain={yard} />
         </group>
+        <ExplodeProvider on={exploded} instant={STILL}>
+        {explodable && <CameraPull target={center} distance={distance} />}
         <Garage
           width={width}
           length={length}
@@ -99,11 +146,16 @@ export function GarageView({
           lining={liningOf(scene, wallMaterial, roofMaterial)}
         />
         {pedestrianDoors.map((item) => (
-          <PedestrianDoor key={item.id} item={item} dimensions={dimensions} selected={false} onSelect={noop} onChange={noop} />
+          <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
+            <PedestrianDoor item={item} dimensions={dimensions} selected={false} onSelect={noop} onChange={noop} />
+          </Drift>
         ))}
         {windows.map((item) => (
-          <StaticWindow key={item.id} item={item} dimensions={dimensions} />
+          <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
+            <StaticWindow item={item} dimensions={dimensions} />
+          </Drift>
         ))}
+        </ExplodeProvider>
         <SceneExtras scene={scene} openTop={hideRoof} interior={interior} />
         {(orbit || autoRotate) && (
           <OrbitControls enablePan={false} enableZoom={false} enableRotate={orbit} autoRotate={autoRotate} autoRotateSpeed={0.6} maxPolarAngle={Math.PI / 2.05} makeDefault />
@@ -111,6 +163,31 @@ export function GarageView({
         {onShot && <Capture onShot={onShot} />}
       </Canvas>
     </div>
+  )
+}
+
+// Kratko uputstvo u uglu prikaza; dodir na njega takođe rastavlja ili sastavlja objekat.
+function ExplodeHint({ exploded, onToggle }) {
+  const how = TOUCH ? 'Dvaput dodirni objekat' : 'Dvaput klikni ili desni klik na objekat'
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerUp={(event) => event.stopPropagation()}
+      className="absolute top-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-white/90 px-2.5 py-1.5 text-left text-xs leading-snug text-stone-800 shadow-sm backdrop-blur hover:bg-white"
+      aria-pressed={exploded}
+    >
+      {exploded ? (
+        <>
+          <span className="font-semibold">Krov, paneli, vrata i čelični skelet.</span> {how} da ga sastaviš.
+        </>
+      ) : (
+        <>
+          <span className="font-semibold">{how}</span> da ga rastaviš na delove.
+        </>
+      )}
+    </button>
   )
 }
 
