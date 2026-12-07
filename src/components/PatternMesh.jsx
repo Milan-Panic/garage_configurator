@@ -32,10 +32,12 @@ export function patternMaterial(spec) {
   map.repeat.set(1 / spec.tile[0], 1 / spec.tile[1])
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 8
+  // Lim je plastificiran (boja preko čelika), pa se ponaša kao obojena površina, a ne kao go metal.
+  // Bez okoline koju bi odražavao, jaka metalnost bi svaku boju pretvorila u skoro crnu.
   const material = new THREE.MeshStandardMaterial({
     map,
-    roughness: spec.roughness,
-    metalness: spec.metalness,
+    roughness: Math.max(spec.roughness ?? 0.5, 0.5),
+    metalness: Math.min(spec.metalness ?? 0, 0.15),
   })
   // Polikarbonat i slične ploče propuštaju svetlo.
   if (spec.opacity && spec.opacity < 1) {

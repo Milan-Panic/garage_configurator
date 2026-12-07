@@ -62,14 +62,15 @@ function paintTrapez(ctx, w, h, spec) {
   const base = hexToRgb(spec.color)
   const gradient = ctx.createLinearGradient(0, 0, w, 0)
   const stops = [
-    [0, 0.52],
-    [0.14, 0.74],
-    [0.32, 1.05],
-    [0.46, 1.28],
-    [0.58, 0.95],
-    [0.74, 0.6],
-    [0.88, 0.48],
-    [1, 0.52],
+    // Rebra se vide, ali lim zadržava svoju boju (ranije je senka vukla svaku boju ka crnoj).
+    [0, 0.8],
+    [0.14, 0.88],
+    [0.32, 1.02],
+    [0.46, 1.12],
+    [0.58, 0.99],
+    [0.74, 0.84],
+    [0.88, 0.78],
+    [1, 0.8],
   ]
   for (const [offset, factor] of stops) gradient.addColorStop(offset, rgb(shade(base, factor)))
   ctx.fillStyle = gradient
