@@ -80,6 +80,7 @@ export function UnitCopies({ scene, xray = false, hideRoof = false }) {
             roof={scene.roof}
             gutters={scene.gutters !== false}
             pedestrianDoors={scene.pedestrianDoors || []}
+            extraDoors={scene.extraDoors || []}
             site={scene.site}
             structure={scene.structure}
             xray={xray}

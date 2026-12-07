@@ -169,13 +169,14 @@ export function quoteItems(scene, estimate) {
   const windowArea = (scene.windows || []).reduce((sum, item) => sum + item.width * item.height, 0) * units
   add('stolarija', 'Prozori po površini otvora', windowArea, 'm²', 'window-m2')
   add('stolarija', 'Bočna pešačka vrata', (scene.pedestrianDoors || []).length * units + (scene.canopy?.enabled && scene.canopy.closed ? 1 : 0), 'kom', 'pedestrian')
-  const door = scene.door
-  if (door && door.style !== 'none' && door.style !== 'opening') {
+  // Glavna i dodatna vrata (ovaj fajl čita i server, pa bez uvoza iz doors.js).
+  ;[scene.door, ...(scene.extraDoors || [])].forEach((door) => {
+    if (!door || door.style === 'none' || door.style === 'opening' || !Number.isFinite(door.width)) return
     const area = door.width * door.height * units
     if (door.style === 'roller') add('rolo', 'Rolo vrata po površini otvora', area, 'm²', 'roller-m2')
     else if (door.style === 'sectional') add('rolo', 'Sekcijska vrata po površini otvora', area, 'm²', 'sectional-m2')
-    else add('stolarija', door.style === 'tilt' ? 'Kipna vrata po površini otvora' : 'Krilna vrata po površini otvora', area, 'm²', 'swing-m2')
-  }
+    else add('stolarija', door.style === 'tilt' ? 'Kipna vrata po površini otvora' : door.style === 'sliding' ? 'Klizna vrata po površini otvora' : 'Krilna vrata po površini otvora', area, 'm²', 'swing-m2')
+  })
   return items
 }
 

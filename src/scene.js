@@ -8,8 +8,9 @@ import { DEFAULT_SITE, normalizeSite } from './site'
 import { DEFAULT_SKYLIGHTS, normalizeSkylights } from './skylights'
 import { DEFAULT_STRUCTURE, normalizeStructure } from './systems'
 import { DEFAULT_LEVEL, normalizeLevel } from './levels'
+import { EXTRA_DOOR_STYLES, MAX_EXTRA_DOORS } from './doors'
 
-const DOOR_STYLES = ['none', 'opening', 'sectional', 'tilt', 'single', 'double', 'roller']
+const DOOR_STYLES = ['none', 'opening', 'sectional', 'tilt', 'single', 'double', 'sliding', 'roller']
 // Stilovi bez krila: nema materijala vrata, motora ni otvorenosti.
 const LEAFLESS = ['none', 'opening']
 
@@ -137,6 +138,24 @@ export function normalizeScene(raw) {
         )
       : null
 
+  const extraDoors = uniqueItems(Array.isArray(source.extraDoors) ? source.extraDoors : [], 'vrata')
+    .slice(0, MAX_EXTRA_DOORS)
+    .map((item) => {
+      const extraStyle = EXTRA_DOOR_STYLES.includes(item.style) ? item.style : 'double'
+      return clampDoor(
+        {
+          id: item.id,
+          style: extraStyle,
+          wall: item.wall,
+          along: item.along ?? 0,
+          width: item.width ?? fallback.width,
+          height: item.height ?? fallback.height,
+          motor: Boolean(item.motor) && extraStyle !== 'opening',
+        },
+        dimensions,
+      )
+    })
+
   const pedestrianDoors = uniqueItems(Array.isArray(source.pedestrianDoors) ? source.pedestrianDoors : [], 'pesacka').map(
     (item) =>
       clampPedestrian(
@@ -159,6 +178,7 @@ export function normalizeScene(raw) {
     windows,
     furniture,
     door,
+    extraDoors,
     gutters: source.gutters !== false,
     floor: FLOOR_FINISHES.some((entry) => entry.id === source.floor) ? source.floor : 'beton',
     insulation: INSULATION_OPTIONS.some((entry) => entry.id === source.insulation) ? source.insulation : 'none',

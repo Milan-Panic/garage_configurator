@@ -1,3 +1,4 @@
+import { EXTRA_DOOR_STYLES, MAX_EXTRA_DOORS } from './doors'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ControlPanel } from './components/ControlPanel'
 import { GarageCanvas } from './components/Lazy3D'
@@ -519,6 +520,7 @@ function Configurator({ boot }) {
         dimensions,
         windows: current.windows.map((item) => clampWindow(item, dimensions)),
         door: nextDoor,
+        extraDoors: (current.extraDoors || []).map((item) => clampDoor(item, dimensions)),
         pedestrianDoors: (current.pedestrianDoors || []).map((item) => clampPedestrian(item, dimensions, nextDoor)),
         furniture: current.furniture.map((item) => clampFurniture(item, dimensions)),
         car: current.car ? clampCar(current.car, dimensions) : null,
@@ -654,6 +656,36 @@ function Configurator({ boot }) {
     }))
   }
 
+  // Dodatna vrata: podrazumevano na suprotnom zidu, istog tipa i mere kao glavna, da se kroz objekat prolazi.
+  function addExtraDoor() {
+    const id = createId('vrata')
+    commit((current) => {
+      const extras = current.extraDoors || []
+      if (extras.length >= MAX_EXTRA_DOORS) return current
+      const main = current.door
+      const opposite = { front: 'back', back: 'front', left: 'right', right: 'left' }
+      const wall = main?.style !== 'none' ? opposite[main.wall] ?? 'back' : 'front'
+      const style = main && EXTRA_DOOR_STYLES.includes(main.style) ? main.style : 'double'
+      const size = Number.isFinite(main?.width) ? { width: main.width, height: main.height } : defaultDoorSize(current.dimensions)
+      const used = extras.filter((item) => item.wall === wall).length
+      const item = clampDoor({ id, style, wall, along: used ? (used % 2 ? 1 : -1) * size.width : 0, ...size, motor: false }, current.dimensions)
+      return { ...current, extraDoors: [...extras, item] }
+    })
+    setSelected({ kind: 'extraDoor', id })
+  }
+
+  function updateExtraDoor(id, patch) {
+    apply(patch, (current) => ({
+      ...current,
+      extraDoors: (current.extraDoors || []).map((item) => {
+        if (item.id !== id) return item
+        const next = clampDoor({ ...item, ...patch }, current.dimensions)
+        if (next.style === 'opening') next.motor = false
+        return next
+      }),
+    }))
+  }
+
   function updateDoor(patch) {
     apply(patch, (current) => {
       const base = Number.isFinite(current.door?.width)
@@ -754,6 +786,11 @@ function Configurator({ boot }) {
       commit((current) => ({
         ...current,
         furniture: current.furniture.filter((item) => item.id !== target.id),
+      }))
+    } else if (target.kind === 'extraDoor') {
+      commit((current) => ({
+        ...current,
+        extraDoors: (current.extraDoors || []).filter((item) => item.id !== target.id),
       }))
     } else if (target.kind === 'pedestrian') {
       commit((current) => ({
@@ -889,6 +926,8 @@ function Configurator({ boot }) {
             onChangeWindow={updateWindow}
             onChangeFurniture={updateFurniture}
             onDoorChange={updateDoor}
+            onAddExtraDoor={addExtraDoor}
+            onChangeExtraDoor={updateExtraDoor}
             onRoofChange={updateRoof}
             onAddPedestrian={addPedestrian}
             onChangePedestrian={updatePedestrian}

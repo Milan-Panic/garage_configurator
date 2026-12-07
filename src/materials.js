@@ -464,8 +464,8 @@ export const ROOF_MATERIALS = [
 ]
 
 // styles: koji tipovi vrata mogu da nose ovaj materijal.
-const SWING = ['single', 'double']
-const PANEL = ['sectional', 'tilt', 'single', 'double']
+const SWING = ['single', 'double', 'sliding']
+const PANEL = ['sectional', 'tilt', 'single', 'double', 'sliding']
 
 export const DOOR_MATERIALS = [
   {
@@ -629,6 +629,7 @@ export const DOOR_STYLES = [
   { id: 'tilt', name: 'Kipna', detail: 'Jedno krilo se podiže i ulazi unutra' },
   { id: 'roller', name: 'Rolo', detail: 'Lamele se namotavaju u kutiju' },
   { id: 'double', name: 'Dvokrilna', detail: 'Dva krila na šarkama' },
+  { id: 'sliding', name: 'Klizna', detail: 'Krila klize po šini uz spoljnu stranu zida' },
   { id: 'single', name: 'Jednokrilna', detail: 'Jedno krilo na šarkama' },
   { id: 'opening', name: 'Samo otvor', detail: 'Uokviren otvor sa nadvratnikom, bez krila' },
   { id: 'none', name: 'Bez vrata', detail: 'Zid ostaje zatvoren, bez otvora' },

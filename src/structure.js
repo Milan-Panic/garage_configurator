@@ -1,5 +1,6 @@
 // Čelični skelet na jednom mestu. Računica i 3D prikaz čitaju isti model,
 // pa se broj stubova, rogova i ukrućenja ne može razići.
+import { sceneDoors } from './doors'
 import { FLOOR_LEVEL } from './config'
 import { wallFrame } from './layout'
 import { roofGeometry } from './roof'
@@ -32,10 +33,9 @@ export function wallLength(id, dimensions) {
 
 export function openingsByWall(scene) {
   const map = { front: [], back: [], left: [], right: [] }
-  const door = scene.door
-  if (door && door.style !== 'none' && Number.isFinite(door.width)) {
+  sceneDoors(scene).forEach((door) => {
     map[WALLS.includes(door.wall) ? door.wall : 'front'].push({ along: door.along || 0, width: door.width, sill: 0, height: door.height, full: true })
-  }
+  })
   ;(scene.pedestrianDoors || []).forEach((item) => {
     if (map[item.wall] && Number.isFinite(item.width)) map[item.wall].push({ along: item.along || 0, width: item.width, sill: 0, height: item.height, full: true })
   })

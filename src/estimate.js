@@ -1,3 +1,4 @@
+import { sceneDoors, sideRoom } from './doors'
 import { CANOPY_FREE_AREA, canopySpan } from './buildings'
 import { findCollisions } from './collide'
 import { electricLayout } from './electric'
@@ -179,7 +180,22 @@ export function buildEstimate(scene) {
   if (scene.gutters !== false) pushDrainage(lines, dimensions, metrics)
   pushFoundation(lines, dimensions)
   pushFloor(lines, dimensions, scene.floor)
-  pushDoor(lines, notes, warnings, dimensions, door)
+  sceneDoors(scene).forEach((item, index) => {
+    const start = lines.length
+    pushDoor(lines, notes, warnings, dimensions, item)
+    if (index === 0) return
+    // Dodatna vrata: u opisu stavke piše koja su i na kom zidu.
+    const wallName = wallFrame(item.wall, dimensions).label.toLowerCase()
+    for (let i = start; i < lines.length; i += 1) {
+      const detail = lines[i].detail || ''
+      const tag = detail.includes(wallName) ? `vrata ${index + 1}` : `vrata ${index + 1}, ${wallName}`
+      lines[i].detail = detail ? `${tag}; ${detail}` : tag
+    }
+  })
+  doorOverlaps(scene).forEach((label) => warnings.push(`Vrata se preklapaju na zidu: ${label}. Pomeri ih ili suzi.`))
+  // Ista napomena od više vrata istog tipa piše se jednom.
+  notes.splice(0, notes.length, ...new Set(notes))
+  warnings.splice(0, warnings.length, ...new Set(warnings))
   pushWindows(lines, windows)
   pushPedestrian(lines, scene.pedestrianDoors || [])
   pushSkylights(lines, notes, warnings, scene)
@@ -373,9 +389,9 @@ function plateLengths(dimensions, metrics) {
 function pushWallCover(lines, notes, scene, geometry) {
   const { dimensions, windows = [], door } = scene
   const areas = wallAreas(dimensions, geometry)
-  if (door.style !== 'none' && areas[door.wall] != null) {
-    areas[door.wall] = Math.max(0, areas[door.wall] - door.width * door.height)
-  }
+  sceneDoors({ ...scene, door }).forEach((item) => {
+    if (areas[item.wall] != null) areas[item.wall] = Math.max(0, areas[item.wall] - item.width * item.height)
+  })
   ;(scene.pedestrianDoors || []).forEach((item) => {
     if (areas[item.wall] != null) areas[item.wall] = Math.max(0, areas[item.wall] - item.width * item.height)
   })
@@ -586,6 +602,23 @@ function pushDoor(lines, notes, warnings, dimensions, door) {
     return
   }
 
+  if (door.style === 'sliding') {
+    // Do 2,4 m jedno krilo, šire dva krila koja se razmiču na obe strane.
+    const leaves = door.width > 2.4 ? 2 : 1
+    const leafWidth = door.width / leaves + 0.05
+    const span = wallFrame(door.wall || 'front', dimensions).span
+    const room = sideRoom(door, span)
+    lines.push(line('Vrata', leaves === 2 ? 'Klizna krila, limena' : 'Klizno krilo, limeno', leaves, 'kom', `${fmt(leafWidth)} × ${fmt(door.height)} m, preklop 5 cm`))
+    lines.push(line('Vrata', 'Gornja šina sa kolicima', 1, 'kom', `${wallName}, dužina ${fmt(roundCut(door.width * 2 + 0.1))} m`))
+    lines.push(line('Vrata', 'Donja vođica i graničnici', 1, 'kompl', ''))
+    lines.push(line('Vrata', 'Brava za klizna vrata', 1, 'kom', ''))
+    if (door.motor) lines.push(line('Vrata', 'Motor za klizna vrata sa 2 daljinska', 1, 'kom', '', { priceId: 'motor' }))
+    const fits = leaves === 2 ? room.left >= leafWidth - 0.05 && room.right >= leafWidth - 0.05 : Math.max(room.left, room.right) >= leafWidth - 0.05
+    if (!fits) warnings.push(`Klizna vrata (${wallName}): pored otvora nema dovoljno punog zida da krilo sklizne. Suzi vrata ili ih pomeri.`)
+    notes.push('Klizna krila idu po šini sa spoljne strane zida, pa ne zauzimaju mesto unutra.')
+    return
+  }
+
   if (door.style === 'tilt') {
     lines.push(line('Vrata', 'Kipna vrata, krilo sa okvirom', 1, 'kom', size))
     lines.push(line('Vrata', 'Opružni mehanizam sa bočnim šinama', 2, 'kom', 'levo i desno'))
@@ -763,6 +796,18 @@ function pushCuts(lines, section, item, lengths, priceId, ends) {
   const detail = parts.map(([cut, pieces]) => `${pieces} × ${fmt(cut)} m`).join(', ')
   const cuts = parts.map(([length, pieces]) => ({ length, count: pieces, ends: [...labels.get(length)].join(' ili ') }))
   lines.push(line(section, item, count, 'kom', `${detail} · ukupno ${fmt(total)} m`, { priceId, meters: total, priceUnit: 'm', cuts }))
+}
+
+// Vrata na istom zidu koja zalaze jedna u druga.
+function doorOverlaps(scene) {
+  const doors = sceneDoors(scene)
+  const labels = new Set()
+  doors.forEach((a, i) => {
+    doors.slice(i + 1).forEach((b) => {
+      if (a.wall === b.wall && Math.abs(a.along - b.along) < (a.width + b.width) / 2 + 0.1) labels.add(wallFrame(a.wall, scene.dimensions).label.toLowerCase())
+    })
+  })
+  return [...labels]
 }
 
 function line(section, item, quantity, unit, detail, extra = {}) {

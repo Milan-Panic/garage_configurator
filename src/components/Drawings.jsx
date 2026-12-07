@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { sceneDoors } from '../doors'
 import { canopyShift, canopySpan } from '../buildings'
 import { carRect, furnitureRect } from '../collide'
 import { FLOOR_LEVEL, PANEL_THICKNESS, ROOF_OVERHANG, ROOF_THICKNESS } from '../config'
@@ -623,7 +624,7 @@ export function ElevationSheet({ scene, wall: wallId, marks: positions = null })
   openings.forEach((opening) => marks.push(-opening.along - opening.width / 2, -opening.along + opening.width / 2))
   const ribs = []
   for (let h = -span / 2 + 0.25; h < span / 2; h += 0.25) ribs.push(h)
-  const door = scene.door
+  const doors = sceneDoors(scene)
   const hiddenLine = (segment, key, extra) => (
     <line key={key} x1={X(toH(segment.a))} y1={Y(segment.a[1] - FLOOR_LEVEL)} x2={X(toH(segment.b))} y2={Y(segment.b[1] - FLOOR_LEVEL)} {...extra} />
   )
@@ -692,8 +693,8 @@ export function ElevationSheet({ scene, wall: wallId, marks: positions = null })
             </g>
           )
         }
-        const main = door.style !== 'none' && door.wall === wallId && Math.abs(opening.along - door.along) < 0.001 && Math.abs(opening.width - door.width) < 0.001
-        if (!main) {
+        const door = doors.find((item) => item.wall === wallId && Math.abs(opening.along - item.along) < 0.001 && Math.abs(opening.width - item.width) < 0.001)
+        if (!door) {
           return (
             <g key={index}>
               <rect x={x} y={y} width={w} height={h} fill="#f5f5f4" stroke={INK} strokeWidth="1.2" />
@@ -711,7 +712,8 @@ export function ElevationSheet({ scene, wall: wallId, marks: positions = null })
             {Array.from({ length: Math.max(0, bands - 1) }, (_, band) => (
               <line key={band} x1={x} y1={y + (h * (band + 1)) / bands} x2={x + w} y2={y + (h * (band + 1)) / bands} stroke={SOFT} strokeWidth="0.6" />
             ))}
-            {door.style === 'double' && <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y + h} stroke={INK} strokeWidth="1" />}
+            {(door.style === 'double' || (door.style === 'sliding' && door.width > 2.4)) && <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y + h} stroke={INK} strokeWidth="1" />}
+            {door.style === 'sliding' && <line x1={x - w * 0.45} y1={y - 6} x2={x + w * 1.45} y2={y - 6} stroke={INK} strokeWidth="1.4" />}
             {swing && <path d={`M${x} ${y} L${x + (door.style === 'double' ? w / 2 : w)} ${y + h / 2} L${x} ${y + h}`} fill="none" stroke={SOFT} strokeWidth="0.6" strokeDasharray="4 3" />}
           </g>
         )
