@@ -55,7 +55,7 @@ const RAW = [
     id: 'garaza-dva-auta',
     category: 'garaze',
     name: 'Garaža za dva auta',
-    description: 'Široka vrata od 5 m za dva auta jedan pored drugog, sa prozorom za dnevno svetlo.',
+    description: 'Dvoja sekcijska vrata sa motorom, svaki auto ima svoja. Prozor za dnevno svetlo.',
     scene: { buildingType: 'garaza', dimensions: { width: 6, length: 6.5, height: 2.6 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 12, ridge: 'length' }, door: { style: 'sectional', wall: 'front', along: 0, width: 5, height: 2.2, motor: true }, car: car('suv', -1.3, 0.3, CAR_COLORS[3]), furniture: [item('bike', 1.6, -2.6, RIGHT), item('shelf', 1.2, -3, 0)], windows: windows(['single', 'left', 0, 1.2, 0.8, 0.8]) },
   },
   {
@@ -213,7 +213,7 @@ const RAW = [
     id: 'servis-dva-mesta',
     category: 'servis',
     name: 'Auto-servis za dva mesta',
-    description: 'Dve dizalice, rolo vrata sa motorom i mesto za gume i alat.',
+    description: 'Dve dizalice, svaka sa svojim rolo vratima na motor, i mesto za gume i alat.',
     scene: { buildingType: 'radionica', dimensions: { width: 8, length: 9, height: 3.8 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'rolo-antracit', insulation: 'full', roof: { kind: 'mono', pitch: 5, fall: 'back' }, structure: { system: 'cz', frameSpacing: 4.5 }, door: { style: 'roller', wall: 'front', along: 0, width: 6, height: 3, motor: true }, car: car('suv', -1.9, 0.4, CAR_COLORS[3]), furniture: [item('lift2', -1.9, 0.4), item('lift4', 1.9, 0.6), item('tirerack', 3.4, -3.6, LEFT), item('workbench', 0, -4.1), item('compressor', -3.3, -4)], electric: { enabled: true, phase: 'three', sockets: 10, lights: 8 }, ventilation: 'fan' },
   },
   {
@@ -257,14 +257,14 @@ const RAW = [
     id: 'supa-mehanizacija',
     category: 'poljoprivreda',
     name: 'Šupa za traktor i mašine',
-    description: 'Visok otvor bez vrata za traktor, prikolicu i priključke. Brzo i jeftino pod krov.',
+    description: 'Visok otvor napred i pozadi, pa traktor sa prikolicom prolazi kroz šupu. Brzo i jeftino pod krov.',
     scene: { buildingType: 'magacin', dimensions: { width: 8, length: 12, height: 4 }, wallMaterialId: 'trapez-t35-braon', roofMaterialId: 'krov-trapez-braon', roof: { kind: 'mono', pitch: 6, fall: 'back' }, structure: { system: 'cz', frameSpacing: 4.5 }, door: { style: 'opening', wall: 'front', along: 0, width: 5, height: 3.6 }, furniture: [item('barrels', 3.2, -5), item('rack', -3.3, -4, RIGHT)] },
   },
   {
     id: 'skladiste-seno',
     category: 'poljoprivreda',
     name: 'Skladište za seno i alat',
-    description: 'Dve vode, prozračne rešetke i veliki otvor sa strane za utovar.',
+    description: 'Crvena štala na dve vode, sa velikim kliznim vratima napred i pozadi za utovar.',
     scene: { buildingType: 'magacin', dimensions: { width: 10, length: 15, height: 4.5 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-antracit', roof: { kind: 'duo', pitch: 15, ridge: 'length' }, door: { style: 'opening', wall: 'front', along: 0, width: 5, height: 4 }, ventilation: 'grilles', furniture: [item('pallet', -2, -5), item('pallet', 0, -5), item('pallet', 2, -5)] },
   },
   {
@@ -320,7 +320,58 @@ const RAW = [
   },
 ]
 
-export const MODELS = RAW.map((model) => ({ ...model, scene: normalizeScene({ ...initialScene, ...model.scene }) }))
+// Boje i dodatna vrata po modelu: da katalog ne bude sav u antracitu i srebru.
+// Boje su RAL tonovi koje naši proizvođači lima i panela drže na lageru.
+const LOOKS = {
+  'garaza-jedan-auto': { wallColor: '9002', roofColor: '3011', doorColor: '8017' },
+  'garaza-sa-ostavom': { wallColor: '1015', roofColor: '8017', doorColor: '8017' },
+  // Dvoja sekcijska vrata umesto jednih širokih: svaki auto ima svoja.
+  'garaza-dva-auta': {
+    wallColor: '9010',
+    roofColor: '5008',
+    doorColor: '7016',
+    door: { style: 'sectional', wall: 'front', along: -1.45, width: 2.5, height: 2.2, motor: true },
+    extraDoors: [{ id: 'vrata-2', style: 'sectional', wall: 'front', along: 1.45, width: 2.5, height: 2.2, motor: true }],
+  },
+  'garaza-motori': { wallColor: '6005', roofColor: '7016', doorColor: '9010' },
+  'garaze-u-nizu': { wallColor: '1015', roofColor: '3009' },
+  'garaza-punjac': { wallColor: '9010', doorColor: '7016' },
+  'garaza-i-nadstresnica': { wallColor: '8004', roofColor: '7016', doorColor: '7016' },
+  'ostava-bicikli': { wallColor: '5010', roofColor: '9006', doorColor: '9006' },
+  'hobi-radionica': { wallColor: '6005', roofColor: '9002', doorColor: '9002' },
+  'stolarska-radionica': { wallColor: '1015', roofColor: '3011', doorColor: '8017' },
+  'bravarska-radionica': { wallColor: '5008', roofColor: '9006', doorColor: '9006' },
+  'garaza-radionica': { wallColor: '9002', roofColor: '6005', doorColor: '6005' },
+  'radionica-kancelarija': { wallColor: '7035', roofColor: '5010', doorColor: '5010' },
+  'servis-jedno-mesto': { wallColor: '9010', roofColor: '3009', doorColor: '3009' },
+  // Dva radna mesta, svako sa svojim rolo vratima.
+  'servis-dva-mesta': {
+    wallColor: '5010',
+    roofColor: '9006',
+    doorColor: '9010',
+    door: { style: 'roller', wall: 'front', along: -2.2, width: 2.5, height: 3, motor: true },
+    extraDoors: [{ id: 'vrata-2', style: 'roller', wall: 'front', along: 2.2, width: 2.5, height: 3, motor: true }],
+  },
+  'hala-12x20': { wallColor: '9002', roofColor: '3009', doorColor: '7016' },
+  // Prolaz za traktor: otvor napred i pozadi.
+  'supa-mehanizacija': {
+    wallColor: '6005',
+    roofColor: '3011',
+    extraDoors: [{ id: 'vrata-2', style: 'opening', wall: 'back', along: 0, width: 5, height: 3.6 }],
+  },
+  // Crvena štala sa kliznim vratima na oba kraja.
+  'skladiste-seno': {
+    wallColor: '3011',
+    roofColor: '9006',
+    doorMaterialId: 'krilna-lim',
+    doorColor: '9010',
+    door: { style: 'sliding', wall: 'front', along: 0, width: 4.6, height: 4, open: 0.35 },
+    extraDoors: [{ id: 'vrata-2', style: 'sliding', wall: 'back', along: 0, width: 4.6, height: 4 }],
+  },
+  'kucna-teretana': { wallColor: '9010', roofColor: '7016', doorColor: '3009' },
+}
+
+export const MODELS = RAW.map((model) => ({ ...model, scene: normalizeScene({ ...initialScene, ...model.scene, ...LOOKS[model.id] }) }))
 
 export function modelById(id) {
   return MODELS.find((model) => model.id === id) ?? null
