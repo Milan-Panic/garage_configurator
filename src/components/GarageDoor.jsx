@@ -3,7 +3,7 @@ import { PatternMesh } from './PatternMesh'
 
 const steel = { color: '#2a2f33', roughness: 0.4, metalness: 0.6 }
 
-export function GarageDoor({ door, material, wallHeight = door.height + 0.3 }) {
+export function GarageDoor({ door, material, wallHeight = door.height + 0.3, wallSpan = door.width * 3 }) {
   if (door.style === 'none') return null
   if (door.style === 'opening') return <DoorFrame door={door} />
   if (door.style === 'roller') return <RollerDoor door={door} material={material} />
@@ -12,6 +12,14 @@ export function GarageDoor({ door, material, wallHeight = door.height + 0.3 }) {
       <>
         <DoorFrame door={door} />
         <SectionalDoor door={door} material={material} wallHeight={wallHeight} />
+      </>
+    )
+  }
+  if (door.style === 'sliding') {
+    return (
+      <>
+        <DoorFrame door={door} />
+        <SlidingDoor door={door} material={material} wallSpan={wallSpan} />
       </>
     )
   }
@@ -140,6 +148,37 @@ function SectionalDoor({ door, material, wallHeight }) {
           </mesh>
         </group>
       )}
+    </group>
+  )
+}
+
+// Klizna vrata: šina iznad otvora sa spoljne strane, krila klize u stranu uz zid (−z je napolje).
+// Do 2,4 m jedno krilo, šire dva krila koja se razmiču.
+function SlidingDoor({ door, material, wallSpan }) {
+  const leaves = door.width > 2.4 ? 2 : 1
+  const leafWidth = door.width / leaves + 0.05
+  const height = door.height + 0.04
+  const z = -0.13
+  const travel = door.open * leafWidth
+  // Šina ide koliko krila putuju, ali ne preko ugla zida.
+  const railStart = Math.max(-wallSpan / 2, door.along - door.width)
+  const railEnd = Math.min(wallSpan / 2, door.along + door.width)
+  const positions = leaves === 2 ? [door.along - door.width / 4 - travel, door.along + door.width / 4 + travel] : [door.along + travel]
+  return (
+    <group>
+      <mesh position={[(railStart + railEnd) / 2, door.height + 0.11, z - 0.02]} castShadow>
+        <boxGeometry args={[railEnd - railStart, 0.08, 0.07]} />
+        <meshStandardMaterial {...steel} />
+      </mesh>
+      {positions.map((x, index) => (
+        <group key={index}>
+          <PatternMesh position={[x, height / 2, z]} size={[leafWidth, height, 0.045]} spec={material} />
+          <mesh position={[x + (leaves === 2 ? (index === 0 ? 1 : -1) : -1) * (leafWidth / 2 - 0.08), height * 0.48, z - 0.04]} castShadow>
+            <boxGeometry args={[0.03, 0.34, 0.04]} />
+            <meshStandardMaterial color="#2c3136" roughness={0.35} metalness={0.55} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }

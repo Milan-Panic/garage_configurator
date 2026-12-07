@@ -11,6 +11,7 @@ import { Roof } from './Roof'
 import { Lining } from './Lining'
 import { Drift } from './Explode'
 import { outward, useExploded } from '../explode'
+import { extraDoorMaterial } from '../doors'
 
 const WALL_IDS = ['front', 'back', 'left', 'right']
 const STEEL = { color: '#b4532a', roughness: 0.55, metalness: 0.35 }
@@ -30,6 +31,7 @@ export function Garage({
   roof,
   gutters = true,
   pedestrianDoors = [],
+  extraDoors = [],
   canopy = null,
   site = null,
   structure = null,
@@ -39,6 +41,15 @@ export function Garage({
 }) {
   const dimensions = useMemo(() => ({ width, length, height }), [width, length, height])
   const exploded = useExploded()
+  // Glavna i dodatna vrata, svaka sa svojim materijalom (dodatna kao glavna kad tip to dozvoljava).
+  const doors = useMemo(() => {
+    const list = door && door.style !== 'none' ? [{ door, material: doorMaterial }] : []
+    extraDoors.forEach((item) => {
+      const spec = extraDoorMaterial(item.style, doorMaterial?.id)
+      list.push({ door: { ...item, open: door?.open ?? 0, wicket: false }, material: spec?.id === doorMaterial?.id ? doorMaterial : spec })
+    })
+    return list
+  }, [door, doorMaterial, extraDoors])
   return (
     <group>
       {!xray && !exploded && (lining?.walls || lining?.roof) && (
@@ -48,7 +59,7 @@ export function Garage({
           walls={lining.walls}
           ceiling={lining.roof}
           hideRoof={hideRoof}
-          openingsFor={(id) => wallOpenings(id, windows, pedestrianDoors, door)}
+          openingsFor={(id) => wallOpenings(id, windows, pedestrianDoors, doors)}
         />
       )}
       {WALL_IDS.map((id) => (
@@ -59,8 +70,7 @@ export function Garage({
           material={wallMaterial}
           windows={windows.filter((item) => item.wall === id)}
           pedestrians={pedestrianDoors.filter((item) => item.wall === id)}
-          door={door}
-          doorMaterial={doorMaterial}
+          doors={doors}
           ghost={xray}
         />
         </Drift>
@@ -79,12 +89,12 @@ export function Garage({
         </Drift>
       )}
       {canopy?.enabled && <Canopy canopy={canopy} dimensions={dimensions} material={roofMaterial} wallMaterial={wallMaterial} />}
-      {(xray || exploded) && <Structure dimensions={dimensions} roof={roof} door={door} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} />}
+      {(xray || exploded) && <Structure dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} />}
     </group>
   )
 }
 
-function Wall({ id, dimensions, material, windows, pedestrians = [], door, doorMaterial, ghost }) {
+function Wall({ id, dimensions, material, windows, pedestrians = [], doors, ghost }) {
   const wall = wallFrame(id, dimensions)
   const quaternion = useMemo(() => {
     const basis = new THREE.Matrix4().makeBasis(
@@ -94,8 +104,8 @@ function Wall({ id, dimensions, material, windows, pedestrians = [], door, doorM
     )
     return new THREE.Quaternion().setFromRotationMatrix(basis)
   }, [wall.axis, wall.normal])
-  const hasDoor = door?.style !== 'none' && door.wall === id
-  const panels = wallPanels(wall.span, wall.height, wallOpenings(id, windows, pedestrians, door))
+  const onWall = doors.filter((entry) => entry.door.wall === id)
+  const panels = wallPanels(wall.span, wall.height, wallOpenings(id, windows, pedestrians, doors))
 
   return (
     <group position={wall.origin} quaternion={quaternion}>
@@ -110,13 +120,15 @@ function Wall({ id, dimensions, material, windows, pedestrians = [], door, doorM
           ghost={ghost}
         />
       ))}
-      {hasDoor && <GarageDoor door={door} material={doorMaterial} wallHeight={wall.height} />}
+      {onWall.map((entry) => (
+        <GarageDoor key={entry.door.id ?? 'glavna'} door={entry.door} material={entry.material} wallHeight={wall.height} wallSpan={wall.span} />
+      ))}
     </group>
   )
 }
 
 // Otvori u jednom zidu: prozori, glavna i pešačka vrata.
-function wallOpenings(id, windows, pedestrians, door) {
+function wallOpenings(id, windows, pedestrians, doors) {
   const openings = windows
     .filter((item) => item.wall === id)
     .map((item) => ({
@@ -125,7 +137,9 @@ function wallOpenings(id, windows, pedestrians, door) {
       width: Math.max(0.1, item.width - 0.024),
       height: Math.max(0.1, item.height - 0.024),
     }))
-  if (door?.style !== 'none' && door?.wall === id) openings.push({ along: door.along, sill: 0, width: door.width, height: door.height })
+  doors.forEach(({ door }) => {
+    if (door.wall === id) openings.push({ along: door.along, sill: 0, width: door.width, height: door.height })
+  })
   pedestrians
     .filter((item) => item.wall === id)
     .forEach((item) => openings.push({ along: item.along, sill: 0, width: item.width, height: item.height }))
@@ -133,10 +147,10 @@ function wallOpenings(id, windows, pedestrians, door) {
 }
 
 // Čelični skelet iz računice: isti model koji estimate.js broji.
-function Structure({ dimensions, roof, door, pedestrianDoors, windows, site, structure }) {
+function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure }) {
   const frame = useMemo(
-    () => structureFrame({ dimensions, roof, door, pedestrianDoors, windows, site, structure }),
-    [dimensions, roof, door, pedestrianDoors, windows, site, structure],
+    () => structureFrame({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure }),
+    [dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure],
   )
   const lines = (segments, thickness, tone = STEEL) =>
     segments.map((segment, index) => <Bar key={index} from={segment.a} to={segment.b} thickness={thickness} {...tone} />)

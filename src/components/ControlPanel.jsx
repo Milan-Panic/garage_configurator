@@ -1,3 +1,4 @@
+import { EXTRA_DOOR_STYLES, MAX_EXTRA_DOORS } from '../doors'
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
@@ -160,7 +161,7 @@ const STYLE_PRESETS = [
 
 function stylePresetDoor(preset, style) {
   if (style === 'roller') return preset.doors.roller
-  if (style === 'single' || style === 'double') return preset.doors.swing
+  if (style === 'single' || style === 'double' || style === 'sliding') return preset.doors.swing
   return preset.doors.panel
 }
 
@@ -897,9 +898,14 @@ function OpeningsTab({
   onChangeWindow,
   onAddPedestrian,
   onChangePedestrian,
+  onAddExtraDoor,
+  onChangeExtraDoor,
   onRemove,
 }) {
   const { dimensions, door, windows } = scene
+  const extraDoors = scene.extraDoors || []
+  const selectedExtra = extraDoors.find((item) => selected?.kind === 'extraDoor' && item.id === selected.id)
+  const styleName = (id) => DOOR_STYLES.find((entry) => entry.id === id)?.name ?? 'Vrata'
   const pedestrianDoors = scene.pedestrianDoors || []
   const leafless = door.style === 'none' || door.style === 'opening'
   const doorOptions = doorMaterialsFor(leafless ? 'sectional' : door.style)
@@ -973,6 +979,43 @@ function OpeningsTab({
             <Hint>{doorHint(door)}</Hint>
           </>
         )}
+      </Section>
+
+      <Section icon={DoorOpen} title="Dodatna vrata">
+        <button
+          type="button"
+          onClick={onAddExtraDoor}
+          disabled={extraDoors.length >= MAX_EXTRA_DOORS}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800 transition hover:border-stone-500 disabled:opacity-50"
+        >
+          <Plus size={14} className="text-accent-500" />
+          Dodaj još jedna vrata
+        </button>
+        <ItemList
+          items={extraDoors}
+          selectedId={selectedExtra?.id}
+          onSelect={(id) => onSelect({ kind: 'extraDoor', id })}
+          onRemove={(id) => onRemove({ kind: 'extraDoor', id })}
+          labelFor={(item) => `${styleName(item.style)} ${fmtSize(item.width, item.height)} · ${wallFrame(item.wall, dimensions).label}`}
+        />
+        {selectedExtra && (
+          <Editor>
+            <Segmented
+              label="Tip"
+              value={selectedExtra.style}
+              options={EXTRA_DOOR_STYLES.map((id) => ({ id, name: styleName(id) }))}
+              onChange={(style) => onChangeExtraDoor(selectedExtra.id, { style })}
+              columns={3}
+            />
+            <Segmented label="Zid" value={selectedExtra.wall} options={wallOptions} onChange={(wall) => onChangeExtraDoor(selectedExtra.id, { wall })} />
+            <ExtraDoorSliders item={selectedExtra} dimensions={dimensions} onChange={(patch) => onChangeExtraDoor(selectedExtra.id, patch)} onSettle={onSettle} />
+            {selectedExtra.style !== 'opening' && (
+              <Toggle label="Motor i daljinski" checked={Boolean(selectedExtra.motor)} onChange={(motor) => onChangeExtraDoor(selectedExtra.id, { motor })} />
+            )}
+            <SoftButton icon={Trash2} label="Ukloni" onClick={() => onRemove({ kind: 'extraDoor', id: selectedExtra.id })} />
+          </Editor>
+        )}
+        <Hint>Druga vrata na istom zidu ili na suprotnom, da se kroz objekat prolazi. Materijal i boja su kao kod glavnih vrata kad tip to dozvoljava.</Hint>
       </Section>
 
       <Section icon={AppWindow} title="Prozori">
@@ -1081,7 +1124,19 @@ function OpeningsTab({
   )
 }
 
+function ExtraDoorSliders({ item, dimensions, onChange, onSettle }) {
+  const limits = doorSliderLimits(item, dimensions)
+  return (
+    <>
+      <Slider label="Širina" value={item.width} {...limits.width} onChange={(width) => onChange({ width })} onSettle={onSettle} />
+      <Slider label="Visina" value={item.height} {...limits.height} onChange={(height) => onChange({ height })} onSettle={onSettle} />
+      <Slider label="Položaj na zidu" value={item.along} {...limits.along} onChange={(along) => onChange({ along })} onSettle={onSettle} />
+    </>
+  )
+}
+
 function doorHint(door) {
+  if (door.style === 'sliding') return 'Krila klize po šini sa spoljne strane zida. Do 2,4 m ide jedno krilo, šire dva koja se razmiču, pa pored otvora treba pun zid.'
   if (door.style === 'roller') return 'Rolo plašt silazi odozgo kroz vođice. Kutija traži oko 30 cm iznad otvora.'
   if (door.style === 'sectional') return 'Paneli klize uz vođice pod plafon. Iznad otvora treba bar 20 cm za oprugu.'
   if (door.style === 'tilt') return 'Kipno krilo se diže i ulazi pod plafon. Trećina krila pri otvaranju izlazi napolje.'

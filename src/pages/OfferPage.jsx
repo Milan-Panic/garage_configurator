@@ -10,7 +10,8 @@ import { LockedPreview } from '../components/LockedPreview'
 import { GarageView } from '../components/Lazy3D'
 import { PatternSwatch } from '../components/PatternSwatch'
 import { LogoMark } from '../components/SiteHeader'
-import { INSULATION_OPTIONS, findRal, sceneMaterials } from '../materials'
+import { DOOR_STYLES, INSULATION_OPTIONS, findRal, sceneMaterials } from '../materials'
+import { wallFrame } from '../layout'
 import { navigate } from '../nav'
 import { formatDin, orientationQuote, quoteItems, quoteTotal } from '../prices'
 import { VAT_LABEL, formatRange } from '../pricing'
@@ -106,6 +107,9 @@ export function OfferPage({ scene, projectName, estimate, catalog, billing }) {
     ['Zaštita čelika', `${protectionOf(scene.structure).name}${scene.structure?.fabrication ? ', sa izradom i montažom' : ''}${scene.structure?.engineering ? ', sa projektom konstrukcije' : ''}`],
     ['Krovni nosač', `${estimate.profiles.rafter.name}${sizing.truss ? ' (rešetka)' : sizing.portal ? ' (rog rama)' : ''}`],
     ['Glavna vrata', scene.door.style === 'none' ? 'nema' : scene.door.style === 'opening' ? `otvor bez krila, ${num(scene.door.width)} × ${num(scene.door.height)} m` : `${num(scene.door.width)} × ${num(scene.door.height)} m`],
+    ...((scene.extraDoors || []).length
+      ? [['Dodatna vrata', scene.extraDoors.map((item) => `${DOOR_STYLES.find((entry) => entry.id === item.style)?.name.toLowerCase() ?? 'vrata'} ${num(item.width)} × ${num(item.height)} m, ${wallFrame(item.wall, dimensions).label.toLowerCase()}`).join('; ')]]
+      : []),
     ['Prozori i bočna vrata', `${scene.windows.length * units} prozora, ${(scene.pedestrianDoors || []).length * units} vrata`],
     ['Izolacija', INSULATION_OPTIONS.find((entry) => entry.id === scene.insulation)?.name ?? 'bez'],
     ['Prostorije', (scene.rooms || []).length ? scene.rooms.map((room) => roomKind(room.kind).name).join(', ') : 'nema'],

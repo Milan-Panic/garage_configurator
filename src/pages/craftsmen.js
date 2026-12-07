@@ -1,3 +1,5 @@
+import { sceneDoors } from '../doors'
+
 export const SKILLS = [
   { id: 'konstrukcija', name: 'Metalna konstrukcija' },
   { id: 'krov', name: 'Krovni pokrivač' },
@@ -41,16 +43,18 @@ export function jobsFor(scene) {
       : 'Ploča stoji u prikazu. Upit majstoru šalje se samo ako ga ovde uključiš.',
     send: false,
   })
-  const style = scene.door?.style
-  if (style === 'roller' || style === 'sectional') {
+  const doors = sceneDoors(scene)
+  const industrial = doors.filter((item) => item.style === 'roller' || item.style === 'sectional')
+  if (industrial.length) {
+    const names = [...new Set(industrial.map((item) => (item.style === 'roller' ? 'Rolo vrata' : 'Sekcijska vrata')))]
     jobs.push({
       skill: 'rolo',
-      title: style === 'roller' ? 'Rolo vrata' : 'Sekcijska vrata',
-      detail: `Poseban upit monteru vrata. Cena ide po površini otvora${scene.door.motor ? ', motor je uključen' : ''}.`,
+      title: names.join(' i '),
+      detail: `Poseban upit monteru vrata. Cena ide po površini otvora${industrial.some((item) => item.motor) ? ', motor je uključen' : ''}.`,
       send: true,
     })
   }
-  const swing = style === 'single' || style === 'double' || style === 'tilt'
+  const swing = doors.some((item) => ['single', 'double', 'tilt', 'sliding'].includes(item.style))
   const joinery = (scene.windows || []).length > 0 || (scene.pedestrianDoors || []).length > 0 || swing
   if (joinery) {
     jobs.push({
