@@ -377,6 +377,11 @@ export function HomePage({ onStartFrom, onQuiz }) {
               <button type="button" onClick={() => start(live)} className="mt-4 w-full rounded-lg bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">
                 Otvori ovaj objekat
               </button>
+              {onQuiz && (
+                <button type="button" onClick={() => onQuiz({ scene: live, label: sample.name })} className="mt-2 w-full rounded-lg border-[1.5px] border-stone-950 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-stone-950/10">
+                  Doteraj ga kroz pitanja
+                </button>
+              )}
             </aside>
           </div>
           {/* Šta je u ceni i šta nije: preko cele širine, ispod zbira. */}
