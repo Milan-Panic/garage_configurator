@@ -4,7 +4,7 @@ import { CANTILEVER_MAX_DEPTH, canopyShift, canopySpan } from './buildings'
 import { BEAM_PROFILES, POST_PROFILES, checkBeam, checkColumn, checkTie, from } from './checks'
 import { sceneDoors } from './doors'
 import { wallFrame } from './layout'
-import { columnCombinations, siteLoads } from './loads'
+import { SOLAR_LOAD, columnCombinations, siteLoads } from './loads'
 
 // Pad krova nadstrešnice od zida (oko 5°) i razmak rogova.
 export const CANOPY_SLOPE = 0.09
@@ -17,6 +17,10 @@ const MIN_POST_GAP = 0.6
 const MAX_OVERHANG = 1.8
 // Sneg koji sklizne sa krova objekta na nadstrešnicu ispod strehe.
 const DRIFT_FACTOR = 1.5
+// Slobodnostojeća bliža od ovoga zidu i dalje prima sneg koji sklizne sa krova.
+const DRIFT_REACH = 1
+// Solarni panel na nadstrešnici (isti kao na krovu).
+const PANEL = { width: 1.13, length: 1.76, kw: 0.45, gap: 0.03 }
 // Od ove dubine nadstrešnica dobija srednji red stubova.
 const MIDDLE_ROW_DEPTH = 4
 
@@ -94,11 +98,17 @@ export function canopyFrame(scene) {
   const wall = wallFrame(canopy.wall, dimensions)
   const span = canopySpan(canopy, dimensions)
   const shift = canopyShift(canopy, dimensions)
-  const loads = siteLoads(scene)
-  const drift = eaveWalls(scene.roof).includes(canopy.wall)
+  const free = canopy.placement === 'free'
+  const gap = free ? canopy.gap : 0
+  const siteLoad = siteLoads(scene)
+  // Nadstrešnica ima svoj laki krov; paneli na njoj dodaju svoju težinu.
+  const g = siteLoad.g - siteLoad.dead.lining - siteLoad.dead.solar + (canopy.solar ? SOLAR_LOAD : 0)
+  const loads = { ...siteLoad, g }
+  const drift = eaveWalls(scene.roof).includes(canopy.wall) && gap < DRIFT_REACH
   const snow = loads.snow * (drift ? DRIFT_FACTOR : 1)
-  const roofDesign = 1.35 * loads.g + 1.5 * snow
-  const roofService = loads.g + snow
+  const roofDesign = 1.35 * g + 1.5 * snow
+  const roofService = g + snow
+  const closedSides = canopy.sides === 'sheet' || canopy.sides === 'clear'
   const top = dimensions.height - 0.08
   const low = top - canopy.depth * Math.tan(CANOPY_SLOPE)
   const cantilever = canopy.support === 'cantilever'
@@ -120,6 +130,7 @@ export function canopyFrame(scene) {
   let middlePost = null
   let post = null
   let brace = null
+  let backPost = null
   let maxGap = 0
   let overhang = 0
   if (cantilever) {
@@ -147,12 +158,17 @@ export function canopyFrame(scene) {
         columnCombinations({ ...loads, snow }).map((combo) => ({
           label: combo.label,
           force: combo.roof * load * reach,
-          // Otvorena nadstrešnica: vetar na stub preko njegove širine i čeone grede.
-          wall: combo.wall * 0.3,
+          // Otvorena nadstrešnica: vetar na stub preko njegove širine; zatvorene bočne strane skupljaju vetar sa pola dubine.
+          wall: combo.wall * (closedSides ? Math.max(0.3, canopy.depth / 2) : 0.3),
         })),
         POST_PROFILES,
       )
     post = postCheck(low, tributary)
+    // Slobodnostojeća: uz objekat je drugi red stubova sa istom gredom, umesto veze za zid.
+    if (free) {
+      backPost = postCheck(top, tributary)
+      if (heavier(backPost.profile, post.profile)) post = backPost
+    }
     if (middle) {
       middleBeam = beamCheck(canopy.depth / 2)
       middlePost = postCheck(top - (canopy.depth / 2) * Math.tan(CANOPY_SLOPE), canopy.depth / 2)
@@ -168,7 +184,20 @@ export function canopyFrame(scene) {
   if (!rafter.ok) warnings.push(`Rogovi nadstrešnice ne prolaze ni sa najjačim profilom na ${fmt(canopy.depth)} m dubine. Smanji dubinu.`)
   if (middle) warnings.push(`Nadstrešnica duboka ${fmt(canopy.depth)} m dobija srednji red stubova na pola dubine, da rogovi ne bi bili preteški.`)
   if (drift) warnings.push('Krov objekta se sliva na nadstrešnicu, pa je računata sa 50% više snega (sneg koji sklizne sa krova).')
-  if (canopy.depth > 3) warnings.push('Pola tereta nadstrešnice ide na zid objekta. Statičar proverava stubove tog zida.')
+  if (canopy.depth > 3 && !free) warnings.push('Pola tereta nadstrešnice ide na zid objekta. Statičar proverava stubove tog zida.')
+  if (closedSides) warnings.push('Zatvorene bočne strane skupljaju vetar, pa su stubovi nadstrešnice provereni na jači vetar.')
+
+  // Solarni paneli po krovu nadstrešnice, uspravno ili položeno, kako više stane.
+  let solar = null
+  if (canopy.solar) {
+    const slope = canopy.depth / Math.cos(CANOPY_SLOPE)
+    const fit = (u, v) => ({ u, v, cols: Math.floor((span - 0.2 + PANEL.gap) / (u + PANEL.gap)), rows: Math.floor((slope - 0.2 + PANEL.gap) / (v + PANEL.gap)) })
+    const options = [fit(PANEL.width, PANEL.length), fit(PANEL.length, PANEL.width)]
+    const best = options[0].cols * options[0].rows >= options[1].cols * options[1].rows ? options[0] : options[1]
+    const count = Math.max(0, best.cols) * Math.max(0, best.rows)
+    solar = { ...best, count, kw: Math.round(count * PANEL.kw * 100) / 100, slope }
+    if (!count) warnings.push('Na nadstrešnicu ove veličine ne staje nijedan solarni panel.')
+  }
 
   return {
     wall,
@@ -182,6 +211,9 @@ export function canopyFrame(scene) {
     overhang,
     rafters,
     middle: middle ? canopy.depth / 2 : null,
+    free,
+    gap,
+    solar,
     sizing: { rafter, beam, post, brace, middleBeam, middlePost },
     blocked: spans,
     drift,
@@ -193,6 +225,10 @@ export function canopyFrame(scene) {
 // Da li je profil jači od onog koji je uračunat u komplet nadstrešnice.
 export function heavierThan(profile, name) {
   return Boolean(profile) && profile.name !== name
+}
+
+function heavier(a, b) {
+  return POST_PROFILES.indexOf(a) > POST_PROFILES.indexOf(b)
 }
 
 function fmt(value) {
