@@ -48,8 +48,8 @@ export function ModelsPage({ onStartFrom, onQuiz }) {
           Izaberi objekat koji liči na ono što ti treba, pa ga otvori u konfiguratoru i promeni mere, boje, vrata i opremu. Cene su okvirne, sa PDV-om, za materijal.
         </p>
         {onQuiz && (
-          <button type="button" onClick={onQuiz} className="mt-4 rounded-lg border border-stone-900 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
-            Ne znaš šta da izabereš? Odgovori na 3 pitanja
+          <button type="button" onClick={() => onQuiz()} className="mt-4 rounded-lg border border-stone-900 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
+            Ne znaš šta da izabereš? Odgovori na 5 pitanja
           </button>
         )}
 
@@ -92,7 +92,7 @@ export function ModelsPage({ onStartFrom, onQuiz }) {
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((model) => (
-            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={open} live={live === model.id} onLive={() => setLive(model.id)} />
+            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={open} onGuide={onQuiz ? () => onQuiz({ modelId: model.id }) : undefined} live={live === model.id} onLive={() => setLive(model.id)} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-stone-600">Nema modela za ovaj izbor. Probaj drugu veličinu.</p>}

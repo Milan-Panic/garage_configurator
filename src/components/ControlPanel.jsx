@@ -32,6 +32,7 @@ import {
   Store,
   Trash2,
   Undo2,
+  WandSparkles,
   Wind,
   Zap,
 } from 'lucide-react'
@@ -185,6 +186,7 @@ export function ControlPanel(props) {
     onSaveProject,
     mobileOpen = true,
     onMobileOpenChange = () => {},
+    onGuide,
   } = props
   const [tab, setTab] = useState('shape')
   // Kad se u 3D izabere predmet, otvori tab u kome se on podešava.
@@ -234,6 +236,17 @@ export function ControlPanel(props) {
               <span className="md:truncate">{status.text}</span>
             </p>
           </div>
+          {onGuide && (
+            <button
+              type="button"
+              onClick={onGuide}
+              title="Vodi me kroz pitanja: čarobnjak menja ovaj objekat korak po korak"
+              aria-label="Vodi me kroz pitanja"
+              className="shrink-0 rounded-lg bg-tape p-2 text-stone-950 transition hover:brightness-95"
+            >
+              <WandSparkles size={16} />
+            </button>
+          )}
           <IconButton label="Poništi (Ctrl+Z)" disabled={!canUndo} onClick={onUndo} icon={Undo2} />
           <IconButton label="Ponovi (Ctrl+Y)" disabled={!canRedo} onClick={onRedo} icon={Redo2} />
           <button

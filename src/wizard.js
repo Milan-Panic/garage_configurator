@@ -7,7 +7,7 @@ import { PLACES } from './site'
 import { SERVICE_LEVELS } from './levels'
 import { systemOf } from './systems'
 
-const PURPOSES = [
+export const PURPOSES = [
   { id: 'auto', name: 'Auto ili kombi' },
   { id: 'alat', name: 'Alat, bicikle, baštu' },
   { id: 'radionica', name: 'Radionicu ili hobi' },
@@ -417,6 +417,9 @@ export const WIZARD_LEVELS = [
   { id: 'dodaci', name: 'Dodaci', detail: 'Ulaz, nadstrešnica, oluci, pod, punjač i svetlo spolja', questions: EXTRAS },
   { id: 'ponuda', name: 'Za ponudu', detail: 'Mesto, vetar, solar, zaštita, statičar i ko radi', questions: OFFER },
 ]
+
+// Ukupan broj pitanja u svim nivoima.
+export const WIZARD_TOTAL = WIZARD_LEVELS.reduce((sum, level) => sum + level.questions.length, 0)
 
 export function levelQuestions(level, draft) {
   return WIZARD_LEVELS[level].questions.filter((question) => !draft.scene || !question.skip?.(draft))

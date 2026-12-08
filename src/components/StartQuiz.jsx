@@ -3,22 +3,37 @@ import { Check, X } from 'lucide-react'
 import { modelById } from '../catalog'
 import { modelPrice, sceneViewProps } from '../modelView'
 import { VAT_LABEL, formatRange } from '../pricing'
-import { WIZARD_LEVELS, levelQuestions, textOf } from '../wizard'
+import { PURPOSES, WIZARD_LEVELS, levelQuestions, textOf } from '../wizard'
 import { GarageView } from './Lazy3D'
 
 const STILL = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 const START = { draft: { purpose: null, modelId: null, scene: null }, level: 0, index: 0, done: false, answers: [] }
 
+// Početak: prazan, sa izabranom namenom (sa naslovne), sa modelom (iz kataloga)
+// ili sa trenutnim crtežom (iz konfiguratora). Odgovorena pitanja se preskaču.
+function firstState(start) {
+  const model = start?.modelId ? modelById(start.modelId) : null
+  const scene = start?.scene ?? model?.scene ?? null
+  if (scene) {
+    const label = model?.name ?? start.label ?? 'Tvoj objekat'
+    return { ...START, draft: { purpose: null, modelId: model?.id ?? null, scene }, index: 2, answers: [{ level: 0, id: 'model', short: 'Objekat', label }] }
+  }
+  const purpose = PURPOSES.find((entry) => entry.id === start?.purpose)
+  if (purpose) return { ...START, draft: { ...START.draft, purpose: purpose.id }, index: 1, answers: [{ level: 0, id: 'purpose', short: 'Namena', label: purpose.name }] }
+  return START
+}
+
 // Čarobnjak u četiri nivoa. Posle svakog nivoa kupac otvara objekat ili nastavlja
 // na detaljnija pitanja. Objekat i cena se menjaju dok odgovara.
-export function StartQuiz({ onPick, onClose }) {
-  const [state, setState] = useState(START)
+export function StartQuiz({ start, onPick, onClose }) {
+  const [state, setState] = useState(() => firstState(start))
   const [history, setHistory] = useState([])
   const { draft, level, index, done, answers } = state
   const questions = levelQuestions(level, draft)
   const question = done ? null : questions[index]
   const price = useMemo(() => (draft.scene ? modelPrice(draft.scene) : 0), [draft.scene])
-  const options = useMemo(() => (question ? priced(question, draft, price) : []), [question, draft, price])
+  const editing = Boolean(start?.edit)
+  const options = useMemo(() => (question ? priced(question, draft, price, editing) : []), [question, draft, price, editing])
   const model = draft.modelId ? modelById(draft.modelId) : null
   const last = level === WIZARD_LEVELS.length - 1
 
@@ -37,8 +52,11 @@ export function StartQuiz({ onPick, onClose }) {
     })
   }
 
+  // Bez istorije, a sa namenom sa naslovne: nazad vraća na prvo pitanje.
+  const canBack = history.length > 0 || (!draft.scene && Boolean(draft.purpose))
+
   function back() {
-    if (history.length === 0) return
+    if (history.length === 0) return setState(START)
     setState(history[history.length - 1])
     setHistory((past) => past.slice(0, -1))
   }
@@ -49,7 +67,7 @@ export function StartQuiz({ onPick, onClose }) {
   }
 
   function finish() {
-    if (!draft.scene || !model) return onClose()
+    if (!draft.scene) return onClose()
     onPick(draft.scene, model)
   }
 
@@ -80,7 +98,7 @@ export function StartQuiz({ onPick, onClose }) {
               <GarageView {...sceneViewProps(draft.scene)} theta={0.7} orbit autoRotate={!STILL} autoRotateSpeed={0.8} background="#e7e5e4" className="h-40 w-full sm:h-52 md:h-64" />
               <div className="flex items-baseline justify-between gap-3 px-4 py-2.5 md:block md:space-y-0.5">
                 <p className="truncate text-sm font-semibold text-stone-900">
-                  {model?.name} · {fmt(draft.scene.dimensions.width)} × {fmt(draft.scene.dimensions.length)} m
+                  {model?.name ?? start?.label ?? 'Tvoj objekat'} · {fmt(draft.scene.dimensions.width)} × {fmt(draft.scene.dimensions.length)} m
                 </p>
                 <p className="font-display text-lg font-bold whitespace-nowrap text-stone-950 tabular-nums md:text-2xl">{formatRange(price)}</p>
                 <p className="hidden text-xs text-stone-500 md:block">Okvirno, materijal {VAT_LABEL}</p>
@@ -109,7 +127,7 @@ export function StartQuiz({ onPick, onClose }) {
         </div>
 
         <footer className="flex items-center justify-between gap-3 border-t border-stone-200 px-4 py-3 text-sm sm:px-5">
-          {history.length > 0 ? (
+          {canBack ? (
             <button type="button" onClick={back} className="font-medium text-stone-600 hover:text-stone-900">
               Nazad
             </button>
@@ -118,7 +136,7 @@ export function StartQuiz({ onPick, onClose }) {
           )}
           {draft.scene && !done ? (
             <button type="button" onClick={finish} className="font-semibold text-stone-900 underline underline-offset-4">
-              Dosta pitanja, prikaži objekat
+              {start?.edit ? 'Dosta pitanja, primeni na objekat' : 'Dosta pitanja, prikaži objekat'}
             </button>
           ) : (
             !draft.scene && (
@@ -134,11 +152,13 @@ export function StartQuiz({ onPick, onClose }) {
 }
 
 // Opcije sa razlikom u ceni prema trenutnom objektu i oznakom trenutnog izbora.
-function priced(question, draft, base) {
+function priced(question, draft, base, editing) {
   const list = question.options(draft)
   const current = draft.scene ? list.find((option) => option.is?.(draft.scene, draft)) : list.find((option) => option.is?.(null, draft))
-  return list.map((option) => {
-    const selected = current ? option === current : Boolean(option.keep && draft.scene)
+  return list.map((raw) => {
+    // U konfiguratoru nema predloga: „zadrži” znači ostavi crtež kakav jeste.
+    const option = raw.keep && editing && raw.label === 'Kao u predlogu' ? { ...raw, label: 'Ostavi kako je' } : raw
+    const selected = current ? raw === current : Boolean(option.keep && draft.scene)
     if (!draft.scene || option.keep || question.noPrice) return { ...option, selected, delta: 0 }
     const next = option.apply(draft)
     const delta = next.scene ? modelPrice(next.scene) - base : 0
