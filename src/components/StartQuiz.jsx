@@ -1,90 +1,212 @@
-import { useState } from 'react'
-import { X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, X } from 'lucide-react'
 import { modelById } from '../catalog'
+import { modelPrice, sceneViewProps } from '../modelView'
+import { VAT_LABEL, formatRange } from '../pricing'
+import { WIZARD_LEVELS, levelQuestions, textOf } from '../wizard'
+import { GarageView } from './Lazy3D'
 
-// Tri kratka pitanja vode do najbližeg gotovog modela. Može da se preskoči.
-const PURPOSES = [
-  { id: 'auto', name: 'Auto ili kombi' },
-  { id: 'alat', name: 'Alat, bicikle, baštu' },
-  { id: 'radionica', name: 'Radionicu ili hobi' },
-  { id: 'servis', name: 'Auto-servis' },
-  { id: 'roba', name: 'Robu ili palete' },
-  { id: 'masine', name: 'Traktor i mašine' },
-  { id: 'druzenje', name: 'Teretanu ili druženje' },
-  { id: 'posao', name: 'Kancelariju ili lokal' },
-]
+const STILL = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+const START = { draft: { purpose: null, modelId: null, scene: null }, level: 0, index: 0, done: false, answers: [] }
 
-const DETAILS = {
-  auto: { question: 'Koliko vozila?', options: [['garaza-jedan-auto', 'Jedno'], ['garaza-dva-auta', 'Dva'], ['garaza-i-nadstresnica', 'Jedno u garaži, jedno pod nadstrešnicom'], ['garaza-kombi', 'Kombi ili kamper'], ['garaza-motori', 'Motor i bicikli']] },
-  alat: { question: 'Koliko prostora treba?', options: [['ostava-alat', 'Malo, za alat i kosilicu'], ['ostava-bicikli', 'Za bicikle, gume i kutije'], ['ostava-zimnica', 'Za zimnicu i zamrzivač'], ['drvarnica', 'Za drva']] },
-  radionica: { question: 'Kakva radionica?', options: [['hobi-radionica', 'Hobi, za vikend'], ['garaza-radionica', 'Garaža i radionica zajedno'], ['stolarska-radionica', 'Stolarska'], ['bravarska-radionica', 'Bravarska'], ['atelje', 'Atelje ili hobi soba']] },
-  servis: { question: 'Koliko mesta za auta?', options: [['servis-jedno-mesto', 'Jedno'], ['servis-dva-mesta', 'Dva'], ['vulkanizer', 'Vulkanizer']] },
-  roba: { question: 'Koliko robe?', options: [['mali-magacin', 'Do 60 m²'], ['magacin-8x12', 'Oko 100 m²'], ['magacin-materijal', 'Oko 160 m²'], ['hala-12x20', 'Hala, 240 m²']] },
-  masine: { question: 'Šta smeštaš?', options: [['supa-mehanizacija', 'Traktor i priključke'], ['skladiste-seno', 'Seno i alat'], ['hladnjaca', 'Voće i povrće']] },
-  druzenje: { question: 'Za šta tačno?', options: [['kucna-teretana', 'Teretana'], ['bilijar-soba', 'Bilijar i utakmice'], ['letnja-kuhinja', 'Slave i roštilj'], ['stoni-tenis', 'Stoni tenis i igra']] },
-  posao: { question: 'Šta tačno?', options: [['kancelarija-gradiliste', 'Kancelarija na placu'], ['lokal-kiosk', 'Mali lokal']] },
-}
-
+// Čarobnjak u četiri nivoa. Posle svakog nivoa kupac otvara objekat ili nastavlja
+// na detaljnija pitanja. Objekat i cena se menjaju dok odgovara.
 export function StartQuiz({ onPick, onClose }) {
-  const [purpose, setPurpose] = useState(null)
-  const [modelId, setModelId] = useState(null)
-  const step = !purpose ? 1 : !modelId ? 2 : 3
-  const detail = purpose ? DETAILS[purpose] : null
+  const [state, setState] = useState(START)
+  const [history, setHistory] = useState([])
+  const { draft, level, index, done, answers } = state
+  const questions = levelQuestions(level, draft)
+  const question = done ? null : questions[index]
+  const price = useMemo(() => (draft.scene ? modelPrice(draft.scene) : 0), [draft.scene])
+  const options = useMemo(() => (question ? priced(question, draft, price) : []), [question, draft, price])
+  const model = draft.modelId ? modelById(draft.modelId) : null
+  const last = level === WIZARD_LEVELS.length - 1
 
-  function finish(power) {
-    const model = modelById(modelId)
-    if (!model) return onClose()
-    const electric = power ? { ...model.scene.electric, enabled: true } : { ...model.scene.electric, enabled: false, charger: 'none' }
-    onPick({ ...model.scene, electric }, model)
+  function choose(option) {
+    const next = option.apply(draft)
+    const list = levelQuestions(level, next)
+    const position = list.findIndex((entry) => entry.id === question.id)
+    const answer = { level, id: question.id, short: question.short, label: option.label }
+    setHistory((past) => [...past, state])
+    setState({
+      draft: next,
+      level,
+      index: position + 1,
+      done: position + 1 >= list.length,
+      answers: [...answers.filter((entry) => entry.id !== question.id), answer],
+    })
+  }
+
+  function back() {
+    if (history.length === 0) return
+    setState(history[history.length - 1])
+    setHistory((past) => past.slice(0, -1))
+  }
+
+  function advance() {
+    setHistory((past) => [...past, state])
+    setState({ ...state, level: level + 1, index: 0, done: false })
+  }
+
+  function finish() {
+    if (!draft.scene || !model) return onClose()
+    onPick(draft.scene, model)
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="Pomoć pri izboru objekta">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-stone-500">Pitanje {step} od 3</p>
-            <h2 className="font-display mt-1 text-2xl leading-tight font-bold text-stone-950">
-              {step === 1 && 'Šta želiš da smestiš?'}
-              {step === 2 && detail.question}
-              {step === 3 && 'Treba li struja, svetlo i utičnice?'}
-            </h2>
-          </div>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-2 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Vođeno pravljenje objekta">
+      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+        <header className="flex items-center gap-3 border-b border-stone-200 px-4 py-3 sm:px-5">
+          <ol className="grid flex-1 grid-cols-4 gap-1.5" aria-label="Nivoi">
+            {WIZARD_LEVELS.map((entry, position) => (
+              <li key={entry.id} aria-current={position === level ? 'step' : undefined}>
+                <span className={`block h-1.5 rounded-full ${position < level || (position === level && done) ? 'bg-stone-900' : position === level ? 'bg-tape' : 'bg-stone-200'}`} />
+                <span className={`mt-1 block truncate text-[11px] font-semibold sm:text-xs ${position <= level ? 'text-stone-900' : 'text-stone-400'}`}>
+                  {position + 1}. {entry.name}
+                  <span className="hidden font-normal text-stone-500 sm:inline"> · {entry.questions.length} pitanja</span>
+                </span>
+              </li>
+            ))}
+          </ol>
           <button type="button" onClick={onClose} aria-label="Zatvori" className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100">
             <X size={18} />
           </button>
-        </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {step === 1 && PURPOSES.map((entry) => <Choice key={entry.id} label={entry.name} onClick={() => setPurpose(entry.id)} />)}
-          {step === 2 && detail.options.map(([id, label]) => <Choice key={id} label={label} onClick={() => setModelId(id)} />)}
-          {step === 3 && (
-            <>
-              <Choice label="Da" onClick={() => finish(true)} />
-              <Choice label="Ne, bez struje" onClick={() => finish(false)} />
-            </>
+        </header>
+
+        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_320px]">
+          {/* Prikaz: na telefonu traka iznad pitanja, na računaru kolona desno. */}
+          {draft.scene && (
+            <aside className="border-b border-stone-200 bg-stone-50 md:order-2 md:border-b-0 md:border-l">
+              <GarageView {...sceneViewProps(draft.scene)} theta={0.7} orbit autoRotate={!STILL} autoRotateSpeed={0.8} background="#e7e5e4" className="h-40 w-full sm:h-52 md:h-64" />
+              <div className="flex items-baseline justify-between gap-3 px-4 py-2.5 md:block md:space-y-0.5">
+                <p className="truncate text-sm font-semibold text-stone-900">
+                  {model?.name} · {fmt(draft.scene.dimensions.width)} × {fmt(draft.scene.dimensions.length)} m
+                </p>
+                <p className="font-display text-lg font-bold whitespace-nowrap text-stone-950 tabular-nums md:text-2xl">{formatRange(price)}</p>
+                <p className="hidden text-xs text-stone-500 md:block">Okvirno, materijal {VAT_LABEL}</p>
+              </div>
+            </aside>
           )}
+
+          <section className={`p-4 sm:p-5 ${draft.scene ? '' : 'md:col-span-2'}`}>
+            {question ? (
+              <>
+                <p className="text-xs font-semibold text-stone-500">
+                  Nivo {level + 1}, pitanje {index + 1} od {questions.length}
+                </p>
+                <h2 className="font-display mt-1 text-2xl leading-tight font-bold text-stone-950">{textOf(question.title, draft)}</h2>
+                {question.help && <p className="mt-1.5 text-sm text-stone-600">{question.help}</p>}
+                <div className={`mt-4 grid gap-2 ${draft.scene ? 'sm:grid-cols-2' : 'sm:grid-cols-2 md:grid-cols-4'}`}>
+                  {options.map((option) => (
+                    <Choice key={option.id} option={option} draft={draft} onClick={() => choose(option)} />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <Checkpoint level={level} last={last} answers={answers.filter((entry) => entry.level === level)} onOpen={finish} onNext={advance} />
+            )}
+          </section>
         </div>
-        <div className="mt-4 flex items-center justify-between text-sm">
-          {step > 1 ? (
-            <button type="button" onClick={() => (step === 3 ? setModelId(null) : setPurpose(null))} className="font-medium text-stone-600 hover:text-stone-900">
+
+        <footer className="flex items-center justify-between gap-3 border-t border-stone-200 px-4 py-3 text-sm sm:px-5">
+          {history.length > 0 ? (
+            <button type="button" onClick={back} className="font-medium text-stone-600 hover:text-stone-900">
               Nazad
             </button>
           ) : (
             <span />
           )}
-          <button type="button" onClick={onClose} className="font-medium text-stone-600 underline underline-offset-4 hover:text-stone-900">
-            Preskoči, crtam sam
-          </button>
-        </div>
+          {draft.scene && !done ? (
+            <button type="button" onClick={finish} className="font-semibold text-stone-900 underline underline-offset-4">
+              Dosta pitanja, prikaži objekat
+            </button>
+          ) : (
+            !draft.scene && (
+              <button type="button" onClick={onClose} className="font-medium text-stone-600 underline underline-offset-4 hover:text-stone-900">
+                Preskoči, crtam sam
+              </button>
+            )
+          )}
+        </footer>
       </div>
     </div>
   )
 }
 
-function Choice({ label, onClick }) {
+// Opcije sa razlikom u ceni prema trenutnom objektu i oznakom trenutnog izbora.
+function priced(question, draft, base) {
+  const list = question.options(draft)
+  const current = draft.scene ? list.find((option) => option.is?.(draft.scene, draft)) : list.find((option) => option.is?.(null, draft))
+  return list.map((option) => {
+    const selected = current ? option === current : Boolean(option.keep && draft.scene)
+    if (!draft.scene || option.keep || question.noPrice) return { ...option, selected, delta: 0 }
+    const next = option.apply(draft)
+    const delta = next.scene ? modelPrice(next.scene) - base : 0
+    return { ...option, selected, delta }
+  })
+}
+
+function Choice({ option, draft, onClick }) {
+  const hint = textOf(option.hint, draft)
+  const delta = Math.round(option.delta / 1000) * 1000
   return (
-    <button type="button" onClick={onClick} className="rounded-xl border border-stone-300 px-4 py-3 text-left text-[15px] font-medium text-stone-900 transition hover:border-stone-900 hover:bg-stone-50">
-      {label}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition hover:border-stone-900 hover:bg-stone-50 ${option.selected ? 'border-stone-900 ring-1 ring-stone-900' : 'border-stone-300'}`}
+    >
+      {option.swatch && <span className="mt-0.5 size-5 shrink-0 rounded-full ring-1 ring-stone-300" style={{ background: option.swatch }} />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium text-stone-900">{option.label}</span>
+        {hint && <span className="block text-xs text-stone-500">{hint}</span>}
+      </span>
+      <span className="shrink-0 text-right text-xs">
+        {option.selected && <Check size={16} className="ml-auto text-stone-900" aria-label="Sada izabrano" />}
+        {!option.selected && delta !== 0 && (
+          <span className={`font-semibold tabular-nums ${delta > 0 ? 'text-stone-700' : 'text-emerald-700'}`}>
+            {delta > 0 ? '+' : '−'}
+            {Math.abs(delta).toLocaleString('sr-RS')}
+          </span>
+        )}
+      </span>
     </button>
   )
+}
+
+function Checkpoint({ level, last, answers, onOpen, onNext }) {
+  const next = WIZARD_LEVELS[level + 1]
+  return (
+    <div>
+      <p className="text-xs font-semibold text-stone-500">Nivo {level + 1} je gotov</p>
+      <h2 className="font-display mt-1 text-2xl leading-tight font-bold text-stone-950">
+        {last ? 'Objekat je složen do detalja.' : 'Objekat je spreman za prvi pogled.'}
+      </h2>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+        {answers.map((entry) => (
+          <div key={entry.id} className="border-t border-stone-200 pt-1.5">
+            <dt className="text-xs text-stone-500">{entry.short}</dt>
+            <dd className="font-medium text-stone-900">{entry.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+        <button type="button" onClick={onOpen} className="btn-tape px-5 py-3 text-base">
+          Pogledaj i uredi objekat
+        </button>
+        {next && (
+          <button type="button" onClick={onNext} className="rounded-lg border-[1.5px] border-stone-900 px-5 py-2.5 text-left text-stone-900 hover:bg-stone-900 hover:text-white">
+            <span className="block text-base font-semibold">
+              Nastavi: {next.name}, još {next.questions.length} pitanja
+            </span>
+            <span className="block text-xs opacity-75">{next.detail}</span>
+          </button>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-stone-500">Sve što si izabrao možeš da promeniš i posle, u konfiguratoru.</p>
+    </div>
+  )
+}
+
+function fmt(value) {
+  return value.toFixed(1).replace('.', ',')
 }
