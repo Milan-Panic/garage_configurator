@@ -366,9 +366,6 @@ export function HomePage({ onStartFrom, onQuiz }) {
             <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-400">
               To nije ponuda, već okvirna cena materijala sa PDV-om. Ispod je šta nije uračunato i koliko to okvirno košta, da na kraju ne bude iznenađenja.
             </p>
-            <div className="mt-6 rounded-xl bg-white/5 p-4 ring-1 ring-white/15">
-              <CostBox scene={shown} quote={quote} tone="dark" compact />
-            </div>
           </div>
           <table aria-label="Okvirna cena po poslovima" className="w-full self-start text-left tabular-nums">
             <tbody>
@@ -394,6 +391,10 @@ export function HomePage({ onStartFrom, onQuiz }) {
               </tr>
             </tfoot>
           </table>
+          {/* Šta je u ceni i šta nije: preko cele širine, ispod zbira. */}
+          <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/15 sm:p-6 lg:col-span-2">
+            <CostBox scene={shown} quote={quote} tone="dark" wide />
+          </div>
         </div>
       </section>
 
