@@ -16,6 +16,7 @@ import { openAccountPrompt, useAccount } from '../account'
 import { readGuestKey, trackUrl, writeGuestKey } from '../guest'
 import { jobsFor, skillName } from './craftsmen'
 import { levelOf } from '../levels'
+import { briefText } from '../scene'
 
 const SHOTS = [
   { id: 'ugao', label: 'Ugao', theta: 0.55 },
@@ -160,7 +161,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
       writeGuestKey(guestKey)
     }
     // Firma i majstor odmah vide koji nivo usluge kupac želi.
-    const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, text.trim()].filter(Boolean).join('\n')
+    const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, briefText(scene), text.trim()].filter(Boolean).join('\n')
     const views = SHOTS.map((shot) => shots[shot.id]).filter(Boolean)
     const saved = []
     try {
@@ -390,6 +391,19 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           <p className="text-sm text-stone-700">
             Nivo usluge: <span className="font-semibold text-stone-950">{levelOf(scene.level).name}</span>. Ide uz poruku, a menjaš ga u Računici.
           </p>
+          {scene.brief?.length > 0 && (
+            <details className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
+              <summary className="cursor-pointer font-medium text-stone-900">Majstor vidi i tvoje odgovore iz čarobnjaka ({scene.brief.length})</summary>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                {scene.brief.map((entry) => (
+                  <div key={entry.id} className="contents">
+                    <dt className="text-stone-500">{entry.short}</dt>
+                    <dd className="text-stone-900">{entry.label}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
           {error && <p className="text-sm text-red-700">{error}</p>}
           {sent.length > 0 && (
             <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">

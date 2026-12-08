@@ -196,6 +196,8 @@ export function normalizeScene(raw) {
     units: normalizeUnits(source.units),
     structure: normalizeStructure(source.structure),
     level: normalizeLevel(source.level),
+    // Odgovori iz čarobnjaka; polje postoji samo kad ih ima, da prazne scene ostanu iste.
+    ...briefOf(source.brief),
   }
 }
 
@@ -218,4 +220,29 @@ function clampUnit(value, fallback) {
   const number = Number(value)
   if (!Number.isFinite(number)) return fallback
   return Math.min(1, Math.max(0, Math.round(number * 100) / 100))
+}
+
+// Odgovori kupca iz čarobnjaka (pitanje i odgovor), za majstora uz upit.
+export const BRIEF_LIMIT = 40
+
+function briefOf(raw) {
+  if (!Array.isArray(raw)) return {}
+  const seen = new Set()
+  const brief = []
+  for (const entry of raw) {
+    const id = String(entry?.id ?? '').slice(0, 40)
+    const short = String(entry?.short ?? '').slice(0, 60)
+    const label = String(entry?.label ?? '').slice(0, 120)
+    if (!id || !short || !label || seen.has(id)) continue
+    seen.add(id)
+    brief.push({ id, short, label })
+    if (brief.length >= BRIEF_LIMIT) break
+  }
+  return brief.length > 0 ? { brief } : {}
+}
+
+// Tekst za poruku majstoru: „Krov: Na dve vode; Zima: …”.
+export function briefText(scene) {
+  if (!scene?.brief?.length) return ''
+  return `Odgovori iz čarobnjaka: ${scene.brief.map((entry) => `${entry.short}: ${entry.label}`).join('; ')}.`
 }

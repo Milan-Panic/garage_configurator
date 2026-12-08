@@ -17,7 +17,7 @@ function firstState(start) {
   const scene = start?.scene ?? model?.scene ?? null
   if (scene) {
     const label = model?.name ?? start.label ?? 'Tvoj objekat'
-    return { ...START, draft: { purpose: null, modelId: model?.id ?? null, scene }, index: 2, answers: [{ level: 0, id: 'model', short: 'Objekat', label }] }
+    return { ...START, draft: { purpose: null, modelId: model?.id ?? null, scene }, index: 2, answers: [{ level: 0, id: 'model', short: 'Objekat', label, keep: Boolean(start.edit) }] }
   }
   const purpose = PURPOSES.find((entry) => entry.id === start?.purpose)
   if (purpose) return { ...START, draft: { ...START.draft, purpose: purpose.id }, index: 1, answers: [{ level: 0, id: 'purpose', short: 'Namena', label: purpose.name }] }
@@ -85,7 +85,7 @@ export function StartQuiz({ start, onPick, onClose }) {
     const next = option.apply(draft)
     const list = levelQuestions(level, next)
     const position = list.findIndex((entry) => entry.id === question.id)
-    const answer = { level, id: question.id, short: question.short, label: option.label }
+    const answer = { level, id: question.id, short: question.short, label: option.label, keep: Boolean(option.keep) }
     setHistory((past) => [...past, state])
     setState({
       draft: next,
@@ -113,7 +113,10 @@ export function StartQuiz({ start, onPick, onClose }) {
   function finish() {
     if (!draft.scene) return onClose()
     if (!editing) writeSaved(null)
-    onPick(draft.scene, model)
+    // Odgovori idu uz objekat, pa ih majstor vidi u upitu. Novi odgovor menja stari na isto pitanje.
+    const given = answers.filter((entry) => !entry.keep).map(({ id, short, label: text }) => ({ id, short, label: text }))
+    const kept = (draft.scene.brief || []).filter((entry) => !given.some((item) => item.id === entry.id))
+    onPick(normalizeScene({ ...draft.scene, brief: [...kept, ...given] }), model)
   }
 
   return (
