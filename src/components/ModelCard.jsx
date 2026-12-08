@@ -5,7 +5,7 @@ import { formatRange } from '../pricing'
 import { viewsLabel } from '../views'
 import { GarageView } from './Lazy3D'
 
-const SHOT_VERSION = 3
+const SHOT_VERSION = 4
 
 // Slike modela se prave u pregledaču, jedna po jedna, kroz jedan skriveni 3D
 // prikaz. Tako katalog sa desetinama modela ne otvara desetine 3D platna.

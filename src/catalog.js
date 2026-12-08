@@ -97,7 +97,7 @@ const RAW = [
     id: 'garaza-punjac',
     category: 'garaze',
     name: 'Garaža sa punjačem za električni auto',
-    description: 'Struja, svetla i zidni punjač od 7,4 kW su već u računici.',
+    description: 'Zidni punjač od 7,4 kW, a pored garaže solarni carport koji puni auto. Sve je već u računici.',
     scene: { buildingType: 'garaza', dimensions: { width: 4, length: 6.5, height: 2.6 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'sekcijska-antracit', insulation: 'full', roof: { kind: 'mono', pitch: 5, fall: 'back' }, door: { style: 'sectional', wall: 'front', along: 0, width: 2.6, height: 2.2, motor: true }, car: car('suv', 0, 0.3, CAR_COLORS[2]), electric: { enabled: true, sockets: 4, lights: 3, charger: 'charger' } },
   },
   // Sa nadstrešnicom
@@ -105,7 +105,7 @@ const RAW = [
     id: 'garaza-i-nadstresnica',
     category: 'nadstresnice',
     name: 'Garaža i nadstrešnica za drugi auto',
-    description: 'Jedan auto u garaži, drugi ispod nadstrešnice sa strane. Jeftinije od garaže za dva.',
+    description: 'Jedan auto u garaži, drugi pod slobodnostojećom nadstrešnicom sa letvicama i solarnim panelima. Jeftinije od garaže za dva.',
     scene: { buildingType: 'garaza', dimensions: { width: 3.5, length: 6, height: 2.5 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', doorMaterialId: 'sekcijska-antracit', roof: { kind: 'mono', pitch: 5, fall: 'back' }, door: { style: 'sectional', wall: 'front', along: 0, width: 2.5, height: 2.1 }, canopy: { enabled: true, wall: 'left', depth: 3, length: 6 }, car: car('sedan', 0, 0.2) },
   },
   {
@@ -119,7 +119,7 @@ const RAW = [
     id: 'garaza-nadstresnica-ispred',
     category: 'nadstresnice',
     name: 'Garaža sa nadstrešnicom ispred',
-    description: 'Natkriven prostor ispred vrata za drugi auto, roštilj ili sklanjanje od kiše.',
+    description: 'Providna nadstrešnica ispred vrata za drugi auto, roštilj ili sklanjanje od kiše, sa svetlom i reflektorom.',
     scene: { buildingType: 'garaza', dimensions: { width: 4, length: 6, height: 2.6 }, wallMaterialId: 'fasadni-panel-grafit', roofMaterialId: 'falc-antracit', doorMaterialId: 'sekcijska-glatka-crna', roof: { kind: 'mono', pitch: 5, fall: 'back' }, door: { style: 'sectional', wall: 'front', along: 0, width: 2.6, height: 2.1 }, canopy: { enabled: true, wall: 'front', depth: 3, length: 4 }, car: car('hatch', 0, 0.3, CAR_COLORS[4]) },
   },
   // Ostave i šupe
@@ -213,7 +213,7 @@ const RAW = [
     id: 'servis-dva-mesta',
     category: 'servis',
     name: 'Auto-servis za dva mesta',
-    description: 'Dve dizalice, svaka sa svojim rolo vratima na motor, i mesto za gume i alat.',
+    description: 'Dve dizalice, svaka sa svojim rolo vratima na motor, nadstrešnica za prijem auta i jaka industrijska rasveta.',
     scene: { buildingType: 'radionica', dimensions: { width: 8, length: 9, height: 3.8 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'rolo-antracit', insulation: 'full', roof: { kind: 'mono', pitch: 5, fall: 'back' }, structure: { system: 'cz', frameSpacing: 4.5 }, door: { style: 'roller', wall: 'front', along: 0, width: 6, height: 3, motor: true }, car: car('suv', -1.9, 0.4, CAR_COLORS[3]), furniture: [item('lift2', -1.9, 0.4), item('lift4', 1.9, 0.6), item('tirerack', 3.4, -3.6, LEFT), item('workbench', 0, -4.1), item('compressor', -3.3, -4)], electric: { enabled: true, phase: 'three', sockets: 10, lights: 8 }, ventilation: 'fan' },
   },
   {
@@ -235,7 +235,7 @@ const RAW = [
     id: 'magacin-8x12',
     category: 'magacini',
     name: 'Magacin 8 × 12 m',
-    description: 'Najtraženija veličina za magacin: 96 m², dva reda regala i prolaz za viljuškar.',
+    description: 'Najtraženija veličina za magacin: 96 m², dva reda regala, prolaz za viljuškar i natkriven utovar sa strane.',
     scene: { buildingType: 'magacin', dimensions: { width: 8, length: 12, height: 3.5 }, wallMaterialId: 'sinus-lim', roofMaterialId: 'krov-trapez-antracit', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 12, ridge: 'length' }, door: { style: 'sectional', wall: 'front', along: 0, width: 4, height: 3 }, furniture: [item('palletrack', -3.2, -2, RIGHT, { width: 2.4 }), item('palletrack', -3.2, 1, RIGHT, { width: 2.4 }), item('palletrack', 3.2, -2, LEFT, { width: 2.4 }), item('pallet', 0, -5)], windows: windows(['strip', 'left', 0, 2.4, 4, 0.5, 'bela']), electric: { enabled: true, sockets: 4, lights: 8 } },
   },
   {
@@ -286,7 +286,7 @@ const RAW = [
     id: 'lokal-kiosk',
     category: 'poslovni',
     name: 'Mali lokal',
-    description: 'Prostor za prodavnicu, kafić ili prodaju sa placa, sa velikim izlogom napred.',
+    description: 'Prostor za prodavnicu, kafić ili prodaju sa placa, sa velikim izlogom i tendom bez stubova napred.',
     scene: { buildingType: 'ostava', dimensions: { width: 4, length: 6, height: 2.8 }, wallMaterialId: 'kasetna-fasada', roofMaterialId: 'krovni-sendvic', insulation: 'full', roof: { kind: 'mono', pitch: 4, fall: 'back' }, door: { style: 'none', wall: 'front', along: 0, width: 1, height: 2 }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 1.2, width: 1, height: 2.1, glass: true }], furniture: [item('cabinet', -1, 1.6, Math.PI, { width: 1.6 }), item('shelf', 0, -2.75, 0, { width: 2 }), item('fridge', 1.5, -2.6)], windows: windows(['fixed', 'front', -0.8, 0.6, 1.8, 1.6]), electric: { enabled: true, sockets: 8, lights: 4 } },
   },
   // Teretana i druženje
@@ -369,9 +369,86 @@ const LOOKS = {
     extraDoors: [{ id: 'vrata-2', style: 'sliding', wall: 'back', along: 0, width: 4.6, height: 4 }],
   },
   'kucna-teretana': { wallColor: '9010', roofColor: '7016', doorColor: '3009' },
+  'garaza-kombi': { wallColor: '9002', roofColor: '5010', doorColor: '5010' },
+  'garaza-nadstresnica-ispred': { wallColor: '7035', roofColor: '6005', doorColor: '6005' },
+  'ostava-drvarnik': { wallColor: '8017', roofColor: '3011', doorColor: '8017' },
+  'ostava-alat': { wallColor: '6005', roofColor: '9002', doorColor: '9002' },
+  'ostava-zimnica': { roofColor: '3009', doorColor: '3009' },
+  drvarnica: { wallColor: '1015', roofColor: '3011', doorColor: '8017' },
+  atelje: { wallColor: '9010', roofColor: '7016', doorColor: '5010' },
+  vulkanizer: { wallColor: '7035', roofColor: '3009', doorColor: '3009' },
+  'mali-magacin': { wallColor: '9002', roofColor: '6005', doorColor: '6005' },
+  'magacin-8x12': { wallColor: '7035', roofColor: '3009', doorColor: '9010' },
+  'magacin-materijal': { wallColor: '8004', roofColor: '7016', doorColor: '7016' },
+  hladnjaca: { roofColor: '5010', doorColor: '5010' },
+  'kancelarija-gradiliste': { wallColor: '9010', roofColor: '5010', doorColor: '5010' },
+  'lokal-kiosk': { wallColor: '1015', roofColor: '8017', doorColor: '8017' },
+  'bilijar-soba': { wallColor: '6005', roofColor: '8017', doorColor: '8017' },
+  'stoni-tenis': { roofColor: '5010', doorColor: '5010' },
 }
 
-export const MODELS = RAW.map((model) => ({ ...model, scene: normalizeScene({ ...initialScene, ...model.scene, ...LOOKS[model.id] }) }))
+// Nadstrešnice i rasveta po modelu: da se u katalogu vide i carport, solar, bočne strane i reflektori.
+const FEATURES = {
+  // Drugi auto pod slobodnostojećom nadstrešnicom sa letvicama i solarom.
+  'garaza-i-nadstresnica': {
+    canopy: { wall: 'right', placement: 'free', gap: 0.6, sides: 'slats', solar: true, lights: 2 },
+    electric: { enabled: true, sockets: 2, lights: 2, floods: 2 },
+  },
+  'garaza-nadstresnica-ispred': {
+    canopy: { cover: 'clear', lights: 2 },
+    electric: { enabled: true, sockets: 2, lights: 2, floods: 1 },
+  },
+  'ostava-drvarnik': { canopy: { sides: 'slats' } },
+  // Solarni carport pored garaže: sunce puni auto.
+  'garaza-punjac': {
+    canopy: { enabled: true, wall: 'right', placement: 'free', gap: 0.6, depth: 3, length: 6.5, solar: true, lights: 2 },
+    electric: { floods: 2 },
+  },
+  'garaza-dva-auta': { electric: { enabled: true, sockets: 3, lights: 3, floods: 2 } },
+  'hobi-radionica': { electric: { fixture: 'panel', taskLights: true, floods: 1 } },
+  'stolarska-radionica': { electric: { taskLights: true, floods: 2 } },
+  'bravarska-radionica': { electric: { taskLights: true, floods: 2 } },
+  'garaza-radionica': { electric: { taskLights: true, floods: 1 } },
+  'radionica-kancelarija': { electric: { fixture: 'panel', taskLights: true, floods: 2 } },
+  'servis-jedno-mesto': { electric: { fixture: 'highbay', lights: 3, taskLights: true, floods: 2 } },
+  // Nadstrešnica ispred dvoja rolo vrata: stubovi stoje između vrata i na uglovima.
+  'servis-dva-mesta': {
+    canopy: { enabled: true, wall: 'front', depth: 2.5, length: 8, lights: 3 },
+    electric: { fixture: 'highbay', lights: 4, taskLights: true, floods: 2 },
+  },
+  vulkanizer: { electric: { taskLights: true, floods: 2 } },
+  // Utovar sa strane: duboka nadstrešnica dobija srednji red stubova.
+  'magacin-8x12': {
+    canopy: { enabled: true, wall: 'right', depth: 4.5, length: 8, offset: 0.5, lights: 3 },
+    electric: { floods: 2 },
+  },
+  'magacin-materijal': { electric: { fixture: 'highbay', lights: 6, floods: 4 } },
+  'hala-12x20': { electric: { fixture: 'highbay', lights: 8, floods: 4 } },
+  'skladiste-seno': { electric: { enabled: true, fixture: 'highbay', sockets: 2, lights: 4, floods: 2 } },
+  'kancelarija-gradiliste': { electric: { fixture: 'panel', taskLights: true, floods: 1 } },
+  // Konzolna tenda iznad izloga, bez stubova na trotoaru.
+  'lokal-kiosk': {
+    canopy: { enabled: true, wall: 'front', support: 'cantilever', depth: 1.2, length: 4, lights: 2 },
+    electric: { fixture: 'panel', floods: 1 },
+  },
+  'letnja-kuhinja': { canopy: { sides: 'slats', lights: 3 }, electric: { fixture: 'panel' } },
+  atelje: { electric: { fixture: 'panel' } },
+  'kucna-teretana': { electric: { fixture: 'panel' } },
+  'bilijar-soba': { electric: { fixture: 'panel' } },
+  'stoni-tenis': { electric: { fixture: 'panel' } },
+}
+
+function withFeatures(id, scene) {
+  const extra = FEATURES[id]
+  if (!extra) return scene
+  return {
+    ...scene,
+    canopy: extra.canopy ? { ...(scene.canopy || {}), ...extra.canopy } : scene.canopy,
+    electric: extra.electric ? { ...(scene.electric || {}), ...extra.electric } : scene.electric,
+  }
+}
+
+export const MODELS = RAW.map((model) => ({ ...model, scene: normalizeScene(withFeatures(model.id, { ...initialScene, ...model.scene, ...LOOKS[model.id] })) }))
 
 export function modelById(id) {
   return MODELS.find((model) => model.id === id) ?? null
