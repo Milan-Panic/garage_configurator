@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { modelById } from '../catalog'
+import { normalizeScene } from '../scene'
 import { modelPrice, sceneViewProps } from '../modelView'
 import { VAT_LABEL, formatRange } from '../pricing'
 import { PURPOSES, WIZARD_LEVELS, levelQuestions, textOf } from '../wizard'
@@ -23,16 +24,59 @@ function firstState(start) {
   return START
 }
 
+// Započet čarobnjak se pamti u pregledaču, pa posle zatvaranja može da se nastavi.
+const SAVE_KEY = 'mera-wizard'
+
+function readSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')
+    const level = Number(saved?.state?.level)
+    if (!saved?.state?.draft?.scene || !(level >= 0 && level < WIZARD_LEVELS.length)) return null
+    const draft = { ...saved.state.draft, scene: normalizeScene(saved.state.draft.scene) }
+    const count = levelQuestions(level, draft).length
+    const index = Math.min(Number(saved.state.index) || 0, count)
+    const state = { ...START, ...saved.state, draft, level, index, done: Boolean(saved.state.done) || index >= count, answers: Array.isArray(saved.state.answers) ? saved.state.answers : [] }
+    return { state, label: typeof saved.label === 'string' ? saved.label : null }
+  } catch {
+    return null
+  }
+}
+
+function writeSaved(value) {
+  try {
+    if (value) localStorage.setItem(SAVE_KEY, JSON.stringify(value))
+    else localStorage.removeItem(SAVE_KEY)
+  } catch {
+    // Bez localStorage čarobnjak samo ne pamti dokle se stiglo.
+  }
+}
+
 // Čarobnjak u četiri nivoa. Posle svakog nivoa kupac otvara objekat ili nastavlja
 // na detaljnija pitanja. Objekat i cena se menjaju dok odgovara.
 export function StartQuiz({ start, onPick, onClose }) {
   const [state, setState] = useState(() => firstState(start))
   const [history, setHistory] = useState([])
+  const [label, setLabel] = useState(start?.label ?? null)
+  // Ponuda za nastavak stoji samo na praznom početku, ne kad se kreće od modela ili crteža.
+  const [saved, setSaved] = useState(() => (!start?.scene && !start?.modelId && !start?.purpose && !start?.edit ? readSaved() : null))
   const { draft, level, index, done, answers } = state
   const questions = levelQuestions(level, draft)
   const question = done ? null : questions[index]
   const price = useMemo(() => (draft.scene ? modelPrice(draft.scene) : 0), [draft.scene])
   const editing = Boolean(start?.edit)
+  const name = draft.modelId ? (modelById(draft.modelId)?.name ?? label) : label
+
+  // Pamti se samo objekat sa naslovne ili iz kataloga; izmene crteža iz konfiguratora ne.
+  useEffect(() => {
+    if (!editing && draft.scene) writeSaved({ state, label: name })
+  }, [editing, state, name, draft.scene])
+
+  function resume() {
+    setState(saved.state)
+    setLabel(saved.label)
+    setHistory([])
+    setSaved(null)
+  }
   const options = useMemo(() => (question ? priced(question, draft, price, editing) : []), [question, draft, price, editing])
   const model = draft.modelId ? modelById(draft.modelId) : null
   const last = level === WIZARD_LEVELS.length - 1
@@ -68,6 +112,7 @@ export function StartQuiz({ start, onPick, onClose }) {
 
   function finish() {
     if (!draft.scene) return onClose()
+    if (!editing) writeSaved(null)
     onPick(draft.scene, model)
   }
 
@@ -98,7 +143,7 @@ export function StartQuiz({ start, onPick, onClose }) {
               <GarageView {...sceneViewProps(draft.scene)} theta={0.7} orbit autoRotate={!STILL} autoRotateSpeed={0.8} background="#e7e5e4" className="h-40 w-full sm:h-52 md:h-64" />
               <div className="flex items-baseline justify-between gap-3 px-4 py-2.5 md:block md:space-y-0.5">
                 <p className="truncate text-sm font-semibold text-stone-900">
-                  {model?.name ?? start?.label ?? 'Tvoj objekat'} · {fmt(draft.scene.dimensions.width)} × {fmt(draft.scene.dimensions.length)} m
+                  {name ?? 'Tvoj objekat'} · {fmt(draft.scene.dimensions.width)} × {fmt(draft.scene.dimensions.length)} m
                 </p>
                 <p className="font-display text-lg font-bold whitespace-nowrap text-stone-950 tabular-nums md:text-2xl">{formatRange(price)}</p>
                 <p className="hidden text-xs text-stone-500 md:block">Okvirno, materijal {VAT_LABEL}</p>
@@ -109,6 +154,16 @@ export function StartQuiz({ start, onPick, onClose }) {
           <section className={`p-4 sm:p-5 ${draft.scene ? '' : 'md:col-span-2'}`}>
             {question ? (
               <>
+                {saved && state === START && (
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tape-soft px-4 py-3">
+                    <p className="text-sm text-stone-800">
+                      Već si počeo: <strong>{saved.label ?? 'tvoj objekat'}</strong>, nivo {saved.state.level + 1} od {WIZARD_LEVELS.length}.
+                    </p>
+                    <button type="button" onClick={resume} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-stone-700">
+                      Nastavi gde si stao
+                    </button>
+                  </div>
+                )}
                 <p className="text-xs font-semibold text-stone-500">
                   Nivo {level + 1}, pitanje {index + 1} od {questions.length}
                 </p>
