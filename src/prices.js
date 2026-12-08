@@ -113,6 +113,7 @@ const CATALOG = [
   { id: 'el-highbay', group: 'Struja', name: 'Industrijska viseća LED svetiljka 100 W', unit: 'kom', price: 9500 },
   { id: 'el-flood', group: 'Struja', name: 'LED reflektor sa senzorom pokreta', unit: 'kom', price: 4500 },
   { id: 'el-canopy-light', group: 'Struja', name: 'LED plafonjera IP65', unit: 'kom', price: 3200 },
+  { id: 'el-task-light', group: 'Struja', name: 'Viseća lampa iznad radnog stola', unit: 'kom', price: 2900 },
   { id: 'el-switch', group: 'Struja', name: 'Prekidač', unit: 'kom', price: 900 },
   { id: 'ev-ready', group: 'Punjač i solar', name: 'Priprema za punjač', unit: 'kompl', price: 25000 },
   { id: 'ev-charger-7', group: 'Punjač i solar', name: 'Punjač 7,4 kW, monofazni', unit: 'kom', price: 90000 },

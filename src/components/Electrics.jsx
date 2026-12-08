@@ -77,7 +77,14 @@ export function Electrics({ scene, showCeiling = true }) {
         .filter((light) => showCeiling || light.room)
         .map((light, index) => (
           <group key={index} position={light.position}>
-            {light.fixture === 'highbay' ? (
+            {light.fixture === 'task' ? (
+              <>
+                {light.cord > 0.01 && <Box position={[0, light.cord / 2 + 0.1, 0]} size={[0.01, light.cord, 0.01]} color="#1c1917" shadow={false} />}
+                <Cyl position={[0, 0.06, 0]} size={[0.08, 0.1]} color="#1f2937" roughness={0.45} metalness={0.3} />
+                <Cyl position={[0, -0.01, 0]} size={[0.3, 0.07]} color="#1f2937" roughness={0.45} metalness={0.3} />
+                <Cyl position={[0, -0.048, 0]} size={[0.26, 0.006]} color="#fffbeb" extra={{ emissive: '#fff4cf', emissiveIntensity: 1.8 }} shadow={false} />
+              </>
+            ) : light.fixture === 'highbay' ? (
               <>
                 {light.cord > 0.01 && <Box position={[0, light.cord / 2 + 0.05, 0]} size={[0.012, light.cord, 0.012]} color="#1c1917" shadow={false} />}
                 <Cyl position={[0, 0.02, 0]} size={[0.14, 0.08]} color="#3f3f46" roughness={0.45} metalness={0.4} />

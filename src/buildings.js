@@ -7,6 +7,7 @@ export const DEFAULT_ELECTRIC = {
   lights: 2,
   fixture: 'batten',
   floods: 0,
+  taskLights: false,
   distance: 15,
   charger: 'none',
   solar: 0,
@@ -38,6 +39,10 @@ export const DEFAULT_CANOPY = {
   cover: 'roof',
   gutter: true,
   lights: 0,
+  placement: 'wall',
+  gap: 0.5,
+  sides: 'none',
+  solar: false,
 }
 
 export const CANOPY_LIMITS = {
@@ -45,7 +50,21 @@ export const CANOPY_LIMITS = {
   length: { min: 2, max: 20, step: 0.1 },
   spacing: { min: 2, max: 6, step: 0.5 },
   lights: { min: 0, max: 8, step: 1 },
+  gap: { min: 0.3, max: 4, step: 0.1 },
 }
+
+export const CANOPY_PLACEMENTS = [
+  { id: 'wall', name: 'Uz zid', detail: 'Jedna strana se kači na objekat' },
+  { id: 'free', name: 'Slobodnostojeća', detail: 'Na četiri strane stubovi, ne dira objekat' },
+]
+
+// Bočne strane nadstrešnice (oba kraja): zaštita od kiše i vetra sa strane.
+export const CANOPY_SIDES = [
+  { id: 'none', name: 'Otvorene' },
+  { id: 'sheet', name: 'Lim', detail: 'Kao zidovi objekta' },
+  { id: 'clear', name: 'Polikarbonat', detail: 'Propušta svetlo' },
+  { id: 'slats', name: 'Letvice', detail: 'Provetreno, zaklanja pogled' },
+]
 
 // Konzolna nadstrešnica (bez stubova) visi sa zida na kosnicima, pa ne može da bude duboka.
 export const CANTILEVER_MAX_DEPTH = 1.5
@@ -177,6 +196,15 @@ export function normalizeCanopy(raw) {
     cover: CANOPY_COVERS.some((entry) => entry.id === source.cover) ? source.cover : 'roof',
     gutter: source.gutter === undefined ? DEFAULT_CANOPY.gutter : Boolean(source.gutter),
     lights: Math.min(CANOPY_LIMITS.lights.max, Math.max(0, Math.round(Number(source.lights) || 0))),
+    placement: source.placement === 'free' ? 'free' : 'wall',
+    gap: Math.min(CANOPY_LIMITS.gap.max, Math.max(CANOPY_LIMITS.gap.min, Math.round((Number(source.gap) || DEFAULT_CANOPY.gap) * 10) / 10)),
+    sides: CANOPY_SIDES.some((entry) => entry.id === source.sides) ? source.sides : 'none',
+    solar: Boolean(source.solar),
+  }
+  // Slobodnostojeća stoji na sopstvenim stubovima: nije aneks i nije konzola.
+  if (canopy.placement === 'free') {
+    canopy.closed = false
+    canopy.support = 'posts'
   }
   if (canopy.support === 'cantilever') canopy.depth = Math.min(canopy.depth, CANTILEVER_MAX_DEPTH)
   return canopy
@@ -197,6 +225,7 @@ export function normalizeElectric(raw) {
     lights: limited('lights'),
     fixture: LIGHT_FIXTURES.some((entry) => entry.id === source.fixture) ? source.fixture : 'batten',
     floods: limited('floods'),
+    taskLights: Boolean(source.taskLights),
     distance: limited('distance'),
     charger: CHARGER_OPTIONS.some((entry) => entry.id === source.charger) ? source.charger : 'none',
     solar: limited('solar'),

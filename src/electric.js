@@ -41,6 +41,14 @@ function innerSpan(id, dimensions) {
   return wallLength(id, dimensions) - PANEL_THICKNESS * 2
 }
 
+// Stolovi iznad kojih ide posebna lampa.
+export const TASK_FURNITURE = ['workbench', 'desk']
+const TASK_HEIGHT = 1.95
+
+export function taskSpots(scene) {
+  return (scene.furniture || []).filter((item) => TASK_FURNITURE.includes(item.type)).map((item) => ({ x: item.x, z: item.z }))
+}
+
 export function electricLayout(scene) {
   const { dimensions, electric } = scene
   const empty = { lights: [], floods: [], sockets: [], switches: [], board: null, power: null, charger: null, conduits: [], conduitLength: 0 }
@@ -186,6 +194,14 @@ export function electricLayout(scene) {
       const last = xs[xs.length - 1]
       conduits.push({ a: [first, geometry.underside(first, z) - 0.09, z], b: [last, geometry.underside(last, z) - 0.09, z] })
     }
+  }
+
+  // Lampa iznad svakog radnog i pisaćeg stola, na sajli do oko 1,95 m od poda.
+  if (electric.taskLights) {
+    taskSpots(scene).forEach((spot) => {
+      const ceiling = geometry.underside(spot.x, spot.z) - FLOOR_LEVEL
+      lights.push({ position: [spot.x, FLOOR_LEVEL + TASK_HEIGHT, spot.z], fixture: 'task', cord: Math.max(0, ceiling - TASK_HEIGHT - 0.05), room: true })
+    })
   }
 
   // Spoljni reflektori: prvo iznad vrata, pa na uglovima prednjeg i zadnjeg zida.

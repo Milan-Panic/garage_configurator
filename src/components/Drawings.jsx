@@ -452,7 +452,8 @@ function CanopyOnPlan({ scene, X, Y, scale }) {
   const span = canopySpan(canopy, scene.dimensions)
   const shift = canopyShift(canopy, scene.dimensions)
   const out = [-wall.normal[0], -wall.normal[2]]
-  const edge = PANEL_THICKNESS / 2
+  const frame = canopyFrame(scene)
+  const edge = PANEL_THICKNESS / 2 + frame.gap
   const corner = (u, depth) => ({
     x: wall.origin[0] + wall.axis[0] * (shift + u) + out[0] * (edge + depth),
     z: wall.origin[2] + wall.axis[2] * (shift + u) + out[1] * (edge + depth),
@@ -463,7 +464,6 @@ function CanopyOnPlan({ scene, X, Y, scale }) {
   const y = Y(Math.min(a.z, b.z))
   const w = Math.abs(b.x - a.x) * scale
   const h = Math.abs(b.z - a.z) * scale
-  const frame = canopyFrame(scene)
   const postSize = Math.max(4, (frame.sizing.post?.profile.b ?? 0.08) * scale)
   return (
     <g>
@@ -471,6 +471,11 @@ function CanopyOnPlan({ scene, X, Y, scale }) {
         frame.posts.map((u) => {
           const p = corner(u, canopy.depth - 0.05)
           return <rect key={u} x={X(p.x) - postSize / 2} y={Y(p.z) - postSize / 2} width={postSize} height={postSize} fill={INK} />
+        })}
+      {frame.free &&
+        frame.posts.map((u) => {
+          const p = corner(u, 0.05)
+          return <rect key={`b${u}`} x={X(p.x) - postSize / 2} y={Y(p.z) - postSize / 2} width={postSize} height={postSize} fill={INK} />
         })}
       {frame.middle &&
         frame.posts.map((u) => {

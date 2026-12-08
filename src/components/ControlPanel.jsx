@@ -35,8 +35,9 @@ import {
   Wind,
   Zap,
 } from 'lucide-react'
-import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan, recommendedLights } from '../buildings'
+import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_PLACEMENTS, CANOPY_SIDES, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan, recommendedLights } from '../buildings'
 import { canopyFrame } from '../canopy'
+import { taskSpots } from '../electric'
 import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSource } from '../site'
 import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights'
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
@@ -1438,7 +1439,18 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
         {canopy.enabled && (
           <>
             <Segmented label="Zid" value={canopy.wall} options={walls} onChange={(wall) => onCanopyChange({ wall })} />
-            {!canopy.closed && (
+            <Segmented label="Postavljanje" value={canopy.placement} options={CANOPY_PLACEMENTS} onChange={(placement) => onCanopyChange({ placement })} />
+            {canopy.placement === 'free' && (
+              <Slider
+                label="Razmak od zida"
+                value={canopy.gap}
+                {...CANOPY_LIMITS.gap}
+                formatValue={(value) => `${value.toFixed(1).replace('.', ',')} m`}
+                onChange={(gap) => onCanopyChange({ gap })}
+                onSettle={onSettle}
+              />
+            )}
+            {!canopy.closed && canopy.placement === 'wall' && (
               <Segmented label="Kako se nosi" value={canopy.support} options={CANOPY_SUPPORTS} onChange={(support) => onCanopyChange({ support, depth: support === 'cantilever' ? Math.min(canopy.depth, CANTILEVER_MAX_DEPTH) : canopy.depth })} />
             )}
             <Slider
@@ -1479,6 +1491,13 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
               />
             )}
             <Segmented label="Pokrivač" value={canopy.cover} options={CANOPY_COVERS} onChange={(cover) => onCanopyChange({ cover })} />
+            {!canopy.closed && <Segmented label="Bočne strane" value={canopy.sides} options={CANOPY_SIDES} onChange={(sides) => onCanopyChange({ sides })} columns={4} />}
+            <Toggle
+              label="Solarni paneli na nadstrešnici"
+              detail={canopyCalc?.solar ? `${canopyCalc.solar.count} panela, oko ${String(canopyCalc.solar.kw).replace('.', ',')} kW. Statika računa i njihovu težinu.` : 'Krov nadstrešnice je dobro mesto za elektranu. Statika računa i težinu panela.'}
+              checked={canopy.solar}
+              onChange={(solar) => onCanopyChange({ solar })}
+            />
             <Toggle label="Oluk" detail="Voda ide u olučnu cev niz krajnji stub, a ne ispred vrata." checked={canopy.gutter} onChange={(gutter) => onCanopyChange({ gutter })} />
             <Slider
               label="Svetla ispod nadstrešnice"
@@ -1497,12 +1516,14 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
                 Profili se biraju po snegu za tvoju lokaciju ({String(canopyCalc.snow).replace('.', ',')} kN/m²), dubini i razmaku stubova.
               </Hint>
             )}
+            {canopy.placement === 'wall' && (
             <Toggle
               label="Zatvoren aneks"
               detail="Tri zida i vrata: ostava ili kotlarnica uz objekat, tlocrt u obliku slova L."
               checked={Boolean(canopy.closed)}
               onChange={(closed) => onCanopyChange({ closed })}
             />
+            )}
             <Hint>
               Površina {canopyArea.toFixed(1).replace('.', ',')} m².{' '}
               {canopyArea > CANOPY_FREE_AREA ? 'Preko 20 m² treba proveriti dozvolu.' : 'Do 20 m² akt obično nije potreban, uz uslove iz vodiča.'}
@@ -1563,6 +1584,15 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
                 </button>
               )}
             </div>
+            <Toggle
+              label="Lampa iznad radnog stola"
+              detail={(() => {
+                const count = taskSpots(scene).length
+                return count ? `Viseća lampa iznad svakog radnog i pisaćeg stola (${count} kom).` : 'Dodaj radni ili pisaći sto u delu Unutra, pa lampa ide iznad njega.'
+              })()}
+              checked={Boolean(electric.taskLights)}
+              onChange={(taskLights) => onElectricChange({ taskLights })}
+            />
             <Slider
               label="Spoljni reflektori"
               value={electric.floods}
