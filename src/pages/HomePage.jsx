@@ -1,7 +1,7 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { navigate } from '../nav'
-import { DOOR_MATERIALS, ROOF_MATERIALS, WALL_MATERIALS, sceneMaterials } from '../materials'
+import { RAL_COLORS, ROOF_MATERIALS, WALL_MATERIALS, sceneMaterials } from '../materials'
 import { clampDoor, clampPedestrian, clampWindow } from '../layout'
 import { DIMENSION_LIMITS } from '../config'
 import { buildEstimate } from '../estimate'
@@ -18,6 +18,7 @@ import { useGallery } from '../gallery'
 import { initialScene, normalizeScene } from '../scene'
 import { GarageView } from '../components/Lazy3D'
 import { SKILLS } from './craftsmen'
+import { PURPOSES, WIZARD_LEVELS, WIZARD_TOTAL } from '../wizard'
 
 const PRICES = mergePrices(null)
 
@@ -102,16 +103,17 @@ const SAMPLES = [
 ]
 
 const STEPS = [
-  { title: 'Nacrtaj', text: 'Kreni od gotovog modela ili od nule. Mere, krov, boje, vrata i oprema. Okvirna cena sa PDV-om se menja dok crtaš.' },
-  { title: 'Uporedi ponude', text: 'Domaće firme i majstori daju cenu za tvoj objekat. Vidiš koliko su poslova završili preko Mere i šta je u ceni.' },
-  { title: 'Montaža', text: 'Izabrani majstor dobija crtež sa merama i spisak materijala, pa nema „dođi da izmerim“ i nema iznenađenja.' },
+  { title: 'Složi objekat', text: `Kreni od jednog od ${MODELS.length} gotovih modela ili odgovori na pitanja čarobnjaka. Mere, krov, boje i vrata menjaš mišem, a cena se preračunava odmah.` },
+  { title: 'Pošalji upit', text: 'Firme i majstori dobijaju crtež sa merama i spisak materijala, pa cenu daju bez izlaska na teren. Tvoj broj vide tek kad pošalju ponudu.' },
+  { title: 'Izaberi i gradi', text: 'Uporediš cene i broj poslova koje su završili preko Mere. Posao se računa tek kad kupac potvrdi da je gotov.' },
 ]
 
-const FEATURES = [
-  { title: 'Lim i paneli', text: `${WALL_MATERIALS.length} obloga zidova, ${ROOF_MATERIALS.length} krovnih pokrivača, ${DOOR_MATERIALS.length} završnih obrada vrata i RAL boje.` },
-  { title: 'Crteži sa kotama', text: 'Osnova, fasade i presek sa merama otvora i stubova. Majstor ih dobija uz upit, a ti u paketu Uradi sam.' },
-  { title: 'Dodaci po izboru', text: 'Nadstrešnica, ventilacija, solarni paneli i struja ulaze u istu računicu.' },
-  { title: 'Majstor za taj deo', text: 'Oluk limaru, ploča betonaru, vrata monteru. Jedan majstor može da pokrije više poslova.' },
+// Šta majstor dobija uz upit. Brojevi iznad ovoga dolaze iz računice za objekat sa vrha strane.
+const DOCS = [
+  ['Osnova, fasade i presek', 'Crteži sa kotama otvora, stubova i visina.'],
+  ['Spisak profila', 'Svaki komad sa merom i kilažom, spreman za bravara.'],
+  ['Raspored rezanja', 'Table lima složene tako da otpada bude što manje.'],
+  ['Lista za nabavku', 'Samorezi, lajsne, oluci i beton, sa količinama.'],
 ]
 
 const QUESTIONS = [
@@ -174,7 +176,10 @@ export function HomePage({ onStartFrom, onQuiz }) {
   const sample = SAMPLES[pick]
   const live = useMemo(() => resize(sample.scene, size.width, size.length), [sample, size.width, size.length])
   const shown = useDeferredValue(live)
-  const quote = useMemo(() => orientationQuote(shown, buildEstimate(shown), PRICES), [shown])
+  const estimate = useMemo(() => buildEstimate(shown), [shown])
+  const quote = useMemo(() => orientationQuote(shown, estimate, PRICES), [shown, estimate])
+  const facts = useMemo(() => shopFacts(estimate), [estimate])
+  const hero = useRef(null)
   const total = quoteTotal(quote)
   const jobs = SKILLS.filter((skill) => quote[skill.id]?.total > 0).map((skill) => ({ ...skill, total: quote[skill.id].total }))
   const largest = Math.max(1, ...jobs.map((job) => job.total))
@@ -209,7 +214,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
 
   return (
     <div className="relative h-full overflow-y-auto">
-      <section className="mx-auto grid max-w-7xl gap-x-12 gap-y-8 px-4 pt-10 pb-14 md:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:pt-14">
+      <section ref={hero} className="mx-auto grid max-w-7xl gap-x-12 gap-y-8 px-4 pt-10 pb-14 md:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:pt-14">
         <div>
           <h1 className="text-[2.75rem] leading-[0.95] font-extrabold text-stone-950 sm:text-6xl xl:text-7xl">
             Nacrtaj {sample.object} u 3D. Vidi cenu odmah.
@@ -244,7 +249,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
               Nastavi sa ovim objektom
             </button>
             {onQuiz && (
-              <button type="button" onClick={onQuiz} className="rounded-lg border-[1.5px] border-stone-900 px-5 py-3 text-base font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
+              <button type="button" onClick={() => onQuiz()} className="rounded-lg border-[1.5px] border-stone-900 px-5 py-3 text-base font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
                 Pomozi mi da izaberem
               </button>
             )}
@@ -314,6 +319,114 @@ export function HomePage({ onStartFrom, onQuiz }) {
         </div>
       </section>
 
+      <section className="bg-stone-900 text-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 md:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div className="max-w-xl">
+              <h2 className="text-4xl leading-none font-bold md:text-5xl">Cena bez iznenađenja</h2>
+              <p className="mt-4 leading-relaxed text-stone-300">
+                Svaki red je jedan posao i jedan majstor: bravar, limar, betonar. Ponudu tražiš za svaki posao posebno ili za ceo objekat od jedne firme.
+              </p>
+            </div>
+            {/* Isti izbor kao na vrhu strane: menja i 3D prikaz gore. */}
+            <div>
+              <p className="text-xs font-semibold text-stone-400">Računica za</p>
+              <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1 sm:grid-cols-4" role="group" aria-label="Objekat za računicu">
+                {SAMPLES.map((entry, index) => (
+                  <button
+                    key={entry.type}
+                    type="button"
+                    aria-pressed={index === pick}
+                    onClick={() => choose(index)}
+                    className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${index === pick ? 'bg-tape text-stone-950' : 'text-stone-200 hover:bg-white/10'}`}
+                  >
+                    {entry.type}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-stone-300">
+                {fmt(shown.dimensions.width)} × {fmt(shown.dimensions.length)} m, {Math.round(shown.dimensions.width * shown.dimensions.length)} m² ·{' '}
+                <button type="button" onClick={() => hero.current?.scrollIntoView({ behavior: 'smooth' })} className="font-semibold text-white underline underline-offset-4">
+                  promeni mere
+                </button>
+              </p>
+            </div>
+          </div>
+          <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+            <table aria-label="Okvirna cena po poslovima" className="w-full self-start text-left tabular-nums">
+              <tbody>
+                {jobs.map((job) => (
+                  <tr key={job.id} className="border-b border-white/15">
+                    <th scope="row" className="py-2.5 pr-4 text-[15px] font-medium text-stone-200">
+                      {job.name}
+                    </th>
+                    <td className="hidden w-2/5 py-2.5 sm:table-cell" aria-hidden="true">
+                      <span className="block h-2 rounded-sm bg-tape" style={{ width: `${Math.max(2, (job.total / largest) * 100)}%` }} />
+                    </td>
+                    <td className="font-display py-2.5 pl-4 text-right text-lg font-semibold whitespace-nowrap">{formatRange(job.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <aside className="self-start rounded-xl bg-tape p-5 text-stone-950">
+              <p className="text-sm font-semibold">
+                {sample.type} {fmt(shown.dimensions.width)} × {fmt(shown.dimensions.length)} m, okvirno {VAT_LABEL}
+              </p>
+              <p className="font-display mt-1 text-3xl leading-tight font-bold whitespace-nowrap tabular-nums xl:text-4xl">{formatRange(total)}</p>
+              <p className="mt-3 text-sm leading-relaxed text-stone-800">To nije ponuda, već cena materijala. Ispod piše šta nije uračunato i koliko to okvirno košta.</p>
+              <button type="button" onClick={() => start(live)} className="mt-4 w-full rounded-lg bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">
+                Otvori ovaj objekat
+              </button>
+            </aside>
+          </div>
+          {/* Šta je u ceni i šta nije: preko cele širine, ispod zbira. */}
+          <div className="mt-10 rounded-xl bg-white/5 p-4 ring-1 ring-white/15 sm:p-6">
+            <CostBox scene={shown} quote={quote} tone="dark" wide />
+          </div>
+        </div>
+      </section>
+
+      {onQuiz && (
+        <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+            <div>
+              <h2 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Ne znaš odakle da kreneš?</h2>
+              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-600">
+                Čarobnjak pita ono što bi pitao majstor, ali bez stručnih reči. Uz svaki odgovor vidiš koliko menja cenu, a posle svakog nivoa biraš da li otvaraš objekat ili ideš u detalje.
+              </p>
+              <p className="mt-7 font-semibold text-stone-950">Šta želiš da smestiš?</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {PURPOSES.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => onQuiz({ purpose: entry.id })}
+                    className="rounded-lg border-[1.5px] border-stone-300 bg-white px-3 py-2.5 text-left text-sm font-semibold text-stone-900 transition hover:border-stone-900"
+                  >
+                    {entry.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <ol className="self-start lg:pt-2">
+              {WIZARD_LEVELS.map((level, index) => (
+                <li key={level.id} className="grid grid-cols-[auto_1fr_auto] items-baseline gap-x-4 border-t-[1.5px] border-stone-900 py-3">
+                  <span className="font-display bg-stone-950 px-2 text-lg leading-7 font-bold text-tape">{index + 1}</span>
+                  <span>
+                    <strong className="font-display block text-xl text-stone-950">{level.name}</strong>
+                    <span className="text-sm text-stone-600">{level.detail}</span>
+                  </span>
+                  <span className="text-sm font-semibold whitespace-nowrap text-stone-700">{level.questions.length} pitanja</span>
+                </li>
+              ))}
+              <li className="border-t-[1.5px] border-stone-900 pt-3 text-sm text-stone-600">
+                Ukupno {WIZARD_TOTAL} pitanja, a staješ kad hoćeš. Čarobnjak je i u konfiguratoru, pod „Vodi me”, i menja objekat koji već crtaš.
+              </li>
+            </ol>
+          </div>
+        </section>
+      )}
+
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
@@ -326,7 +439,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {featured.map((model) => (
-            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={openModel} compact />
+            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={openModel} onGuide={onQuiz ? () => onQuiz({ modelId: model.id }) : undefined} compact />
           ))}
         </div>
         <ShotQueue models={featured} />
@@ -355,59 +468,55 @@ export function HomePage({ onStartFrom, onQuiz }) {
         </div>
       </section>
 
-      <section className="bg-stone-900 text-white">
-        <div className="mx-auto grid max-w-7xl gap-x-12 gap-y-8 px-4 py-16 md:px-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
-          <div>
-            <h2 className="text-4xl leading-none font-bold md:text-5xl">Cena bez iznenađenja</h2>
-            <p className="mt-4 max-w-md leading-relaxed text-stone-300">
-              Ovo je računica za objekat koji si podesio na vrhu strane: {sample.type.toLowerCase()} {fmt(shown.dimensions.width)} ×{' '}
-              {fmt(shown.dimensions.length)} m. Svaki red je poseban upit za majstora koji radi taj deo.
-            </p>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-400">
-              To nije ponuda, već okvirna cena materijala sa PDV-om. Ispod je šta nije uračunato i koliko to okvirno košta, da na kraju ne bude iznenađenja.
-            </p>
-          </div>
-          <table aria-label="Okvirna cena po poslovima" className="w-full self-start text-left tabular-nums">
-            <tbody>
-              {jobs.map((job) => (
-                <tr key={job.id} className="border-b border-white/15">
-                  <th scope="row" className="py-2.5 pr-4 text-[15px] font-medium text-stone-200">
-                    {job.name}
-                  </th>
-                  <td className="hidden w-2/5 py-2.5 sm:table-cell" aria-hidden="true">
-                    <span className="block h-2 rounded-sm bg-tape" style={{ width: `${Math.max(2, (job.total / largest) * 100)}%` }} />
-                  </td>
-                  <td className="font-display py-2.5 pl-4 text-right text-lg font-semibold whitespace-nowrap">{formatRange(job.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" className="pt-4 text-[15px] font-medium text-stone-300">
-                  Ukupno, okvirno, {VAT_LABEL}
-                </th>
-                <td className="hidden sm:table-cell" />
-                <td className="font-display pt-4 text-right text-2xl font-bold whitespace-nowrap text-tape sm:text-3xl">{formatRange(total)}</td>
-              </tr>
-            </tfoot>
-          </table>
-          {/* Šta je u ceni i šta nije: preko cele širine, ispod zbira. */}
-          <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/15 sm:p-6 lg:col-span-2">
-            <CostBox scene={shown} quote={quote} tone="dark" wide />
-          </div>
-        </div>
-      </section>
-
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
-        <h2 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Projekat koji majstor razume</h2>
-        <dl className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((feature) => (
-            <div key={feature.title} className="border-t-[1.5px] border-stone-900 pt-3 pb-8">
-              <dt className="font-display text-2xl font-bold text-stone-950">{feature.title}</dt>
-              <dd className="mt-1.5 text-[15px] leading-relaxed text-stone-600">{feature.text}</dd>
+        <div className="max-w-2xl">
+          <h2 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Majstor ne dolazi da izmeri</h2>
+          <p className="mt-3 text-stone-600">
+            Za {sample.object} {fmt(shown.dimensions.width)} × {fmt(shown.dimensions.length)} m sa vrha strane računica je već izbrojala svaki komad. Majstor to dobija uz upit.
+          </p>
+        </div>
+        <dl className="mt-8 grid grid-cols-2 border-t-[1.5px] border-stone-900 sm:grid-cols-4">
+          {facts.map((fact) => (
+            <div key={fact.label} className="border-b border-stone-300 py-4 pr-4">
+              <dd className="font-display text-4xl leading-none font-bold text-stone-950 tabular-nums md:text-5xl">{fact.value}</dd>
+              <dt className="mt-1.5 text-sm text-stone-600">{fact.label}</dt>
             </div>
           ))}
         </dl>
+        <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+          <figure className="rounded-lg border-[1.5px] border-stone-900 bg-white">
+            <figcaption className="flex items-baseline justify-between gap-3 border-b-[1.5px] border-stone-900 px-4 py-2.5">
+              <span className="font-display text-lg font-bold text-stone-950">Spisak materijala, izvod</span>
+              <span className="text-xs text-stone-500">{estimate.lines.length} stavki ukupno</span>
+            </figcaption>
+            <table className="w-full text-left text-sm tabular-nums">
+              <tbody>
+                {estimate.lines.slice(0, 8).map((line, index) => (
+                  <tr key={`${line.item}-${index}`} className="border-b border-stone-200 last:border-0">
+                    <td className="px-4 py-2 text-xs text-stone-500">{line.section}</td>
+                    <th scope="row" className="py-2 pr-3 font-medium text-stone-900">{line.item}</th>
+                    <td className="px-4 py-2 text-right whitespace-nowrap text-stone-900">
+                      {amount(line.quantity)} {line.unit}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </figure>
+          <div>
+            <dl className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {DOCS.map(([title, text]) => (
+                <div key={title} className="border-t-[1.5px] border-stone-900 pt-3 pb-6">
+                  <dt className="font-display text-xl font-bold text-stone-950">{title}</dt>
+                  <dd className="mt-1 text-[15px] leading-relaxed text-stone-600">{text}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-sm text-stone-600">
+              U konfiguratoru: {WALL_MATERIALS.length} obloga zidova, {ROOF_MATERIALS.length} krovnih pokrivača i {RAL_COLORS.length} RAL boja. Crteže i spiskove dobijaš u paketu Uradi sam, a majstor uz upit.
+            </p>
+          </div>
+        </div>
       </section>
 
       {gallery?.length > 0 && (
@@ -532,6 +641,25 @@ function Stamp({ label, value, strong = false, className = '' }) {
 
 function fmt(value) {
   return value.toFixed(1).replace('.', ',')
+}
+
+function amount(value) {
+  return Number(value).toLocaleString('sr-RS', { maximumFractionDigits: 1 })
+}
+
+// Brojevi za majstora iz računice: komadi profila, kilaža, lim i samorezi.
+function shopFacts(estimate) {
+  const sum = (test) => estimate.lines.filter(test).reduce((total, line) => total + (Number(line.quantity) || 0), 0)
+  const pieces = sum((line) => line.section === 'Konstrukcija' && line.unit === 'kom')
+  const steel = estimate.lines.find((line) => line.section === 'Konstrukcija' && line.unit === 'kg')?.quantity
+  const sheet = sum((line) => line.unit === 'm²' && (line.item === 'Zidna obloga, neto' || line.item === 'Krovna površina'))
+  const screws = sum((line) => line.section === 'Spojni materijal' && line.unit === 'kom')
+  return [
+    { label: 'komada čeličnih profila', value: amount(pieces) },
+    steel ? { label: 'kg čelika u konstrukciji', value: amount(Math.round(steel)) } : null,
+    { label: 'm² lima i panela', value: amount(Math.round(sheet)) },
+    screws ? { label: 'samoreza i ankera', value: amount(screws) } : { label: 'stavki na spisku', value: amount(estimate.lines.length) },
+  ].filter(Boolean)
 }
 
 function viewProps(scene) {

@@ -179,11 +179,12 @@ function Configurator({ boot }) {
   // Kviz se sam otvara samo prvi put, na praznom crtežu.
   // Telefon: panel sa podešavanjima je sklopljen dok se ne dodirne tab, pa 3D prikaz ima više mesta.
   const [panelOpen, setPanelOpen] = useState(false)
-  const [quizOpen, setQuizOpen] = useState(() => {
+  // Čarobnjak: null je zatvoren, a objekat kaže odakle kreće (namena, model ili trenutni crtež).
+  const [quiz, setQuiz] = useState(() => {
     try {
-      return !localStorage.getItem(QUIZ_KEY) && scenesEqual(boot.scene, initialScene)
+      return !localStorage.getItem(QUIZ_KEY) && scenesEqual(boot.scene, initialScene) ? {} : null
     } catch {
-      return false
+      return null
     }
   })
   const [library, setLibrary] = useState(boot.library)
@@ -476,7 +477,7 @@ function Configurator({ boot }) {
     } catch {
       // Bez localStorage kviz se pokaže opet sledeći put.
     }
-    setQuizOpen(false)
+    setQuiz(null)
   }
 
   function deleteProject(id) {
@@ -857,7 +858,7 @@ function Configurator({ boot }) {
       {path === '/paketi' && <PlansPage scene={fullScene} projectName={projectNameOrDefault(projectName)} billing={billing} />}
       {path === '/dozvole' && <PermitsPage />}
       {path === '/galerija' && <GalleryPage />}
-      {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={() => setQuizOpen(true)} />}
+      {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} />}
       {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} billing={billing} />}
       {path === '/radionica' && <WorkshopPage />}
       {path === '/partner' && <PartnerPage />}
@@ -871,17 +872,21 @@ function Configurator({ boot }) {
       {shareMatch && (
         <div className="mx-auto max-w-xl px-6 py-10 text-stone-700">{shareProblem ? <p>{shareProblem}</p> : <p>Otvaram deljeni objekat…</p>}</div>
       )}
-      {!pages.includes(path) && !resetMatch && !routed && <HomePage onStartFrom={startFrom} onQuiz={() => setQuizOpen(true)} />}
+      {!pages.includes(path) && !resetMatch && !routed && <HomePage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} />}
       <SiteFooter />
       </div>
       )}
-      {quizOpen && (
+      {quiz && (
         <StartQuiz
+          start={quiz}
           onClose={closeQuiz}
           onPick={(source, model) => {
+            const editing = quiz.edit
             closeQuiz()
-            recordModelView(model.id)
-            startFrom(source)
+            if (model) recordModelView(model.id)
+            // Iz konfiguratora čarobnjak menja trenutni crtež, a Ctrl+Z ga vraća.
+            if (editing) commit(() => normalizeScene(source))
+            else startFrom(source)
           }}
         />
       )}
@@ -890,6 +895,7 @@ function Configurator({ boot }) {
         <div className="flex h-full flex-col-reverse md:flex-row">
           <ControlPanel
             scene={fullScene}
+            onGuide={() => setQuiz({ edit: true, scene, label: projectName || 'Tvoj objekat' })}
             estimate={estimate}
             quote={quote}
             total={total}
