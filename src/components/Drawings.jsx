@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { sceneDoors } from '../doors'
 import { canopyShift, canopySpan } from '../buildings'
+import { canopyFrame } from '../canopy'
 import { carRect, furnitureRect } from '../collide'
 import { FLOOR_LEVEL, PANEL_THICKNESS, ROOF_OVERHANG, ROOF_THICKNESS } from '../config'
 import { WALL_IDS, wallFrame } from '../layout'
@@ -462,8 +463,20 @@ function CanopyOnPlan({ scene, X, Y, scale }) {
   const y = Y(Math.min(a.z, b.z))
   const w = Math.abs(b.x - a.x) * scale
   const h = Math.abs(b.z - a.z) * scale
+  const frame = canopyFrame(scene)
+  const postSize = Math.max(4, (frame.sizing.post?.profile.b ?? 0.08) * scale)
   return (
     <g>
+      {!frame.cantilever &&
+        frame.posts.map((u) => {
+          const p = corner(u, canopy.depth - 0.05)
+          return <rect key={u} x={X(p.x) - postSize / 2} y={Y(p.z) - postSize / 2} width={postSize} height={postSize} fill={INK} />
+        })}
+      {frame.middle &&
+        frame.posts.map((u) => {
+          const p = corner(u, frame.middle)
+          return <rect key={`m${u}`} x={X(p.x) - postSize / 2} y={Y(p.z) - postSize / 2} width={postSize} height={postSize} fill={INK} />
+        })}
       <rect x={x} y={y} width={w} height={h} fill={canopy.closed ? '#f5f5f4' : 'none'} stroke={canopy.closed ? INK : MID} strokeWidth={canopy.closed ? 1.6 : 0.9} strokeDasharray={canopy.closed ? undefined : '7 4'} />
       <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle" fontSize="9" fill={MID}>
         {canopy.closed ? 'aneks' : 'nadstrešnica'} {area(span * canopy.depth)}

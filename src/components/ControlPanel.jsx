@@ -35,7 +35,8 @@ import {
   Wind,
   Zap,
 } from 'lucide-react'
-import { BUILDING_TYPES, CANOPY_FREE_AREA, CANOPY_LIMITS, CHARGER_OPTIONS, ELECTRIC_LIMITS, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan } from '../buildings'
+import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan, recommendedLights } from '../buildings'
+import { canopyFrame } from '../canopy'
 import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSource } from '../site'
 import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights'
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
@@ -1422,6 +1423,8 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
   const walls = WALL_IDS.map((id) => ({ id, name: wallFrame(id, dimensions).label.replace(' zid', '') }))
   const canopyLength = canopySpan(canopy, dimensions)
   const canopyArea = canopyLength * canopy.depth
+  const canopyCalc = canopy.enabled ? canopyFrame(scene) : null
+  const lightAdvice = recommendedLights(scene)
   const ventilation = VENTILATION_OPTIONS.find((entry) => entry.id === scene.ventilation)
   return (
     <div className="space-y-6">
@@ -1435,7 +1438,17 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
         {canopy.enabled && (
           <>
             <Segmented label="Zid" value={canopy.wall} options={walls} onChange={(wall) => onCanopyChange({ wall })} />
-            <Slider label="Dubina" value={canopy.depth} {...CANOPY_LIMITS.depth} onChange={(depth) => onCanopyChange({ depth })} onSettle={onSettle} />
+            {!canopy.closed && (
+              <Segmented label="Kako se nosi" value={canopy.support} options={CANOPY_SUPPORTS} onChange={(support) => onCanopyChange({ support, depth: support === 'cantilever' ? Math.min(canopy.depth, CANTILEVER_MAX_DEPTH) : canopy.depth })} />
+            )}
+            <Slider
+              label="Dubina"
+              value={canopy.depth}
+              {...CANOPY_LIMITS.depth}
+              max={canopy.support === 'cantilever' ? CANTILEVER_MAX_DEPTH : CANOPY_LIMITS.depth.max}
+              onChange={(depth) => onCanopyChange({ depth })}
+              onSettle={onSettle}
+            />
             <Slider
               label="Dužina"
               value={canopyLength}
@@ -1455,6 +1468,35 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
               onChange={(offset) => onCanopyChange({ offset })}
               onSettle={onSettle}
             />
+            {canopy.support === 'posts' && (
+              <Slider
+                label="Najveći razmak stubova"
+                value={canopy.spacing}
+                {...CANOPY_LIMITS.spacing}
+                formatValue={(value) => `${String(value).replace('.', ',')} m`}
+                onChange={(spacing) => onCanopyChange({ spacing })}
+                onSettle={onSettle}
+              />
+            )}
+            <Segmented label="Pokrivač" value={canopy.cover} options={CANOPY_COVERS} onChange={(cover) => onCanopyChange({ cover })} />
+            <Toggle label="Oluk" detail="Voda ide u olučnu cev niz krajnji stub, a ne ispred vrata." checked={canopy.gutter} onChange={(gutter) => onCanopyChange({ gutter })} />
+            <Slider
+              label="Svetla ispod nadstrešnice"
+              value={canopy.lights}
+              {...CANOPY_LIMITS.lights}
+              formatValue={(value) => (value ? String(value) : 'Bez svetla')}
+              onChange={(lights) => onCanopyChange({ lights })}
+              onSettle={onSettle}
+            />
+            {canopyCalc && (
+              <Hint>
+                {canopyCalc.cantilever
+                  ? `Konzolna: rogovi ${canopyCalc.sizing.rafter.profile.name} na ${canopyCalc.rafters.length} mesta, svaki sa kosnikom do zida.`
+                  : `${canopyCalc.posts.length} ${canopyCalc.posts.length === 1 ? 'stub' : canopyCalc.posts.length < 5 ? 'stuba' : 'stubova'} ${canopyCalc.sizing.post.profile.name}, čeona greda ${canopyCalc.sizing.beam.profile.name}, rogovi ${canopyCalc.sizing.rafter.profile.name}.`}{' '}
+                {canopyCalc.blocked.length > 0 && !canopyCalc.cantilever ? 'Stubovi su pomereni tako da nijedan ne stoji ispred vrata. ' : ''}
+                Profili se biraju po snegu za tvoju lokaciju ({String(canopyCalc.snow).replace('.', ',')} kN/m²), dubini i razmaku stubova.
+              </Hint>
+            )}
             <Toggle
               label="Zatvoren aneks"
               detail="Tri zida i vrata: ostava ili kotlarnica uz objekat, tlocrt u obliku slova L."
@@ -1505,7 +1547,30 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
               onChange={(phase) => onElectricChange({ phase })}
             />
             <Slider label="Utičnice" value={electric.sockets} {...ELECTRIC_LIMITS.sockets} formatValue={count} onChange={(sockets) => onElectricChange({ sockets })} onSettle={onSettle} />
-            <Slider label="LED svetiljke" value={electric.lights} {...ELECTRIC_LIMITS.lights} formatValue={count} onChange={(lights) => onElectricChange({ lights })} onSettle={onSettle} />
+            <Segmented label="Vrsta svetiljki" value={electric.fixture} options={LIGHT_FIXTURES} onChange={(fixture) => onElectricChange({ fixture })} columns={3} />
+            <Slider label="Svetiljke u objektu" value={electric.lights} {...ELECTRIC_LIMITS.lights} formatValue={count} onChange={(lights) => onElectricChange({ lights })} onSettle={onSettle} />
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-50 px-3 py-2 text-[13px] text-stone-600">
+              <span>
+                Za ovu namenu treba oko {lightAdvice.lux} lux, što je {lightAdvice.count} {lightAdvice.count === 1 ? 'svetiljka' : lightAdvice.count < 5 ? 'svetiljke' : 'svetiljki'} ove vrste.
+              </span>
+              {lightAdvice.count !== electric.lights && (
+                <button
+                  type="button"
+                  onClick={() => onElectricChange({ lights: lightAdvice.count })}
+                  className="shrink-0 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-800 active:bg-stone-100"
+                >
+                  Postavi {lightAdvice.count}
+                </button>
+              )}
+            </div>
+            <Slider
+              label="Spoljni reflektori"
+              value={electric.floods}
+              {...ELECTRIC_LIMITS.floods}
+              formatValue={(value) => (value ? `${value}, sa senzorom` : 'Bez reflektora')}
+              onChange={(floods) => onElectricChange({ floods })}
+              onSettle={onSettle}
+            />
             <Slider
               label="Udaljenost od brojila"
               value={electric.distance}

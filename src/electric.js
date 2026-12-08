@@ -5,6 +5,7 @@ import { WALL_IDS, wallFrame } from './layout'
 import { roofGeometry } from './roof'
 import { roomBox } from './rooms'
 import { openingsByWall, wallLength } from './structure'
+import { sceneDoors } from './doors'
 
 export const SOCKET_HEIGHT = 1.15
 export const SWITCH_HEIGHT = 1.1
@@ -42,7 +43,7 @@ function innerSpan(id, dimensions) {
 
 export function electricLayout(scene) {
   const { dimensions, electric } = scene
-  const empty = { lights: [], sockets: [], switches: [], board: null, power: null, charger: null, conduits: [], conduitLength: 0 }
+  const empty = { lights: [], floods: [], sockets: [], switches: [], board: null, power: null, charger: null, conduits: [], conduitLength: 0 }
   if (!electric?.enabled) return empty
   const geometry = roofGeometry(dimensions, scene.roof)
   const openings = openingsByWall(scene)
@@ -166,7 +167,9 @@ export function electricLayout(scene) {
   const open = electric.lights - inRooms
   const columns = Math.max(1, Math.min(open, Math.round(Math.sqrt((open * width) / length))))
   const rows = Math.ceil(open / columns)
-  const tube = Math.min(1.2, Math.max(0.6, length / rows - 0.6))
+  const tube = electric.fixture === 'panel' ? 0.6 : Math.min(1.2, Math.max(0.6, length / rows - 0.6))
+  // Industrijska viseća svetiljka visi na sajli, oko 0,6 m ispod krova (ali ne niže od 3 m).
+  const drop = (x, z) => (electric.fixture === 'highbay' ? Math.max(0.14, Math.min(0.7, geometry.underside(x, z) - FLOOR_LEVEL - 3)) : 0.14)
   let placed = 0
   for (let row = 0; row < rows; row += 1) {
     const inRow = Math.min(columns, open - placed)
@@ -175,7 +178,7 @@ export function electricLayout(scene) {
     for (let column = 0; column < inRow; column += 1) {
       const x = -width / 2 + (width * (column + 0.5)) / inRow
       xs.push(x)
-      lights.push({ position: [x, geometry.underside(x, z) - 0.14, z], length: tube })
+      lights.push({ position: [x, geometry.underside(x, z) - drop(x, z), z], length: tube, fixture: electric.fixture || 'batten', cord: drop(x, z) - 0.14 })
       placed += 1
     }
     if (xs.length > 1) {
@@ -185,8 +188,20 @@ export function electricLayout(scene) {
     }
   }
 
+  // Spoljni reflektori: prvo iznad vrata, pa na uglovima prednjeg i zadnjeg zida.
+  const floods = []
+  const spots = [
+    ...sceneDoors(scene).map((door) => ({ wall: door.wall, along: door.along, y: door.height + 0.3 })),
+    ...(scene.pedestrianDoors || []).map((door) => ({ wall: door.wall, along: door.along, y: (door.height || 2.05) + 0.25 })),
+    ...['front', 'back'].flatMap((id) => [-1, 1].map((side) => ({ wall: id, along: side * (walls[id].span / 2 - 0.35), y: 2.6 }))),
+  ]
+  spots.slice(0, electric.floods || 0).forEach((spot) => {
+    const wall = walls[spot.wall]
+    floods.push({ wall: spot.wall, position: wallPoint(wall, spot.along, Math.min(spot.y, height - 0.2), -wall.thickness - 0.06) })
+  })
+
   const conduitLength = conduits.reduce((sum, part) => sum + Math.hypot(part.b[0] - part.a[0], part.b[1] - part.a[1], part.b[2] - part.a[2]), 0)
-  return { lights, sockets, switches, board, power, charger, conduits, conduitLength }
+  return { lights, floods, sockets, switches, board, power, charger, conduits, conduitLength }
 }
 
 // Solarni paneli po krovnim ravnima. Vraća sredine panela i ose za postavljanje.

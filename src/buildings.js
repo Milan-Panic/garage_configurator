@@ -5,6 +5,8 @@ export const DEFAULT_ELECTRIC = {
   phase: 'single',
   sockets: 4,
   lights: 2,
+  fixture: 'batten',
+  floods: 0,
   distance: 15,
   charger: 'none',
   solar: 0,
@@ -13,6 +15,7 @@ export const DEFAULT_ELECTRIC = {
 export const ELECTRIC_LIMITS = {
   sockets: { min: 1, max: 30, step: 1 },
   lights: { min: 1, max: 30, step: 1 },
+  floods: { min: 0, max: 8, step: 1 },
   distance: { min: 1, max: 100, step: 1 },
   solar: { min: 0, max: 30, step: 0.5 },
 }
@@ -23,11 +26,57 @@ export const VENTILATION_OPTIONS = [
   { id: 'fan', name: 'Ventilator', detail: 'Zidni ventilator, traži struju' },
 ]
 
-export const DEFAULT_CANOPY = { enabled: false, wall: 'left', depth: 2.5, length: 5, closed: false, offset: 0 }
+export const DEFAULT_CANOPY = {
+  enabled: false,
+  wall: 'left',
+  depth: 2.5,
+  length: 5,
+  closed: false,
+  offset: 0,
+  support: 'posts',
+  spacing: 3,
+  cover: 'roof',
+  gutter: true,
+  lights: 0,
+}
 
 export const CANOPY_LIMITS = {
   depth: { min: 1, max: 6, step: 0.1 },
   length: { min: 2, max: 20, step: 0.1 },
+  spacing: { min: 2, max: 6, step: 0.5 },
+  lights: { min: 0, max: 8, step: 1 },
+}
+
+// Konzolna nadstrešnica (bez stubova) visi sa zida na kosnicima, pa ne može da bude duboka.
+export const CANTILEVER_MAX_DEPTH = 1.5
+
+export const CANOPY_SUPPORTS = [
+  { id: 'posts', name: 'Na stubovima', detail: 'Spolja je drže stubovi' },
+  { id: 'cantilever', name: 'Konzolna', detail: 'Bez stubova, do 1,5 m' },
+]
+
+export const CANOPY_COVERS = [
+  { id: 'roof', name: 'Kao krov', detail: 'Isti pokrivač kao objekat' },
+  { id: 'clear', name: 'Providna', detail: 'Svetlosna ploča, propušta dnevno svetlo' },
+]
+
+// Rasveta u objektu: vrsta svetiljke određuje svetlosni tok, pa i preporučen broj.
+export const LIGHT_FIXTURES = [
+  { id: 'batten', name: 'LED lampa', detail: 'Vodootporna, 1,2 m, oko 4.000 lm', lumen: 4000, priceId: 'el-light' },
+  { id: 'panel', name: 'LED panel', detail: 'Ravan, za kancelariju i hobi, oko 3.600 lm', lumen: 3600, priceId: 'el-light-panel' },
+  { id: 'highbay', name: 'Industrijska viseća', detail: 'Za visoke hale, oko 15.000 lm', lumen: 15000, priceId: 'el-highbay' },
+]
+
+// Potrebna osvetljenost po nameni (lux), okvirno po SRPS EN 12464-1.
+const LUX_BY_TYPE = { garaza: 100, ostava: 100, radionica: 400, magacin: 200, hobi: 300 }
+
+// Koliko svetiljki treba za namenu i površinu: osvetljenost × površina / (tok × 0,6 za gubitke).
+export function recommendedLights(scene) {
+  const fixture = LIGHT_FIXTURES.find((entry) => entry.id === scene.electric?.fixture) ?? LIGHT_FIXTURES[0]
+  const lux = LUX_BY_TYPE[scene.buildingType] ?? 200
+  const area = scene.dimensions.width * scene.dimensions.length
+  const count = Math.ceil((lux * area) / (fixture.lumen * 0.6))
+  return { count: Math.min(ELECTRIC_LIMITS.lights.max, Math.max(1, count)), lux }
 }
 
 // Do ove površine pravilnik nadstrešnicu izuzima od akta, uz uslove. Vidi Vodič za dozvole.
@@ -116,14 +165,21 @@ export function normalizeCanopy(raw) {
     if (!Number.isFinite(number)) return DEFAULT_CANOPY[key]
     return Math.min(max, Math.max(min, Math.round(number * 10) / 10))
   }
-  return {
+  const canopy = {
     enabled: Boolean(source.enabled),
     wall: ['front', 'back', 'left', 'right'].includes(source.wall) ? source.wall : DEFAULT_CANOPY.wall,
     depth: limited('depth'),
     length: limited('length'),
     closed: Boolean(source.closed),
     offset: Math.min(1, Math.max(-1, Math.round((Number(source.offset) || 0) * 20) / 20)),
+    support: CANOPY_SUPPORTS.some((entry) => entry.id === source.support) && !source.closed ? source.support : 'posts',
+    spacing: Math.min(CANOPY_LIMITS.spacing.max, Math.max(CANOPY_LIMITS.spacing.min, Math.round((Number(source.spacing) || DEFAULT_CANOPY.spacing) * 2) / 2)),
+    cover: CANOPY_COVERS.some((entry) => entry.id === source.cover) ? source.cover : 'roof',
+    gutter: source.gutter === undefined ? DEFAULT_CANOPY.gutter : Boolean(source.gutter),
+    lights: Math.min(CANOPY_LIMITS.lights.max, Math.max(0, Math.round(Number(source.lights) || 0))),
   }
+  if (canopy.support === 'cantilever') canopy.depth = Math.min(canopy.depth, CANTILEVER_MAX_DEPTH)
+  return canopy
 }
 
 export function normalizeElectric(raw) {
@@ -139,6 +195,8 @@ export function normalizeElectric(raw) {
     phase: source.phase === 'three' ? 'three' : 'single',
     sockets: limited('sockets'),
     lights: limited('lights'),
+    fixture: LIGHT_FIXTURES.some((entry) => entry.id === source.fixture) ? source.fixture : 'batten',
+    floods: limited('floods'),
     distance: limited('distance'),
     charger: CHARGER_OPTIONS.some((entry) => entry.id === source.charger) ? source.charger : 'none',
     solar: limited('solar'),

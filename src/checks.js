@@ -14,7 +14,7 @@ function box(name, priceId, h, b, t) {
   const area = (B * H - (B - 2 * T) * (H - 2 * T)) * 0.95
   const inertia = ((B * H ** 3 - (B - 2 * T) * (H - 2 * T) ** 3) / 12) * 0.95
   const weak = ((H * B ** 3 - (H - 2 * T) * (B - 2 * T) ** 3) / 12) * 0.95
-  return { name, priceId, area, inertia, modulus: inertia / (H / 2), radius: Math.sqrt(inertia / area), weakRadius: Math.sqrt(weak / area) }
+  return { name, priceId, h: h / 1000, b: b / 1000, area, inertia, modulus: inertia / (H / 2), radius: Math.sqrt(inertia / area), weakRadius: Math.sqrt(weak / area) }
 }
 
 const BOXES = {

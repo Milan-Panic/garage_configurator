@@ -77,10 +77,36 @@ export function Electrics({ scene, showCeiling = true }) {
         .filter((light) => showCeiling || light.room)
         .map((light, index) => (
           <group key={index} position={light.position}>
-            <Box position={[0, 0.03, 0]} size={[0.13, 0.04, light.length + 0.06]} color="#e7e5e4" roughness={0.5} metalness={0.3} />
-            <Box position={[0, 0, 0]} size={[0.1, 0.035, light.length]} color="#fffbeb" roughness={0.3} extra={{ emissive: '#fff4cf', emissiveIntensity: 1.6 }} shadow={false} />
+            {light.fixture === 'highbay' ? (
+              <>
+                {light.cord > 0.01 && <Box position={[0, light.cord / 2 + 0.05, 0]} size={[0.012, light.cord, 0.012]} color="#1c1917" shadow={false} />}
+                <Cyl position={[0, 0.02, 0]} size={[0.14, 0.08]} color="#3f3f46" roughness={0.45} metalness={0.4} />
+                <Cyl position={[0, -0.05, 0]} size={[0.42, 0.07]} color="#52525b" roughness={0.4} metalness={0.45} />
+                <Cyl position={[0, -0.088, 0]} size={[0.38, 0.008]} color="#fffbeb" extra={{ emissive: '#fff4cf', emissiveIntensity: 1.8 }} shadow={false} />
+              </>
+            ) : light.fixture === 'panel' ? (
+              <>
+                <Box position={[0, 0.03, 0]} size={[0.62, 0.03, 0.62]} color="#e7e5e4" roughness={0.5} metalness={0.2} />
+                <Box position={[0, 0.012, 0]} size={[0.58, 0.008, 0.58]} color="#fffbeb" roughness={0.3} extra={{ emissive: '#fff4cf', emissiveIntensity: 1.4 }} shadow={false} />
+              </>
+            ) : (
+              <>
+                <Box position={[0, 0.03, 0]} size={[0.13, 0.04, light.length + 0.06]} color="#e7e5e4" roughness={0.5} metalness={0.3} />
+                <Box position={[0, 0, 0]} size={[0.1, 0.035, light.length]} color="#fffbeb" roughness={0.3} extra={{ emissive: '#fff4cf', emissiveIntensity: 1.6 }} shadow={false} />
+              </>
+            )}
           </group>
         ))}
+      {layout.floods.map((item, index) => (
+        <group key={`f${index}`} position={item.position} quaternion={turns[item.wall]}>
+          <Box position={[0, 0, 0.03]} size={[0.05, 0.08, 0.06]} color="#27272a" roughness={0.5} />
+          <group position={[0, -0.02, -0.07]} rotation={[-0.5, 0, 0]}>
+            <Box position={[0, 0, 0]} size={[0.2, 0.15, 0.06]} color="#27272a" roughness={0.45} metalness={0.3} />
+            <Box position={[0, 0, -0.032]} size={[0.17, 0.12, 0.004]} color="#fffbeb" extra={{ emissive: '#fff4cf', emissiveIntensity: 1.8 }} shadow={false} />
+          </group>
+          <Cyl position={[0, 0.08, -0.03]} size={[0.05, 0.04]} axis="z" color="#f5f5f4" roughness={0.4} shadow={false} />
+        </group>
+      ))}
     </group>
   )
 }

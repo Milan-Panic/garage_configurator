@@ -1,5 +1,6 @@
 import { sceneDoors, sideRoom } from './doors'
-import { CANOPY_FREE_AREA, canopySpan } from './buildings'
+import { CANOPY_FREE_AREA, LIGHT_FIXTURES, canopySpan } from './buildings'
+import { CANOPY_STANDARD, canopyFrame, heavierThan } from './canopy'
 import { findCollisions } from './collide'
 import { electricLayout } from './electric'
 import { FLOOR_LEVEL, LIGHT_STRUCTURE, ROOF_OVERHANG } from './config'
@@ -693,14 +694,18 @@ function pushElectric(lines, notes, warnings, scene) {
   if (!electric?.enabled) return
   const three = electric.phase === 'three'
   const { width, length } = scene.dimensions
-  const points = electric.sockets + electric.lights
+  const floods = electric.floods || 0
+  const points = electric.sockets + electric.lights + floods + (scene.canopy?.enabled ? scene.canopy.lights || 0 : 0)
+  const fixture = LIGHT_FIXTURES.find((entry) => entry.id === electric.fixture) ?? LIGHT_FIXTURES[0]
   const cable = roundCut((width + length) * 2 * 0.75 + points * 2)
   lines.push(line('Struja', three ? 'Razvodna tabla, trofazna' : 'Razvodna tabla, monofazna', 1, 'kom', 'sa osiguračima i zaštitnom sklopkom', { priceId: three ? 'el-board-3f' : 'el-board-1f' }))
   lines.push(line('Struja', 'Napojni kabl od brojila', roundCut(electric.distance + 3), 'm', 'udaljenost od brojila i 3 m za uvod', { priceId: three ? 'el-feed-3f' : 'el-feed-1f' }))
   lines.push(line('Struja', 'Instalacioni kabl', cable, 'm', 'procena po obimu objekta i broju tačaka', { priceId: 'el-cable-m' }))
   lines.push(line('Struja', 'Utičnice', electric.sockets, 'kom', '', { priceId: 'el-socket' }))
   if (three) lines.push(line('Struja', 'Trofazna utičnica', 1, 'kom', 'za kompresor ili mašinu', { priceId: 'el-socket-3f' }))
-  lines.push(line('Struja', 'LED svetiljke', electric.lights, 'kom', '', { priceId: 'el-light' }))
+  lines.push(line('Struja', fixture.id === 'batten' ? 'LED svetiljke' : fixture.id === 'panel' ? 'LED paneli' : 'Industrijske viseće LED svetiljke', electric.lights, 'kom', fixture.detail, { priceId: fixture.priceId }))
+  if (floods > 0) lines.push(line('Struja', 'LED reflektori sa senzorom pokreta', floods, 'kom', 'spolja, iznad vrata i na uglovima', { priceId: 'el-flood' }))
+  if (fixture.id === 'highbay' && scene.dimensions.height < 4) warnings.push('Industrijske viseće svetiljke su za hale od 4 m naviše. Za niži objekat bolja je LED lampa ili panel.')
   const layout = electricLayout(scene)
   if (layout.switches.length) lines.push(line('Struja', 'Prekidači', layout.switches.length, 'kom', 'uz ulaz, na 1,10 m', { priceId: 'el-switch' }))
   if (layout.conduitLength > 0) lines.push(line('Struja', 'Kanalice i cevi', roundCut(layout.conduitLength), 'm', 'po rasporedu iz prikaza'))
@@ -728,9 +733,47 @@ function pushSolar(lines, warnings, scene, metrics) {
 function pushCanopy(lines, warnings, scene) {
   const canopy = scene.canopy
   if (!canopy?.enabled) return
+  const frame = canopyFrame(scene)
   const length = canopySpan(canopy, scene.dimensions)
   const area = round1(length * canopy.depth)
-  lines.push(line('Nadstrešnica', canopy.closed ? 'Aneks, konstrukcija i krovni lim' : 'Nadstrešnica, stubovi i krovni lim', area, 'm²', `${fmt(canopy.depth)} × ${fmt(length)} m, uz zid`, { priceId: 'canopy-m2', skill: 'konstrukcija' }))
+  const holds = frame.cantilever ? 'konzolna, na kosnicima uz zid' : `${frame.posts.length} ${frame.posts.length === 1 ? 'stub' : frame.posts.length < 5 ? 'stuba' : 'stubova'}, razmak do ${fmt(frame.maxGap || length)} m`
+  lines.push(line('Nadstrešnica', canopy.closed ? 'Aneks, konstrukcija i krovni lim' : 'Nadstrešnica, stubovi i krovni lim', area, 'm²', `${fmt(canopy.depth)} × ${fmt(length)} m, uz zid, ${holds}`, { priceId: 'canopy-m2', skill: 'konstrukcija' }))
+  // Komplet po m² računa standardne profile; ono što statika traži preko toga ide posebno.
+  const { beam, post, rafter, brace } = frame.sizing
+  const why = `sneg ${fmt(frame.snow)} kN/m²`
+  if (beam && heavierThan(beam.profile, CANOPY_STANDARD.beam)) {
+    lines.push(line('Nadstrešnica', `Jača čeona greda, ${beam.profile.name}`, roundCut(length), 'm', `umesto ${CANOPY_STANDARD.beam}: raspon ${fmt(Math.max(frame.maxGap, frame.overhang * 2))} m, ${why}`, { priceId: beam.profile.priceId, skill: 'konstrukcija' }))
+  }
+  if (post && heavierThan(post.profile, CANOPY_STANDARD.post)) {
+    lines.push(line('Nadstrešnica', `Jači stubovi, ${post.profile.name}`, roundCut(frame.posts.length * frame.low), 'm', `umesto ${CANOPY_STANDARD.post}, ${why}`, { priceId: post.profile.priceId, skill: 'konstrukcija' }))
+  }
+  if (heavierThan(rafter.profile, CANOPY_STANDARD.rafter)) {
+    lines.push(line('Nadstrešnica', `Jači rogovi, ${rafter.profile.name}`, roundCut(frame.rafters.length * canopy.depth), 'm', `umesto ${CANOPY_STANDARD.rafter}: dubina ${fmt(canopy.depth)} m${frame.cantilever ? ', konzola' : ''}, ${why}`, { priceId: rafter.profile.priceId, skill: 'konstrukcija' }))
+  }
+  const standardPosts = Math.ceil(length / CANOPY_STANDARD.spacing) + 1
+  if (!frame.cantilever && frame.posts.length > standardPosts) {
+    const extra = frame.posts.length - standardPosts
+    lines.push(line('Nadstrešnica', `Dodatni stub, ${post.profile.name}`, roundCut(extra * frame.low), 'm', `${extra} kom, da stub ne stoji ispred vrata`, { priceId: post.profile.priceId, skill: 'konstrukcija' }))
+  }
+  if (frame.middle) {
+    const { middleBeam, middlePost } = frame.sizing
+    const height = frame.top - frame.middle * 0.09
+    lines.push(line('Nadstrešnica', `Srednja greda, ${middleBeam.profile.name}`, roundCut(length), 'm', `na ${fmt(frame.middle)} m od zida`, { priceId: middleBeam.profile.priceId, skill: 'konstrukcija' }))
+    lines.push(line('Nadstrešnica', `Srednji red stubova, ${middlePost.profile.name}`, roundCut(frame.posts.length * height), 'm', `${frame.posts.length} kom`, { priceId: middlePost.profile.priceId, skill: 'konstrukcija' }))
+  }
+  if (brace) {
+    lines.push(line('Nadstrešnica', `Kosnici, ${brace.profile.name}`, roundCut(frame.rafters.length * brace.reach * Math.SQRT2), 'm', `po jedan ispod svakog roga, ${frame.rafters.length} kom`, { priceId: brace.profile.priceId, skill: 'konstrukcija' }))
+  }
+  if (canopy.cover === 'clear') lines.push(line('Nadstrešnica', 'Svetlosna ploča umesto lima', area, 'm²', 'propušta dnevno svetlo; razlika u ceni je mala', {}))
+  if (canopy.gutter) {
+    lines.push(line('Nadstrešnica', 'Oluk nadstrešnice', roundCut(length + 0.2), 'm', 'na spoljnoj ivici', { priceId: 'gutter-m', skill: 'krov' }))
+    lines.push(line('Nadstrešnica', 'Olučna cev nadstrešnice', length > 10 ? 2 : 1, 'kom', 'niz krajnji stub', { priceId: 'downpipe', skill: 'krov' }))
+  }
+  if (canopy.lights > 0) {
+    lines.push(line('Struja', 'LED plafonjere ispod nadstrešnice', canopy.lights, 'kom', 'IP65, za spoljnu upotrebu', { priceId: 'el-canopy-light' }))
+    if (!scene.electric?.enabled) warnings.push('Svetla ispod nadstrešnice traže struju. Uključi struju u delu Dodaci.')
+  }
+  warnings.push(...frame.warnings)
   if (canopy.closed) {
     const wall = findMaterial(WALL_MATERIALS, scene.wallMaterialId)
     const wallArea = round1((length + canopy.depth * 2) * (scene.dimensions.height - 0.2) - 1.9)
