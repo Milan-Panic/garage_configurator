@@ -139,7 +139,7 @@ export function StartQuiz({ start, onPick, onClose }) {
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto md:grid-cols-[minmax(0,1fr)_320px]">
           {/* Prikaz: na telefonu traka iznad pitanja, na računaru kolona desno. */}
           {draft.scene && (
             <aside className="border-b border-stone-200 bg-stone-50 md:order-2 md:border-b-0 md:border-l">
