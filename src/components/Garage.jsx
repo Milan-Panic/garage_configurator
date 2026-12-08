@@ -33,6 +33,7 @@ export function Garage({
   pedestrianDoors = [],
   extraDoors = [],
   canopy = null,
+  scene = null,
   site = null,
   structure = null,
   xray = false,
@@ -88,7 +89,15 @@ export function Garage({
           <Roof dimensions={dimensions} roof={roof} wallMaterial={wallMaterial} roofMaterial={roofMaterial} gutters={gutters} ghost={xray} />
         </Drift>
       )}
-      {canopy?.enabled && <Canopy canopy={canopy} dimensions={dimensions} material={roofMaterial} wallMaterial={wallMaterial} />}
+      {canopy?.enabled && (
+        <Drift dir={outward(canopy.wall, dimensions)} distance={2.1} delay={0.05}>
+          <Canopy
+            scene={{ ...(scene || {}), canopy, dimensions, door, extraDoors, pedestrianDoors, roof, site: site ?? scene?.site }}
+            material={roofMaterial}
+            wallMaterial={wallMaterial}
+          />
+        </Drift>
+      )}
       {(xray || exploded) && <Structure dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} />}
     </group>
   )

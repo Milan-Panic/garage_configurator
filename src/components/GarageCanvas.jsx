@@ -189,6 +189,7 @@ export function GarageCanvas({
           pedestrianDoors={pedestrianDoors}
           extraDoors={scene?.extraDoors || []}
           canopy={canopy}
+          scene={scene}
           site={scene?.site}
           structure={scene?.structure}
           xray={xray}

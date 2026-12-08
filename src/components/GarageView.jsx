@@ -104,6 +104,7 @@ export function GarageView({
           pedestrianDoors={pedestrianDoors}
           extraDoors={scene?.extraDoors || []}
           canopy={canopy}
+          scene={scene}
           site={scene?.site}
           structure={scene?.structure}
           hideRoof={hideRoof}
