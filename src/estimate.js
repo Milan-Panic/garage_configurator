@@ -113,6 +113,10 @@ export function buildEstimate(scene) {
   const rafterOf = (brace) => frame.rafters.find((rafter) => Math.hypot(rafter.a[0] - brace.a[0], rafter.a[1] - brace.a[1], rafter.a[2] - brace.a[2]) < 0.01) ?? frame.rafters[0]
   if (wallBraces.length) pushCuts(lines, 'Konstrukcija', `Zidna ukrućenja (dijagonale), ${profiles.brace.name}`, lengthsOf(wallBraces), profiles.brace.priceId, plumb(wallBraces))
   if (roofBraces.length) pushCuts(lines, 'Konstrukcija', `Krovni spregovi (dijagonale), ${profiles.brace.name}`, lengthsOf(roofBraces), profiles.brace.priceId, against(roofBraces, rafterOf))
+  if (frame.sills.length) {
+    pushCuts(lines, 'Konstrukcija', `Donji ram, grede na tlu, ${frame.sillProfile.name}`, lengthsOf(frame.sills), frame.sillProfile.priceId)
+    notes.push(`Objekat stoji na čeličnom donjem ramu: obodne grede i ${frame.sills.length - 4} poprečne ispod stubova, zavarene u jedan ram (${frame.sillProfile.name}). Ram leži na ${frame.footings.length} betonskih stopa, pa nema betonske ploče. Presek grede i dubinu stope potvrđuje statičar.`)
+  }
   notes.push('Dijagonale idu u krajnja polja svakog zida i u krajnja polja krova. One nose vetar; bez njih se skelet ljulja i oslanja samo na lim.')
   if (frame.unbraced.length) {
     const names = frame.unbraced.map((id) => wallFrame(id, dimensions).label.toLowerCase()).join(', ')
@@ -182,8 +186,15 @@ export function buildEstimate(scene) {
   if (!open) pushInsulation(lines, notes, scene, wallNet, metrics)
   else notes.push('Nadstrešnica je otvorena sa svih strana: napred i pozadi venac premošćuje celu širinu, a dijagonale stoje u bočnim stranama. Poprečnu krutost daju kruti spojevi stuba i venca ili kosnici u uglovima, što potvrđuje statičar.')
   if (scene.gutters !== false) pushDrainage(lines, dimensions, metrics)
-  pushFoundation(lines, dimensions)
-  pushFloor(lines, dimensions, scene.floor)
+  if (frame.footings.length) {
+    pushFootings(lines, frame.footings.length, dimensions)
+    if (scene.floor && scene.floor !== 'beton') warnings.push('Završni pod traži betonsku ploču. Uz donji ram pod je tucanik ili daske na ramu, pa izabrani pod nije uračunat.')
+    notes.push(`Greda donjeg rama prolazi i ispred vrata i ostaje kao prag od oko ${Math.round((frame.sillProfile?.h ?? 0.12) * 100)} cm. Tucanik se nasipa do vrha grede, ili se ram ispod ulaza ukopa, da auto lako prelazi.`)
+    notes.push('Objekat na donjem ramu može da se rastavi i premesti. Da li to menja potrebu za rešenjem u opštini zavisi od opštine; vidi Vodič za dozvole.')
+  } else {
+    pushFoundation(lines, dimensions)
+    pushFloor(lines, dimensions, scene.floor)
+  }
   sceneDoors(scene).forEach((item, index) => {
     const start = lines.length
     pushDoor(lines, notes, warnings, dimensions, item)
@@ -540,6 +551,21 @@ function pushFoundation(lines, dimensions) {
   lines.push(line('Temelj', 'Šljunak', gravel, 'm³', 'oko 0,8 m³ po m³ betona', { priceId: 'gravel-m3' }))
   lines.push(line('Temelj', 'Pesak', sand, 'm³', 'oko 0,45 m³ po m³ betona', { priceId: 'sand-m3' }))
   lines.push(line('Temelj', 'Armaturna mreža', rebar, 'kg', 'oko 8 kg/m², mreža Q188', { priceId: 'rebar-kg' }))
+}
+
+// Stope ispod donjeg rama i tucanik ispod objekta, umesto ploče.
+function pushFootings(lines, count, dimensions) {
+  const each = 0.4 * 0.4 * 0.8
+  const volume = count * each
+  const bags = Math.ceil((volume * 300) / 50)
+  const gravel = Math.round(volume * 0.8 * 100) / 100
+  const sand = Math.round(volume * 0.45 * 100) / 100
+  const stone = Math.round(dimensions.width * dimensions.length * 0.1 * 100) / 100
+  lines.push(line('Temelj', 'Betonske stope 40 × 40 × 80 cm', count, 'kom', `ispod svakog stuba, ukupno ${fmt(Math.round(volume * 100) / 100)} m³ betona`))
+  lines.push(line('Temelj', 'Cement 50 kg', bags, 'vreća', 'oko 300 kg cementa po m³ betona', { priceId: 'cement-bag' }))
+  lines.push(line('Temelj', 'Šljunak', gravel, 'm³', 'oko 0,8 m³ po m³ betona', { priceId: 'gravel-m3' }))
+  lines.push(line('Temelj', 'Pesak', sand, 'm³', 'oko 0,45 m³ po m³ betona', { priceId: 'sand-m3' }))
+  lines.push(line('Temelj', 'Tucanik ispod objekta, 10 cm', stone, 'm³', 'izravnat i nabijen, ispod i oko rama', { priceId: 'gravel-m3' }))
 }
 
 function pushFloor(lines, dimensions, floorId) {

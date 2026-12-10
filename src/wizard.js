@@ -358,6 +358,16 @@ const OFFER = [
     ],
   },
   {
+    id: 'base',
+    short: 'Temelj',
+    title: 'Na čemu da stoji objekat?',
+    help: 'Ploča daje ravan pod. Donji ram je jeftiniji jer nema ploče, a objekat posle može da se premesti.',
+    options: () => [
+      { id: 'slab', label: 'Na betonskoj ploči', hint: 'Ravan pod, za auto i radionicu', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, base: 'slab' } })), is: (scene) => scene.structure.base !== 'frame' },
+      { id: 'frame', label: 'Na čeličnom ramu i stopama', hint: 'Bez ploče, može da se premesti', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, base: 'frame' } })), is: (scene) => scene.structure.base === 'frame' },
+    ],
+  },
+  {
     id: 'phase',
     short: 'Jačina struje',
     title: 'Koje mašine priključuješ?',

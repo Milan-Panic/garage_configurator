@@ -40,6 +40,7 @@ export const EXTRA_COSTS = {
   shellAssembly: [900, 1800], // montaža lima, panela i vrata kad je konstrukcija uračunata
   slabWork: [1500, 2500], // rad na betonskoj ploči, RSD po m²
   slabFull: [4500, 7000], // ploča 15 cm sa mrežom, materijal i rad, kad ploča nije u crtežu
+  footingWork: [500, 900], // iskop i betoniranje stopa ispod donjeg rama, RSD po m² osnove
   transport: [10000, 40000],
   crane: [20000, 60000],
   permit: [40000, 150000],
@@ -63,9 +64,11 @@ export function costBreakdown(scene, quote = {}) {
   const { width, length, height } = scene.dimensions
   const area = width * length * (scene.units || 1)
   const structure = scene.structure || {}
+  // Donji ram stoji na stopama, pa „temelj” nije ploča.
+  const onFrame = structure.base === 'frame'
   const included = Object.keys(quote)
     .filter((skill) => quote[skill].total > 0)
-    .map((skill) => SKILL_LABELS[skill] ?? skill)
+    .map((skill) => (onFrame && skill === 'temelj' ? 'Materijal za betonske stope i tucanik' : (SKILL_LABELS[skill] ?? skill)))
   if (structure.fabrication) included.push('Izrada i montaža konstrukcije')
   if (structure.engineering) included.push('Projekat konstrukcije sa statičkim proračunom')
 
@@ -76,7 +79,7 @@ export function costBreakdown(scene, quote = {}) {
       ? { name: 'Montaža lima, panela i vrata', span: perArea(EXTRA_COSTS.shellAssembly) }
       : { name: 'Izrada i montaža objekta', span: perArea(EXTRA_COSTS.assembly), note: 'Ili uključi izradu u delu Objekat, pod Sistem konstrukcije.' },
   )
-  if (quote.temelj) extras.push({ name: 'Rad na betonskoj ploči', span: perArea(EXTRA_COSTS.slabWork) })
+  if (quote.temelj) extras.push(onFrame ? { name: 'Iskop i betoniranje stopa', span: perArea(EXTRA_COSTS.footingWork) } : { name: 'Rad na betonskoj ploči', span: perArea(EXTRA_COSTS.slabWork) })
   extras.push({ name: 'Iskop i priprema terena', span: perArea(EXTRA_COSTS.ground), note: 'Zavisi od terena.' })
   extras.push({ name: 'Prevoz materijala', span: EXTRA_COSTS.transport, note: 'Zavisi od udaljenosti; neke firme ga daju besplatno.' })
   if (width > 8 || height > 4.5 || structure.system === 'hala') extras.push({ name: 'Autodizalica za podizanje ramova', span: EXTRA_COSTS.crane })

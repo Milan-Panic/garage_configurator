@@ -43,7 +43,7 @@ import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSour
 import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights'
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
 import { buildEstimate, hingeCount } from '../estimate'
-import { DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
+import { BASES, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, baseOf, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
 import { accessLabel, formatDate, projectAccess } from '../billing/entitlements'
 import { useBilling } from '../billing/paymentService'
 import { LockedPreview } from './LockedPreview'
@@ -648,6 +648,14 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
   return (
     <>
     <Section icon={Ruler} title="Šta da uračunamo">
+      <Segmented
+        label="Na čemu stoji objekat"
+        value={baseOf(structure)}
+        options={BASES.map((entry) => ({ id: entry.id, name: entry.name }))}
+        onChange={(base) => setStructure({ base })}
+        columns={2}
+      />
+      <Hint>{BASES.find((entry) => entry.id === baseOf(structure)).detail}</Hint>
       <Toggle
         label="Izrada i montaža konstrukcije"
         detail="Doda rad i montažu čelične konstrukcije. Isključi ako konstrukciju praviš sam."

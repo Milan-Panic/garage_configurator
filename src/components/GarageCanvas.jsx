@@ -162,7 +162,7 @@ export function GarageCanvas({
         />
         <FrameCamera width={width * units} length={length} height={height + rise} view={view} offsetX={offsetX} />
         <group position={[offsetX, 0, 0]}>
-          <Ground width={width * units} length={length} plain={yard || Boolean(photo)} onClear={() => onSelect(null)} />
+          <Ground width={width * units} length={length} plain={yard || Boolean(photo)} gravel={scene?.structure?.base === 'frame'} onClear={() => onSelect(null)} />
           {photo && (
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
               <planeGeometry args={[80, 80]} />

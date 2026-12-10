@@ -1,7 +1,7 @@
 import { Grid } from '@react-three/drei'
 import { FLOOR_LEVEL } from '../config'
 
-export function Ground({ width, length, onClear, plain = false }) {
+export function Ground({ width, length, onClear, plain = false, gravel = false }) {
   const apronFront = 2
   const apronBack = 0.7
   const apronSide = 0.7
@@ -45,15 +45,16 @@ export function Ground({ width, length, onClear, plain = false }) {
         <meshStandardMaterial color="#8a8a86" roughness={0.96} metalness={0.02} />
       </mesh>
       <mesh
-        position={[0, FLOOR_LEVEL / 2, padZ]}
+        position={[0, (gravel ? 0.02 : FLOOR_LEVEL) / 2, padZ]}
         receiveShadow
         onPointerDown={(event) => {
           event.stopPropagation()
           onClear?.()
         }}
       >
-        <boxGeometry args={[padWidth, FLOOR_LEVEL, padLength]} />
-        <meshStandardMaterial color="#cfccc4" roughness={0.9} metalness={0.02} />
+        {/* Donji ram stoji na tucaniku, a ne na betonskoj ploči. */}
+        <boxGeometry args={[padWidth, gravel ? 0.02 : FLOOR_LEVEL, padLength]} />
+        <meshStandardMaterial color={gravel ? '#a39d92' : '#cfccc4'} roughness={gravel ? 1 : 0.9} metalness={0.02} />
       </mesh>
     </group>
   )

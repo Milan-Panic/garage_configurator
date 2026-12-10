@@ -6,7 +6,7 @@ import { wallFrame } from './layout'
 import { roofGeometry } from './roof'
 import { snowOutOfRange } from './site'
 import { columnCombinations, siteLoads } from './loads'
-import { frameSpacingOf, systemOf } from './systems'
+import { baseOf, frameSpacingOf, systemOf } from './systems'
 import { isOpenType } from './buildings'
 import { BEAM_PROFILES, BRACE_PROFILES, POST_PROFILES, RAFTER_PROFILES, checkBeam, checkBeamMoment, checkChord, checkColumn, checkPortal, checkTie, from, HAUNCH_RATIO } from './checks'
 
@@ -577,7 +577,8 @@ export function structureFrame(scene) {
     ok: main && members.every((member) => member.check.ok) && !outOfRange,
   }
 
-  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing }
+  const base = baseFrame(scene, posts, width, length)
+  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing, ...base }
 }
 
 export function structurePosts(dimensions, roof, door, pedestrianDoors = [], windows = []) {
@@ -615,4 +616,30 @@ function distance(a, b) {
 
 function roundCut(value) {
   return Math.ceil(value * 20 - 1e-9) / 20
+}
+
+// Donji ram: obodne grede na tlu i poprečne grede između naspramnih stubova dužih
+// zidova, a ispod svakog stuba betonska stopa. Bez donjeg rama je prazno.
+export const SILL_Y = 0.06
+export const FOOTING = { size: 0.4, depth: 0.8 }
+
+function baseFrame(scene, posts, width, length) {
+  if (baseOf(scene.structure) !== 'frame') return { sills: [], footings: [], sillProfile: null }
+  const x = width / 2 - INSET
+  const z = length / 2 - INSET
+  const ring = [[-x, z], [x, z], [x, -z], [-x, -z]]
+  const sills = ring.map((start, index) => {
+    const end = ring[(index + 1) % 4]
+    return { a: [start[0], SILL_Y, start[1]], b: [end[0], SILL_Y, end[1]] }
+  })
+  // Poprečne grede idu preko kraćeg raspona, od stuba do naspramnog stuba.
+  const acrossX = width <= length
+  const along = acrossX ? z : x
+  const marks = [...new Set(posts.map((post) => Math.round((acrossX ? post.z : post.x) * 100) / 100))].filter((value) => Math.abs(value) < along - 0.2)
+  marks.forEach((value) => {
+    sills.push(acrossX ? { a: [-x, SILL_Y, value], b: [x, SILL_Y, value] } : { a: [value, SILL_Y, -z], b: [value, SILL_Y, z] })
+  })
+  const footings = posts.map((post) => ({ x: post.x, z: post.z }))
+  const span = acrossX ? width : length
+  return { sills, footings, sillProfile: span > 8 ? BEAM_PROFILES[6] : BEAM_PROFILES[5] }
 }

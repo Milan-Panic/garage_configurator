@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { FLOOR_LEVEL, PANEL_THICKNESS } from '../config'
 import { wallFrame, wallPanels } from '../layout'
-import { structureFrame } from '../structure'
+import { FOOTING, structureFrame } from '../structure'
 import { isOpenType } from '../buildings'
 import { Canopy } from './Canopy'
 import { GarageDoor } from './GarageDoor'
@@ -59,8 +59,10 @@ export function Garage({
     return list
   }, [door, doorMaterial, extraDoors])
   const frame = <Structure dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} buildingType={buildingType ?? scene?.buildingType} painted={open && !bare && !exploded && !xray} />
+  // Donji ram i stope se vide i kad je objekat obložen: stoje ispod zidova.
+  const base = structure?.base === 'frame' ? <BaseFrame dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} buildingType={buildingType ?? scene?.buildingType} painted={open} /> : null
   // Samo čelični skelet, bez lima i krova (slika konstrukcije).
-  if (bare) return <group>{frame}</group>
+  if (bare) return <group>{frame}{base}</group>
   return (
     <group>
       {!open && !xray && !exploded && (lining?.walls || lining?.roof) && (
@@ -109,6 +111,7 @@ export function Garage({
         </Drift>
       )}
       {(open || xray || exploded) && frame}
+      {base}
     </group>
   )
 }
@@ -189,6 +192,26 @@ function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, window
       <group>{lines(frame.chords, [0.04, 0.08])}</group>
       <group>{lines(frame.webs, [0.03, 0.03])}</group>
       <group>{lines(frame.braces, [0.04, 0.04], painted ? PAINTED : BRACE)}</group>
+    </group>
+  )
+}
+
+// Donji ram: grede na tlu i betonske stope ispod stubova.
+function BaseFrame({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType, painted }) {
+  const frame = useMemo(
+    () => structureFrame({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType }),
+    [dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType],
+  )
+  const tone = painted ? PAINTED : STEEL
+  const depth = frame.sillProfile?.h ?? 0.12
+  return (
+    <group>
+      {frame.sills.map((sill, index) => (
+        <Bar key={index} from={sill.a} to={sill.b} thickness={[frame.sillProfile?.b ?? 0.06, depth]} {...tone} />
+      ))}
+      {frame.footings.map((footing) => (
+        <Box key={`${footing.x}-${footing.z}`} position={[footing.x, 0, footing.z]} size={[FOOTING.size, 0.06, FOOTING.size]} color="#b9b6ae" roughness={0.95} metalness={0} />
+      ))}
     </group>
   )
 }
