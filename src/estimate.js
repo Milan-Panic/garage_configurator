@@ -121,6 +121,12 @@ export function buildEstimate(scene) {
     notes.push(`Objekat stoji na čeličnom donjem ramu: obodne grede i ${frame.sills.length - 4} poprečne ispod stubova, zavarene u jedan ram (${frame.sillProfile.name}). Ram leži na ${frame.footings.length} betonskih stopa, pa nema betonske ploče. Presek grede i dubinu stope potvrđuje statičar.`)
   }
   notes.push('Dijagonale idu u krajnja polja svakog zida i u krajnja polja krova. One nose vetar; bez njih se skelet ljulja i oslanja samo na lim.')
+  const knees = frame.braces.filter((brace) => brace.kind === 'kosnik')
+  if (knees.length) {
+    pushCuts(lines, 'Konstrukcija', `Kosnici u uglovima otvora, ${profiles.brace.name}`, lengthsOf(knees), profiles.brace.priceId)
+    const names = frame.stiffened.map((id) => wallFrame(id, dimensions).label.toLowerCase()).join(', ')
+    notes.push(`Na zidu bez mesta za dijagonalu (${names}) dovratnici i nadvratnik, ili venac iznad otvorene strane, zavaruju se kruto u ram, a ${knees.length} kosnika u gornjim uglovima otvora ga ukrućuju. Spojeve i presek okvira potvrđuje statičar.`)
+  }
   if (frame.unbraced.length) {
     const names = frame.unbraced.map((id) => wallFrame(id, dimensions).label.toLowerCase()).join(', ')
     warnings.push(`Nema slobodnog polja za dijagonalu: ${names}. Otvori zauzimaju ceo zid, pa tu treba krut ram oko vrata ili uži otvor.`)

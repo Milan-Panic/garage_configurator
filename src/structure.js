@@ -203,6 +203,7 @@ export function structureFrame(scene) {
   const braces = []
   const headers = []
   const unbraced = []
+  const stiffened = []
   const girtRows = open ? 0 : Math.max(1, Math.ceil(height / GIRT_SPACING) - 1)
   const marksByWall = {}
 
@@ -252,7 +253,15 @@ export function structureFrame(scene) {
       })
 
     const bays = bracedBays(marks, openings[id], span, wind >= 0.9 ? 1 : 0)
-    if (bays.length === 0 && !openings[id].some((opening) => opening.open)) unbraced.push(id)
+    // Zid bez slobodnog polja za dijagonalu: dovratnici i nadvratnik (ili venac iznad
+    // otvorene strane) čine krut ram, a kosnici u gornjim uglovima otvora ga ukrućuju.
+    if (bays.length === 0) {
+      const added = kneeBraces(openings[id], span, topAt, point)
+      if (added.length) {
+        added.forEach((knee) => braces.push({ ...knee, kind: 'kosnik', wall: id }))
+        stiffened.push(id)
+      } else unbraced.push(id)
+    }
     bays.forEach((bay) => {
       const mid = (bay.a + bay.b) / 2
       const [low, high] = mid <= 0 ? [bay.a, bay.b] : [bay.b, bay.a]
@@ -582,7 +591,7 @@ export function structureFrame(scene) {
   }
 
   const base = baseFrame(scene, posts, width, length)
-  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing, ...base }
+  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, stiffened, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing, ...base }
 }
 
 export function structurePosts(dimensions, roof, door, pedestrianDoors = [], windows = []) {
@@ -646,4 +655,28 @@ function baseFrame(scene, posts, width, length) {
   const footings = posts.map((post) => ({ x: post.x, z: post.z }))
   const span = acrossX ? width : length
   return { sills, footings, sillProfile: span > 8 ? BEAM_PROFILES[6] : BEAM_PROFILES[5] }
+}
+
+// Kosnici oko otvora: od dovratnika ka nadvratniku ili vencu, pod 45°. Iznad vrata
+// stoje u parapetu između nadvratnika i venca, pa ne smanjuju otvor; kod otvorene
+// strane nadstrešnice silaze 50 cm niz ugaoni stub.
+const KNEE = 0.5
+
+function kneeBraces(openings, span, topAt, point) {
+  const knees = []
+  openings
+    .filter((opening) => opening.full)
+    .forEach((opening) => {
+      const left = Math.max(-span / 2 + INSET, opening.along - opening.width / 2 - JAMB)
+      const right = Math.min(span / 2 - INSET, opening.along + opening.width / 2 + JAMB)
+      const reach = Math.min(KNEE, (right - left) / 4)
+      ;[[left, 1], [right, -1]].forEach(([u, dir]) => {
+        const top = topAt(u) - 0.1
+        const header = FLOOR_LEVEL + opening.height + 0.04
+        const room = opening.open ? reach : Math.min(reach, top - header)
+        if (room < 0.2) return
+        knees.push({ a: point(u, top - room), b: point(u + dir * room, topAt(u + dir * room) - 0.1) })
+      })
+    })
+  return knees
 }
