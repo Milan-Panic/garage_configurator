@@ -111,7 +111,10 @@ export function buildEstimate(scene) {
   const roofBraces = frame.braces.filter((brace) => brace.kind === 'krov')
   // Zidna dijagonala naleže na stubove, krovna na nosače između kojih stoji.
   const rafterOf = (brace) => frame.rafters.find((rafter) => Math.hypot(rafter.a[0] - brace.a[0], rafter.a[1] - brace.a[1], rafter.a[2] - brace.a[2]) < 0.01) ?? frame.rafters[0]
-  if (wallBraces.length) pushCuts(lines, 'Konstrukcija', `Zidna ukrućenja (dijagonale), ${profiles.brace.name}`, lengthsOf(wallBraces), profiles.brace.priceId, plumb(wallBraces))
+  const crossed = wallBraces.some((brace) => brace.pair)
+  if (wallBraces.length) pushCuts(lines, 'Konstrukcija', `${crossed ? 'Zidna ukrućenja u krst (X)' : 'Zidna ukrućenja (dijagonale)'}, ${profiles.brace.name}`, lengthsOf(wallBraces), profiles.brace.priceId, plumb(wallBraces))
+  if (crossed) notes.push('Zidovi su ukrućeni krstom (X): u svakom ukrućenom polju dve dijagonale. Za vetar iz jednog smera radi samo ona koja je zategnuta, pa nijedna ne mora da nosi pritisak. Dijagonale se u preseku spajaju pločicom.')
+  else if (scene.site?.wind === 'exposed') notes.push('Lokacija je izložena vetru. Ukrućenje u krst (X) je sigurnije od jedne dijagonale; bira se u delu Konstrukcija.')
   if (roofBraces.length) pushCuts(lines, 'Konstrukcija', `Krovni spregovi (dijagonale), ${profiles.brace.name}`, lengthsOf(roofBraces), profiles.brace.priceId, against(roofBraces, rafterOf))
   if (frame.sills.length) {
     pushCuts(lines, 'Konstrukcija', `Donji ram, grede na tlu, ${frame.sillProfile.name}`, lengthsOf(frame.sills), frame.sillProfile.priceId)

@@ -104,6 +104,16 @@ export const BASES = [
   { id: 'frame', name: 'Čelični donji ram', detail: 'Grede po obodu i ispod stubova, na betonskim stopama. Nema ploče, pod je tucanik, a objekat može da se premesti.' },
 ]
 
+// Ukrućenje zidova: jedna dijagonala po polju ili krst (Andrijin krst, „X”).
+export const BRACINGS = [
+  { id: 'single', name: 'Jedna dijagonala', detail: 'Jedna kosa šipka u krajnjim poljima zida. Dovoljno za uobičajenu lokaciju.' },
+  { id: 'cross', name: 'Krst (X)', detail: 'Dve dijagonale u krst: za vetar iz bilo kog smera svaka radi samo na zatezanje. Za izložena mesta i duže zidove.' },
+]
+
+export function bracingOf(structure) {
+  return structure?.bracing === 'cross' ? 'cross' : 'single'
+}
+
 export function baseOf(structure) {
   return structure?.base === 'frame' ? 'frame' : 'slab'
 }
@@ -138,6 +148,7 @@ export function normalizeStructure(raw) {
     fabrication: Boolean(source.fabrication),
     // Polje postoji samo za donji ram, da postojeće scene ostanu iste.
     ...(baseOf(source) === 'frame' ? { base: 'frame' } : {}),
+    ...(bracingOf(source) === 'cross' ? { bracing: 'cross' } : {}),
   }
 }
 

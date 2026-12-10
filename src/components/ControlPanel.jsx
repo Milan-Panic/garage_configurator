@@ -43,7 +43,7 @@ import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSour
 import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights'
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
 import { buildEstimate, hingeCount } from '../estimate'
-import { BASES, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, baseOf, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
+import { BASES, BRACINGS, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, baseOf, bracingOf, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
 import { accessLabel, formatDate, projectAccess } from '../billing/entitlements'
 import { useBilling } from '../billing/paymentService'
 import { LockedPreview } from './LockedPreview'
@@ -713,6 +713,14 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
       <Hint>
         Cena i kilogrami su za ovaj objekat i ovu lokaciju: profili, zaštita, izrada i montaža i projekat, po ceniku. Najjeftiniji sistem koji prolazi proveru dobija oznaku „Preporučeno”. Konačan izbor i preseke potvrđuje statičar.
       </Hint>
+      <Segmented
+        label="Ukrućenje zidova"
+        value={bracingOf(structure)}
+        options={BRACINGS.map((entry) => ({ id: entry.id, name: entry.name }))}
+        onChange={(bracing) => setStructure({ bracing })}
+        columns={2}
+      />
+      <Hint>{BRACINGS.find((entry) => entry.id === bracingOf(structure)).detail}</Hint>
       {current.protections.length > 1 && (
         <Segmented
           label="Zaštita od korozije"

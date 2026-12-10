@@ -354,7 +354,7 @@ const OFFER = [
     title: 'Koliko je mesto izloženo vetru?',
     options: () => [
       { id: 'open', label: 'Uobičajeno', hint: 'Naselje, kuće okolo', apply: edit((scene) => ({ ...scene, site: { ...scene.site, wind: 'open' } })), is: (scene) => scene.site.wind === 'open' },
-      { id: 'exposed', label: 'Jako, na otvorenom', hint: 'Brdo, njiva, košava', apply: edit((scene) => ({ ...scene, site: { ...scene.site, wind: 'exposed' } })), is: (scene) => scene.site.wind === 'exposed' },
+      { id: 'exposed', label: 'Jako, na otvorenom', hint: 'Brdo, njiva, košava. Zidovi dobijaju krst (X).', apply: edit((scene) => ({ ...scene, site: { ...scene.site, wind: 'exposed' }, structure: { ...scene.structure, bracing: 'cross' } })), is: (scene) => scene.site.wind === 'exposed' },
     ],
   },
   {

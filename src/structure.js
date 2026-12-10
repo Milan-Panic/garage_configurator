@@ -6,7 +6,7 @@ import { wallFrame } from './layout'
 import { roofGeometry } from './roof'
 import { snowOutOfRange } from './site'
 import { columnCombinations, siteLoads } from './loads'
-import { baseOf, frameSpacingOf, systemOf } from './systems'
+import { baseOf, bracingOf, frameSpacingOf, systemOf } from './systems'
 import { isOpenType } from './buildings'
 import { BEAM_PROFILES, BRACE_PROFILES, POST_PROFILES, RAFTER_PROFILES, checkBeam, checkBeamMoment, checkChord, checkColumn, checkPortal, checkTie, from, HAUNCH_RATIO } from './checks'
 
@@ -187,6 +187,7 @@ export function structureFrame(scene) {
   // Nadstrešnica: prednja i zadnja strana su otvorene celom širinom, pa tu stoje samo
   // ugaoni stubovi, a venac premošćuje otvor. Zidnih pojaseva nema.
   const open = isOpenType(scene.buildingType)
+  const cross = bracingOf(scene.structure) === 'cross'
   if (open) {
     openings.front = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
     openings.back = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
@@ -256,6 +257,8 @@ export function structureFrame(scene) {
       const mid = (bay.a + bay.b) / 2
       const [low, high] = mid <= 0 ? [bay.a, bay.b] : [bay.b, bay.a]
       braces.push({ a: point(low, FLOOR_LEVEL + 0.06), b: point(high, topAt(high) - 0.1), kind: 'zid', wall: id })
+      // Krst: druga dijagonala u istom polju. Za jedan smer vetra radi samo jedna od dve.
+      if (cross) braces.push({ a: point(high, FLOOR_LEVEL + 0.06), b: point(low, topAt(low) - 0.1), kind: 'zid', wall: id, pair: true })
     })
   })
 
@@ -518,7 +521,8 @@ export function structureFrame(scene) {
   }
   const braceForce = wallBraces.reduce((worst, brace) => {
     const facing = brace.wall === 'left' || brace.wall === 'right' ? 'front' : 'left'
-    const count = wallBraces.filter((other) => other.wall === brace.wall).length
+    // Kod krsta za jedan smer vetra radi jedna dijagonala po polju.
+    const count = wallBraces.filter((other) => other.wall === brace.wall && !other.pair).length
     const horizontal = (loads.bracingDesign * endArea(facing)) / 2 / count
     const run = Math.hypot(brace.b[0] - brace.a[0], brace.b[2] - brace.a[2])
     const force = horizontal / Math.max(0.2, run / distance(brace.a, brace.b))
