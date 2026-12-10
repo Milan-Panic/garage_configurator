@@ -363,7 +363,8 @@ const OFFER = [
     title: 'Na čemu da stoji objekat?',
     help: 'Ploča daje ravan pod. Donji ram je jeftiniji jer nema ploče, a objekat posle može da se premesti.',
     options: () => [
-      { id: 'slab', label: 'Na betonskoj ploči', hint: 'Ravan pod, za auto i radionicu', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, base: 'slab' } })), is: (scene) => scene.structure.base !== 'frame' },
+      { id: 'slab', label: 'Na ploči koju već imam', hint: 'Ili je radim sam. Ploča nije u ceni', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, base: 'slab', slabPriced: false } })), is: (scene) => scene.structure.base !== 'frame' && !scene.structure.slabPriced },
+      { id: 'slab-priced', label: 'Na novoj betonskoj ploči', hint: 'Ploča ulazi u cenu', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, base: 'slab', slabPriced: true } })), is: (scene) => scene.structure.base !== 'frame' && scene.structure.slabPriced === true },
       { id: 'frame', label: 'Na čeličnom ramu i stopama', hint: 'Bez ploče, može da se premesti', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, base: 'frame' } })), is: (scene) => scene.structure.base === 'frame' },
     ],
   },

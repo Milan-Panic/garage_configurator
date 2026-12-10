@@ -35,13 +35,14 @@ export function jobsFor(scene) {
     })
   }
   const finishedFloor = scene.floor && scene.floor !== 'beton'
+  const onFrame = scene.structure?.base === 'frame'
   jobs.push({
     skill: 'temelj',
-    title: finishedFloor ? 'Betonska ploča i pod' : 'Betonska ploča',
-    detail: finishedFloor
-      ? 'Ploča i završni pod idu istom majstoru. Upit se šalje samo ako ga ovde uključiš.'
-      : 'Ploča stoji u prikazu. Upit majstoru šalje se samo ako ga ovde uključiš.',
-    send: false,
+    title: onFrame ? 'Betonske stope i tucanik' : finishedFloor ? 'Betonska ploča i pod' : 'Betonska ploča',
+    detail: onFrame
+      ? 'Stope ispod stubova donjeg rama. Upit se šalje samo ako ga ovde uključiš.'
+      : `${finishedFloor ? 'Ploča i završni pod idu istom majstoru. ' : ''}Ploča nije u ceni objekta, osim ako je uključena u delu Objekat. Uključi je ovde i majstor dobija upit sa materijalom za ploču.`,
+    send: Boolean(onFrame || scene.structure?.slabPriced),
   })
   const doors = sceneDoors(scene)
   const industrial = doors.filter((item) => item.style === 'roller' || item.style === 'sectional')

@@ -114,6 +114,10 @@ export function bracingOf(structure) {
   return structure?.bracing === 'cross' ? 'cross' : 'single'
 }
 
+export function slabPriced(structure) {
+  return baseOf(structure) === 'slab' && structure?.slabPriced === true
+}
+
 export function baseOf(structure) {
   return structure?.base === 'frame' ? 'frame' : 'slab'
 }
@@ -149,6 +153,8 @@ export function normalizeStructure(raw) {
     // Polje postoji samo za donji ram, da postojeće scene ostanu iste.
     ...(baseOf(source) === 'frame' ? { base: 'frame' } : {}),
     ...(bracingOf(source) === 'cross' ? { bracing: 'cross' } : {}),
+    // Betonska ploča je podrazumevano van cene: kupci je često rade sami ili je već imaju.
+    ...(source.slabPriced === true ? { slabPriced: true } : {}),
   }
 }
 
