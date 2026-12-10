@@ -89,7 +89,7 @@ export function GarageView({
         <Aim width={width * units} length={length} height={height + rise * 0.5} theta={theta} phi={phi} zoom={zoom} offsetX={offsetX} />
         {yard && <Yard width={width * units} length={length} offsetX={offsetX} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
         <group position={[offsetX, 0, 0]}>
-          <Ground width={width * units} length={length} plain={yard || bare} />
+          <Ground width={width * units} length={length} plain={yard || bare} gravel={scene?.structure?.base === 'frame'} />
         </group>
         <ExplodeProvider on={Boolean(exploded)} instant={STILL}>
         {exploded !== undefined && <CameraPull key={`${width}-${length}-${height}-${units}`} target={center} />}

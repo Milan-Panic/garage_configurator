@@ -97,6 +97,27 @@ export const ENGINEERING_MIN_AREA = 100
 
 export const DEFAULT_STRUCTURE = { system: 'skelet', frameSpacing: 4, protection: 'paint', engineering: false, fabrication: false }
 
+// Na čemu objekat stoji. Donji ram: grede po obodu i poprečno ispod stubova, zavarene
+// u jedan ram koji leži na betonskim stopama, bez ploče, pa objekat može da se premesti.
+export const BASES = [
+  { id: 'slab', name: 'Betonska ploča', detail: 'Ploča 15 cm sa mrežom, stubovi se ankerišu u nju. Ravan, čvrst pod.' },
+  { id: 'frame', name: 'Čelični donji ram', detail: 'Grede po obodu i ispod stubova, na betonskim stopama. Nema ploče, pod je tucanik, a objekat može da se premesti.' },
+]
+
+// Ukrućenje zidova: jedna dijagonala po polju ili krst (Andrijin krst, „X”).
+export const BRACINGS = [
+  { id: 'single', name: 'Jedna dijagonala', detail: 'Jedna kosa šipka u krajnjim poljima zida. Dovoljno za uobičajenu lokaciju.' },
+  { id: 'cross', name: 'Krst (X)', detail: 'Dve dijagonale u krst: za vetar iz bilo kog smera svaka radi samo na zatezanje. Za izložena mesta i duže zidove.' },
+]
+
+export function bracingOf(structure) {
+  return structure?.bracing === 'cross' ? 'cross' : 'single'
+}
+
+export function baseOf(structure) {
+  return structure?.base === 'frame' ? 'frame' : 'slab'
+}
+
 export function systemOf(structure) {
   return SYSTEMS.find((entry) => entry.id === structure?.system) ?? SYSTEMS[0]
 }
@@ -125,6 +146,9 @@ export function normalizeStructure(raw) {
     protection: protectionOf(source).id,
     engineering: Boolean(source.engineering),
     fabrication: Boolean(source.fabrication),
+    // Polje postoji samo za donji ram, da postojeće scene ostanu iste.
+    ...(baseOf(source) === 'frame' ? { base: 'frame' } : {}),
+    ...(bracingOf(source) === 'cross' ? { bracing: 'cross' } : {}),
   }
 }
 

@@ -6,7 +6,7 @@ import { wallFrame } from './layout'
 import { roofGeometry } from './roof'
 import { snowOutOfRange } from './site'
 import { columnCombinations, siteLoads } from './loads'
-import { frameSpacingOf, systemOf } from './systems'
+import { baseOf, bracingOf, frameSpacingOf, systemOf } from './systems'
 import { isOpenType } from './buildings'
 import { BEAM_PROFILES, BRACE_PROFILES, POST_PROFILES, RAFTER_PROFILES, checkBeam, checkBeamMoment, checkChord, checkColumn, checkPortal, checkTie, from, HAUNCH_RATIO } from './checks'
 
@@ -187,6 +187,7 @@ export function structureFrame(scene) {
   // Nadstrešnica: prednja i zadnja strana su otvorene celom širinom, pa tu stoje samo
   // ugaoni stubovi, a venac premošćuje otvor. Zidnih pojaseva nema.
   const open = isOpenType(scene.buildingType)
+  const cross = bracingOf(scene.structure) === 'cross'
   if (open) {
     openings.front = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
     openings.back = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
@@ -202,6 +203,7 @@ export function structureFrame(scene) {
   const braces = []
   const headers = []
   const unbraced = []
+  const stiffened = []
   const girtRows = open ? 0 : Math.max(1, Math.ceil(height / GIRT_SPACING) - 1)
   const marksByWall = {}
 
@@ -251,11 +253,21 @@ export function structureFrame(scene) {
       })
 
     const bays = bracedBays(marks, openings[id], span, wind >= 0.9 ? 1 : 0)
-    if (bays.length === 0 && !openings[id].some((opening) => opening.open)) unbraced.push(id)
+    // Zid bez slobodnog polja za dijagonalu: dovratnici i nadvratnik (ili venac iznad
+    // otvorene strane) čine krut ram, a kosnici u gornjim uglovima otvora ga ukrućuju.
+    if (bays.length === 0) {
+      const added = kneeBraces(openings[id], span, topAt, point)
+      if (added.length) {
+        added.forEach((knee) => braces.push({ ...knee, kind: 'kosnik', wall: id }))
+        stiffened.push(id)
+      } else unbraced.push(id)
+    }
     bays.forEach((bay) => {
       const mid = (bay.a + bay.b) / 2
       const [low, high] = mid <= 0 ? [bay.a, bay.b] : [bay.b, bay.a]
       braces.push({ a: point(low, FLOOR_LEVEL + 0.06), b: point(high, topAt(high) - 0.1), kind: 'zid', wall: id })
+      // Krst: druga dijagonala u istom polju. Za jedan smer vetra radi samo jedna od dve.
+      if (cross) braces.push({ a: point(high, FLOOR_LEVEL + 0.06), b: point(low, topAt(low) - 0.1), kind: 'zid', wall: id, pair: true })
     })
   })
 
@@ -518,7 +530,8 @@ export function structureFrame(scene) {
   }
   const braceForce = wallBraces.reduce((worst, brace) => {
     const facing = brace.wall === 'left' || brace.wall === 'right' ? 'front' : 'left'
-    const count = wallBraces.filter((other) => other.wall === brace.wall).length
+    // Kod krsta za jedan smer vetra radi jedna dijagonala po polju.
+    const count = wallBraces.filter((other) => other.wall === brace.wall && !other.pair).length
     const horizontal = (loads.bracingDesign * endArea(facing)) / 2 / count
     const run = Math.hypot(brace.b[0] - brace.a[0], brace.b[2] - brace.a[2])
     const force = horizontal / Math.max(0.2, run / distance(brace.a, brace.b))
@@ -577,7 +590,8 @@ export function structureFrame(scene) {
     ok: main && members.every((member) => member.check.ok) && !outOfRange,
   }
 
-  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing }
+  const base = baseFrame(scene, posts, width, length)
+  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, stiffened, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing, ...base }
 }
 
 export function structurePosts(dimensions, roof, door, pedestrianDoors = [], windows = []) {
@@ -615,4 +629,54 @@ function distance(a, b) {
 
 function roundCut(value) {
   return Math.ceil(value * 20 - 1e-9) / 20
+}
+
+// Donji ram: obodne grede na tlu i poprečne grede između naspramnih stubova dužih
+// zidova, a ispod svakog stuba betonska stopa. Bez donjeg rama je prazno.
+export const SILL_Y = 0.06
+export const FOOTING = { size: 0.4, depth: 0.8 }
+
+function baseFrame(scene, posts, width, length) {
+  if (baseOf(scene.structure) !== 'frame') return { sills: [], footings: [], sillProfile: null }
+  const x = width / 2 - INSET
+  const z = length / 2 - INSET
+  const ring = [[-x, z], [x, z], [x, -z], [-x, -z]]
+  const sills = ring.map((start, index) => {
+    const end = ring[(index + 1) % 4]
+    return { a: [start[0], SILL_Y, start[1]], b: [end[0], SILL_Y, end[1]] }
+  })
+  // Poprečne grede idu preko kraćeg raspona, od stuba do naspramnog stuba.
+  const acrossX = width <= length
+  const along = acrossX ? z : x
+  const marks = [...new Set(posts.map((post) => Math.round((acrossX ? post.z : post.x) * 100) / 100))].filter((value) => Math.abs(value) < along - 0.2)
+  marks.forEach((value) => {
+    sills.push(acrossX ? { a: [-x, SILL_Y, value], b: [x, SILL_Y, value] } : { a: [value, SILL_Y, -z], b: [value, SILL_Y, z] })
+  })
+  const footings = posts.map((post) => ({ x: post.x, z: post.z }))
+  const span = acrossX ? width : length
+  return { sills, footings, sillProfile: span > 8 ? BEAM_PROFILES[6] : BEAM_PROFILES[5] }
+}
+
+// Kosnici oko otvora: od dovratnika ka nadvratniku ili vencu, pod 45°. Iznad vrata
+// stoje u parapetu između nadvratnika i venca, pa ne smanjuju otvor; kod otvorene
+// strane nadstrešnice silaze 50 cm niz ugaoni stub.
+const KNEE = 0.5
+
+function kneeBraces(openings, span, topAt, point) {
+  const knees = []
+  openings
+    .filter((opening) => opening.full)
+    .forEach((opening) => {
+      const left = Math.max(-span / 2 + INSET, opening.along - opening.width / 2 - JAMB)
+      const right = Math.min(span / 2 - INSET, opening.along + opening.width / 2 + JAMB)
+      const reach = Math.min(KNEE, (right - left) / 4)
+      ;[[left, 1], [right, -1]].forEach(([u, dir]) => {
+        const top = topAt(u) - 0.1
+        const header = FLOOR_LEVEL + opening.height + 0.04
+        const room = opening.open ? reach : Math.min(reach, top - header)
+        if (room < 0.2) return
+        knees.push({ a: point(u, top - room), b: point(u + dir * room, topAt(u + dir * room) - 0.1) })
+      })
+    })
+  return knees
 }

@@ -37,7 +37,9 @@ export function levelQuotes(scene, quote, total) {
   const standard = add(base, assembly)
 
   const turnkeyParts = [
-    { name: quote.temelj ? 'Rad na betonskoj ploči' : 'Betonska ploča, materijal i rad', span: perArea(quote.temelj ? EXTRA_COSTS.slabWork : EXTRA_COSTS.slabFull) },
+    structure.base === 'frame'
+      ? { name: 'Iskop i betoniranje stopa', span: perArea(EXTRA_COSTS.footingWork) }
+      : { name: quote.temelj ? 'Rad na betonskoj ploči' : 'Betonska ploča, materijal i rad', span: perArea(quote.temelj ? EXTRA_COSTS.slabWork : EXTRA_COSTS.slabFull) },
     { name: 'Iskop i priprema terena', span: perArea(EXTRA_COSTS.ground) },
     { name: 'Prevoz materijala', span: EXTRA_COSTS.transport },
   ]
@@ -54,12 +56,12 @@ export function levelQuotes(scene, quote, total) {
     osnovni: {
       span: base,
       includes: ['Sav materijal po crtežu'],
-      excludes: ['Montaža', 'Betonska ploča i teren', 'Prevoz', 'Papiri u opštini'],
+      excludes: ['Montaža', 'Temelj i teren', 'Prevoz', 'Papiri u opštini'],
     },
     standard: {
       span: standard,
       includes: ['Sav materijal po crtežu', structure.fabrication ? 'Izrada konstrukcije i montaža omotača i vrata' : 'Montaža celog objekta'],
-      excludes: ['Betonska ploča i teren', 'Prevoz', 'Papiri u opštini'],
+      excludes: ['Temelj i teren', 'Prevoz', 'Papiri u opštini'],
     },
     kljuc: {
       span: turnkey,
