@@ -365,7 +365,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
               </p>
             </div>
           </div>
-          <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+          <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <table aria-label="Okvirna cena po poslovima" className="w-full self-start text-left tabular-nums">
               <tbody>
                 {jobs.map((job) => (
@@ -398,7 +398,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
             </aside>
           </div>
           {/* Šta je u ceni i šta nije, a pored toga sam čelični skelet koji je u ceni. */}
-          <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/15 sm:p-6">
               <CostBox scene={shown} quote={quote} tone="dark" wide />
             </div>
