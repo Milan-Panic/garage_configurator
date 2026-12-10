@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { FLOOR_LEVEL, PANEL_THICKNESS } from '../config'
 import { wallFrame, wallPanels } from '../layout'
 import { structureFrame } from '../structure'
+import { isOpenType } from '../buildings'
 import { Canopy } from './Canopy'
 import { GarageDoor } from './GarageDoor'
 import { PatternMesh } from './PatternMesh'
@@ -17,6 +18,8 @@ const WALL_IDS = ['front', 'back', 'left', 'right']
 const STEEL = { color: '#b4532a', roughness: 0.55, metalness: 0.35 }
 // Ukrućenja su druge boje da se u skeletu odmah vide.
 const BRACE = { color: '#eab308', roughness: 0.5, metalness: 0.35 }
+// Kod nadstrešnice se čelik vidi, pa je ofarban u antracit, i ukrućenja isto.
+const PAINTED = { color: '#3a3f44', roughness: 0.5, metalness: 0.45 }
 
 export function Garage({
   width,
@@ -39,9 +42,13 @@ export function Garage({
   xray = false,
   hideRoof = false,
   lining = null,
+  bare = false,
+  buildingType,
 }) {
   const dimensions = useMemo(() => ({ width, length, height }), [width, length, height])
   const exploded = useExploded()
+  // Nadstrešnica nema zidove, pa joj se skelet uvek vidi.
+  const open = isOpenType(buildingType ?? scene?.buildingType)
   // Glavna i dodatna vrata, svaka sa svojim materijalom (dodatna kao glavna kad tip to dozvoljava).
   const doors = useMemo(() => {
     const list = door && door.style !== 'none' ? [{ door, material: doorMaterial }] : []
@@ -51,9 +58,12 @@ export function Garage({
     })
     return list
   }, [door, doorMaterial, extraDoors])
+  const frame = <Structure dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} buildingType={buildingType ?? scene?.buildingType} painted={open && !bare && !exploded && !xray} />
+  // Samo čelični skelet, bez lima i krova (slika konstrukcije).
+  if (bare) return <group>{frame}</group>
   return (
     <group>
-      {!xray && !exploded && (lining?.walls || lining?.roof) && (
+      {!open && !xray && !exploded && (lining?.walls || lining?.roof) && (
         <Lining
           dimensions={dimensions}
           roof={roof}
@@ -63,7 +73,7 @@ export function Garage({
           openingsFor={(id) => wallOpenings(id, windows, pedestrianDoors, doors)}
         />
       )}
-      {WALL_IDS.map((id) => (
+      {!open && WALL_IDS.map((id) => (
         <Drift key={id} dir={outward(id, dimensions)} distance={1.5} delay={0.12}>
         <Wall
           id={id}
@@ -98,7 +108,7 @@ export function Garage({
           />
         </Drift>
       )}
-      {(xray || exploded) && <Structure dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} />}
+      {(open || xray || exploded) && frame}
     </group>
   )
 }
@@ -156,17 +166,18 @@ function wallOpenings(id, windows, pedestrians, doors) {
 }
 
 // Čelični skelet iz računice: isti model koji estimate.js broji.
-function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure }) {
+function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType, painted = false }) {
   const frame = useMemo(
-    () => structureFrame({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure }),
-    [dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure],
+    () => structureFrame({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType }),
+    [dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType],
   )
-  const lines = (segments, thickness, tone = STEEL) =>
+  const steel = painted ? PAINTED : STEEL
+  const lines = (segments, thickness, tone = steel) =>
     segments.map((segment, index) => <Bar key={index} from={segment.a} to={segment.b} thickness={thickness} {...tone} />)
   return (
     <group>
       {frame.posts.map((post) => (
-        <Box key={`${post.x}-${post.z}`} position={[post.x, FLOOR_LEVEL + post.height / 2, post.z]} size={[0.08, post.height, 0.08]} {...STEEL} />
+        <Box key={`${post.x}-${post.z}`} position={[post.x, FLOOR_LEVEL + post.height / 2, post.z]} size={[0.08, post.height, 0.08]} {...steel} />
       ))}
       <group>{lines(frame.plates, [0.06, 0.06])}</group>
       <group>{lines(frame.girts, [0.04, 0.04])}</group>
@@ -177,7 +188,7 @@ function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, window
       <group>{lines(frame.kings, [0.04, 0.04])}</group>
       <group>{lines(frame.chords, [0.04, 0.08])}</group>
       <group>{lines(frame.webs, [0.03, 0.03])}</group>
-      <group>{lines(frame.braces, [0.04, 0.04], BRACE)}</group>
+      <group>{lines(frame.braces, [0.04, 0.04], painted ? PAINTED : BRACE)}</group>
     </group>
   )
 }

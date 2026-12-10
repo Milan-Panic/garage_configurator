@@ -84,7 +84,9 @@ export function costBreakdown(scene, quote = {}) {
   extras.push(
     structure.engineering
       ? { name: 'Takse za rešenje u opštini', span: EXTRA_COSTS.permitFees, note: 'Zavisi od opštine.' }
-      : { name: 'Projekat i rešenje u opštini', span: EXTRA_COSTS.permit, note: 'Za zatvoren objekat obično treba rešenje po čl. 145. Zavisi od opštine.' },
+      : scene.buildingType === 'nadstresnica'
+        ? { name: 'Projekat i rešenje u opštini', span: EXTRA_COSTS.permit, note: 'Nadstrešnica do 20 m² je uz uslove izuzeta od akta, a veća traži rešenje. Zavisi od opštine.' }
+        : { name: 'Projekat i rešenje u opštini', span: EXTRA_COSTS.permit, note: 'Za zatvoren objekat obično treba rešenje po čl. 145. Zavisi od opštine.' },
   )
   return { included, extras }
 }

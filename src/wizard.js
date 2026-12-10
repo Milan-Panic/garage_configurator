@@ -6,9 +6,11 @@ import { normalizeScene } from './scene'
 import { PLACES } from './site'
 import { SERVICE_LEVELS } from './levels'
 import { systemOf } from './systems'
+import { isOpenType } from './buildings'
 
 export const PURPOSES = [
   { id: 'auto', name: 'Auto ili kombi' },
+  { id: 'carport', name: 'Auto pod nadstrešnicu' },
   { id: 'alat', name: 'Alat, bicikle, baštu' },
   { id: 'radionica', name: 'Radionicu ili hobi' },
   { id: 'servis', name: 'Auto-servis' },
@@ -19,6 +21,7 @@ export const PURPOSES = [
 ]
 
 const DETAILS = {
+  carport: { question: 'Kakva nadstrešnica?', options: [['carport-jedno-auto', 'Za jedno auto'], ['carport-dva-auta', 'Za dva auta'], ['carport-solar', 'Sa solarnim panelima i punjačem'], ['carport-dvovodni', 'Na dve vode, kao kuća'], ['carport-kamper', 'Visoka, za kamper ili kombi']] },
   auto: { question: 'Koliko vozila?', options: [['garaza-jedan-auto', 'Jedno'], ['garaza-dva-auta', 'Dva'], ['garaza-i-nadstresnica', 'Jedno u garaži, jedno pod nadstrešnicom'], ['garaza-kombi', 'Kombi ili kamper'], ['garaza-motori', 'Motor i bicikli']] },
   alat: { question: 'Koliko prostora treba?', options: [['ostava-alat', 'Malo, za alat i kosilicu'], ['ostava-bicikli', 'Za bicikle, gume i kutije'], ['ostava-zimnica', 'Za zimnicu i zamrzivač'], ['drvarnica', 'Za drva']] },
   radionica: { question: 'Kakva radionica?', options: [['hobi-radionica', 'Hobi, za vikend'], ['garaza-radionica', 'Garaža i radionica zajedno'], ['stolarska-radionica', 'Stolarska'], ['bravarska-radionica', 'Bravarska'], ['atelje', 'Atelje ili hobi soba']] },
@@ -30,6 +33,8 @@ const DETAILS = {
 }
 
 const LEAFLESS = ['none', 'opening']
+// Nadstrešnica nema zidove, pa pitanja o zidovima, vratima i prozorima preskače.
+const open = (draft) => isOpenType(draft.scene.buildingType)
 
 // Pomoćnici: menjaju scenu i vraćaju nacrt sa normalizovanom scenom.
 const edit = (fn) => (draft) => ({ ...draft, scene: normalizeScene(fn(draft.scene)) })
@@ -131,6 +136,7 @@ const BASICS = [
   {
     id: 'look',
     short: 'Izgled',
+    skip: open,
     title: 'Kakav izgled zidova voliš?',
     help: 'Paneli imaju izolaciju u sebi, pa je unutra toplije leti i zimi.',
     options: () => [
@@ -156,6 +162,7 @@ const COMFORT = [
   {
     id: 'winter',
     short: 'Zima',
+    skip: open,
     title: 'Da li ćeš boraviti unutra zimi?',
     help: 'Izolacija čuva toplotu i sprečava kondenz, da sa lima ne kaplje na auto i alat.',
     options: () => [
@@ -212,6 +219,7 @@ const COMFORT = [
   {
     id: 'light',
     short: 'Prozori',
+    skip: open,
     title: 'Koliko dnevnog svetla?',
     options: () => [
       { id: 'none', label: 'Bez prozora', hint: 'Najsigurnije za alat', apply: edit((scene) => ({ ...scene, windows: windowsFor('none', scene) })), is: (scene) => scene.windows.length === 0 },
@@ -228,6 +236,7 @@ const EXTRAS = [
   {
     id: 'walkin',
     short: 'Ulaz',
+    skip: open,
     title: 'Treba li mala vrata za ljude?',
     help: 'Da ne dižeš velika vrata svaki put kad uzimaš alat.',
     options: () => [
@@ -243,6 +252,7 @@ const EXTRAS = [
   {
     id: 'canopy',
     short: 'Nadstrešnica',
+    skip: open,
     title: 'Nadstrešnica uz objekat?',
     options: () => [
       { id: 'none', label: 'Ne treba', apply: edit((scene) => ({ ...scene, canopy: { ...scene.canopy, enabled: false } })), is: (scene) => !scene.canopy.enabled },
@@ -280,6 +290,7 @@ const EXTRAS = [
   {
     id: 'air',
     short: 'Provetravanje',
+    skip: open,
     title: 'Kako da se provetrava?',
     help: 'Auspuh, farba i vlaga traže promaju.',
     options: () => [

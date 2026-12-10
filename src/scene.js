@@ -3,7 +3,7 @@ import { DEFAULT_MATERIALS, DOOR_MATERIALS, FLOOR_FINISHES, FRAME_COLORS, INSULA
 import { CAR_COLORS, CAR_PRESETS, FURNITURE_TYPES, WINDOW_TYPES, WALL_IDS, clampCar, clampDoor, clampFurniture, clampPedestrian, clampWindow, defaultDoorSize } from './layout'
 import { initialRoof, normalizeRoof } from './roof'
 import { normalizeRooms } from './rooms'
-import { BUILDING_TYPES, DEFAULT_CANOPY, DEFAULT_ELECTRIC, VENTILATION_OPTIONS, normalizeCanopy, normalizeElectric, normalizeUnits } from './buildings'
+import { BUILDING_TYPES, DEFAULT_CANOPY, isOpenType, DEFAULT_ELECTRIC, VENTILATION_OPTIONS, normalizeCanopy, normalizeElectric, normalizeUnits } from './buildings'
 import { DEFAULT_SITE, normalizeSite } from './site'
 import { DEFAULT_SKYLIGHTS, normalizeSkylights } from './skylights'
 import { DEFAULT_STRUCTURE, normalizeStructure } from './systems'
@@ -172,7 +172,7 @@ export function normalizeScene(raw) {
       ),
   )
 
-  return {
+  const result = {
     dimensions,
     ...materials,
     windows,
@@ -198,6 +198,23 @@ export function normalizeScene(raw) {
     level: normalizeLevel(source.level),
     // Odgovori iz čarobnjaka; polje postoji samo kad ih ima, da prazne scene ostanu iste.
     ...briefOf(source.brief),
+  }
+  return isOpenType(result.buildingType) ? openScene(result) : result
+}
+
+// Nadstrešnica nema zidove: bez vrata, prozora, pešačkih vrata, prostorija i izolacije.
+function openScene(scene) {
+  return {
+    ...scene,
+    // Sleme uzduž, da i krov na dve vode naleže na bočne strane, a ne na otvoren ulaz.
+    roof: scene.roof.kind === 'duo' ? { ...scene.roof, ridge: 'length' } : scene.roof,
+    door: { ...scene.door, style: 'none', motor: false, wicket: false },
+    extraDoors: [],
+    windows: [],
+    pedestrianDoors: [],
+    rooms: [],
+    insulation: 'none',
+    ventilation: 'none',
   }
 }
 

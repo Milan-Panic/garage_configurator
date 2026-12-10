@@ -45,6 +45,10 @@ export function GarageView({
   autoRotateSpeed = 0.6,
   // Rastavljen prikaz (krov gore, zidovi u stranu, skelet u sredini); undefined = bez te mogućnosti.
   exploded,
+  // Samo čelični skelet, bez lima, krova i opreme.
+  bare = false,
+  // Vrsta objekta kad nema cele scene (nadstrešnica se crta bez zidova).
+  buildingType,
 }) {
   const { width, length, height } = dimensions
   const units = scene?.units || 1
@@ -85,7 +89,7 @@ export function GarageView({
         <Aim width={width * units} length={length} height={height + rise * 0.5} theta={theta} phi={phi} zoom={zoom} offsetX={offsetX} />
         {yard && <Yard width={width * units} length={length} offsetX={offsetX} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
         <group position={[offsetX, 0, 0]}>
-          <Ground width={width * units} length={length} plain={yard} />
+          <Ground width={width * units} length={length} plain={yard || bare} />
         </group>
         <ExplodeProvider on={Boolean(exploded)} instant={STILL}>
         {exploded !== undefined && <CameraPull key={`${width}-${length}-${height}-${units}`} target={center} />}
@@ -109,19 +113,21 @@ export function GarageView({
           structure={scene?.structure}
           hideRoof={hideRoof}
           lining={liningOf(scene, wallMaterial, roofMaterial)}
+          bare={bare}
+          buildingType={buildingType ?? scene?.buildingType}
         />
-        {pedestrianDoors.map((item) => (
+        {!bare && pedestrianDoors.map((item) => (
           <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
             <PedestrianDoor item={item} dimensions={dimensions} selected={false} onSelect={noop} onChange={noop} />
           </Drift>
         ))}
-        {windows.map((item) => (
+        {!bare && windows.map((item) => (
           <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
             <StaticWindow item={item} dimensions={dimensions} />
           </Drift>
         ))}
         </ExplodeProvider>
-        <SceneExtras scene={scene} openTop={hideRoof} interior={interior} />
+        {!bare && <SceneExtras scene={scene} openTop={hideRoof} interior={interior} />}
         {(orbit || autoRotate) && (
           <OrbitControls enablePan={false} enableZoom={false} enableRotate={orbit} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} maxPolarAngle={Math.PI / 2.05} makeDefault />
         )}
