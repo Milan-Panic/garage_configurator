@@ -36,7 +36,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react'
-import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_PLACEMENTS, CANOPY_SIDES, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan, recommendedLights } from '../buildings'
+import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_PLACEMENTS, CANOPY_SIDES, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan, isOpenType, recommendedLights } from '../buildings'
 import { canopyFrame } from '../canopy'
 import { taskSpots } from '../electric'
 import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSource } from '../site'
@@ -373,6 +373,8 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
       buildingType: type.id,
       electric: type.electric ? { ...scene.electric, ...type.electric } : scene.electric,
       insulation: type.insulation ?? scene.insulation,
+      // Iz nadstrešnice u zatvoren objekat: vraćaju se garažna vrata.
+      ...(isOpenType(scene.buildingType) && !type.open ? { door: { ...scene.door, style: 'sectional' } } : {}),
     })
     applySize(type.sizes[0])
   }

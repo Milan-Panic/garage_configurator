@@ -46,6 +46,19 @@ const SAMPLES = [
     }),
   },
   {
+    name: 'Nadstrešnica za dva auta',
+    type: 'Nadstrešnica',
+    object: 'nadstrešnicu',
+    tag: 'Stubovi i krov, bez zidova',
+    scene: normalizeScene({
+      ...initialScene,
+      buildingType: 'nadstresnica',
+      dimensions: { width: 5.8, length: 5.5, height: 2.4 },
+      roofMaterialId: 'krov-trapez-antracit',
+      roof: { kind: 'mono', pitch: 5, fall: 'back', ridge: 'length' },
+    }),
+  },
+  {
     name: 'Ostava u dvorištu',
     type: 'Ostava',
     object: 'ostavu',
@@ -225,14 +238,14 @@ export function HomePage({ onStartFrom, onQuiz }) {
           </p>
 
           <div className="mt-8 max-w-[34rem] space-y-5">
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-300/60 p-1 sm:grid-cols-4" role="group" aria-label="Vrsta objekta">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-300/60 p-1 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Vrsta objekta">
               {SAMPLES.map((entry, index) => (
                 <button
                   key={entry.type}
                   type="button"
                   aria-pressed={index === pick}
                   onClick={() => choose(index)}
-                  className={`rounded-md px-3 py-2 text-[15px] font-semibold transition-colors ${
+                  className={`rounded-md px-2 py-2 text-sm font-semibold transition-colors sm:text-[15px] ${
                     index === pick ? 'bg-stone-900 text-white' : 'text-stone-700 hover:bg-white/70'
                   }`}
                 >
@@ -331,7 +344,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
             {/* Isti izbor kao na vrhu strane: menja i 3D prikaz gore. */}
             <div>
               <p className="text-xs font-semibold text-stone-400">Računica za</p>
-              <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1 sm:grid-cols-4" role="group" aria-label="Objekat za računicu">
+              <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-white/10 p-1 sm:grid-cols-5" role="group" aria-label="Objekat za računicu">
                 {SAMPLES.map((entry, index) => (
                   <button
                     key={entry.type}
@@ -384,9 +397,20 @@ export function HomePage({ onStartFrom, onQuiz }) {
               )}
             </aside>
           </div>
-          {/* Šta je u ceni i šta nije: preko cele širine, ispod zbira. */}
-          <div className="mt-10 rounded-xl bg-white/5 p-4 ring-1 ring-white/15 sm:p-6">
-            <CostBox scene={shown} quote={quote} tone="dark" wide />
+          {/* Šta je u ceni i šta nije, a pored toga sam čelični skelet koji je u ceni. */}
+          <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/15 sm:p-6">
+              <CostBox scene={shown} quote={quote} tone="dark" wide />
+            </div>
+            <figure className="flex flex-col overflow-hidden rounded-xl bg-white text-stone-950">
+              <GarageView {...viewProps(shown)} scene={shown} bare theta={0.75} phi={1.1} zoom={1.05} orbit autoRotate={!STILL} autoRotateSpeed={0.7} background="#f5f5f4" className="h-64 w-full flex-1 cursor-grab active:cursor-grabbing" />
+              <figcaption className="border-t border-stone-200 px-4 py-3">
+                <p className="font-display text-lg leading-tight font-bold">Konstrukcija koja je u ceni</p>
+                <p className="mt-1 text-sm leading-snug text-stone-600">
+                  {sample.type} {fmt(shown.dimensions.width)} × {fmt(shown.dimensions.length)} × {fmt(shown.dimensions.height)} m: {facts.map((fact) => `${fact.value} ${fact.label}`).slice(0, 2).join(', ')}. Isti skelet bravar dobija sa spiskom rezanja.
+                </p>
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -400,7 +424,7 @@ export function HomePage({ onStartFrom, onQuiz }) {
                 Čarobnjak pita ono što bi pitao majstor, ali bez stručnih reči. Uz svaki odgovor vidiš koliko menja cenu, a posle svakog nivoa biraš da li otvaraš objekat ili ideš u detalje.
               </p>
               <p className="mt-7 font-semibold text-stone-950">Šta želiš da smestiš?</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {PURPOSES.map((entry) => (
                   <button
                     key={entry.id}
@@ -677,6 +701,7 @@ function viewProps(scene) {
     gutters: scene.gutters !== false,
     pedestrianDoors: scene.pedestrianDoors || [],
     canopy: scene.canopy,
+    buildingType: scene.buildingType,
     theta: 0.6,
   }
 }

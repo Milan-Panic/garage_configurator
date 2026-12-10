@@ -141,6 +141,18 @@ export const BUILDING_TYPES = [
     ],
   },
   {
+    id: 'nadstresnica',
+    name: 'Nadstrešnica',
+    detail: 'Bez zidova, za auta',
+    // Otvoren objekat: samo stubovi i krov. Zidovi, vrata, prozori i izolacija se ne crtaju i ne računaju.
+    open: true,
+    sizes: [
+      { id: 'jedno', name: 'Jedno vozilo', dimensions: { width: 3.2, length: 5.5, height: 2.4 } },
+      { id: 'dva', name: 'Dva vozila', dimensions: { width: 5.8, length: 5.5, height: 2.4 } },
+      { id: 'tri', name: 'Tri vozila', dimensions: { width: 8.4, length: 5.5, height: 2.5 } },
+    ],
+  },
+  {
     id: 'magacin',
     name: 'Magacin',
     detail: 'Roba i palete',
@@ -155,6 +167,11 @@ export const BUILDING_TYPES = [
 
 export function buildingType(id) {
   return BUILDING_TYPES.find((entry) => entry.id === id) ?? BUILDING_TYPES[0]
+}
+
+// Objekat bez zidova (nadstrešnica za auta).
+export function isOpenType(id) {
+  return BUILDING_TYPES.some((entry) => entry.id === id && entry.open)
 }
 
 // Nadstrešnica ne može da bude duža od zida uz koji stoji.

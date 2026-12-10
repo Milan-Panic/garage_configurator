@@ -1,5 +1,5 @@
 import { sceneDoors, sideRoom } from './doors'
-import { CANOPY_FREE_AREA, LIGHT_FIXTURES, canopySpan } from './buildings'
+import { CANOPY_FREE_AREA, LIGHT_FIXTURES, canopySpan, isOpenType } from './buildings'
 import { CANOPY_STANDARD, canopyFrame, heavierThan } from './canopy'
 import { findCollisions } from './collide'
 import { electricLayout, taskSpots } from './electric'
@@ -66,7 +66,7 @@ export function buildEstimate(scene) {
   pushCuts(lines, 'Konstrukcija', `Venci, ${profiles.plate.name}`, plates, profiles.plate.priceId, plateEnds)
   const girts = []
   for (let row = 0; row < frame.girtRows; row += 1) girts.push(dimensions.width, dimensions.width, dimensions.length, dimensions.length)
-  pushCuts(lines, 'Konstrukcija', `Zidni pojasevi, ${profiles.girt.name}`, girts, profiles.girt.priceId)
+  if (girts.length) pushCuts(lines, 'Konstrukcija', `Zidni pojasevi, ${profiles.girt.name}`, girts, profiles.girt.priceId)
   if (frame.headers.length) {
     pushCuts(lines, 'Konstrukcija', `Nadvratnici, ${profiles.header.name}`, lengthsOf(frame.headers), profiles.header.priceId)
   }
@@ -175,9 +175,12 @@ export function buildEstimate(scene) {
 
   pushProtection(lines, notes, warnings, scene, sizing)
 
-  const wallNet = pushWallCover(lines, notes, scene, geometry)
+  // Nadstrešnica nema zidnu oblogu ni izolaciju, samo skelet i krov.
+  const open = isOpenType(scene.buildingType)
+  const wallNet = open ? 0 : pushWallCover(lines, notes, scene, geometry)
   pushRoofCover(lines, notes, warnings, scene, metrics)
-  pushInsulation(lines, notes, scene, wallNet, metrics)
+  if (!open) pushInsulation(lines, notes, scene, wallNet, metrics)
+  else notes.push('Nadstrešnica je otvorena sa svih strana: napred i pozadi venac premošćuje celu širinu, a dijagonale stoje u bočnim stranama. Poprečnu krutost daju kruti spojevi stuba i venca ili kosnici u uglovima, što potvrđuje statičar.')
   if (scene.gutters !== false) pushDrainage(lines, dimensions, metrics)
   pushFoundation(lines, dimensions)
   pushFloor(lines, dimensions, scene.floor)

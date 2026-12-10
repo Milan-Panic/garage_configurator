@@ -172,7 +172,7 @@ export function StartQuiz({ start, onPick, onClose }) {
                 </p>
                 <h2 className="font-display mt-1 text-2xl leading-tight font-bold text-stone-950">{textOf(question.title, draft)}</h2>
                 {question.help && <p className="mt-1.5 text-sm text-stone-600">{question.help}</p>}
-                <div className={`mt-4 grid gap-2 ${draft.scene ? 'sm:grid-cols-2' : 'sm:grid-cols-2 md:grid-cols-4'}`}>
+                <div className={`mt-4 grid gap-2 ${draft.scene ? 'sm:grid-cols-2' : 'sm:grid-cols-2 md:grid-cols-3'}`}>
                   {options.map((option) => (
                     <Choice key={option.id} option={option} draft={draft} onClick={() => choose(option)} />
                   ))}

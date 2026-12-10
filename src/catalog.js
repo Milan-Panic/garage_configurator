@@ -5,7 +5,7 @@ import { initialScene, normalizeScene } from './scene'
 
 export const CATEGORIES = [
   { id: 'garaze', name: 'Garaže' },
-  { id: 'nadstresnice', name: 'Sa nadstrešnicom' },
+  { id: 'nadstresnice', name: 'Nadstrešnice za auta' },
   { id: 'ostave', name: 'Ostave i šupe' },
   { id: 'radionice', name: 'Radionice' },
   { id: 'servis', name: 'Auto-servis' },
@@ -99,6 +99,42 @@ const RAW = [
     name: 'Garaža sa punjačem za električni auto',
     description: 'Zidni punjač od 7,4 kW, a pored garaže solarni carport koji puni auto. Sve je već u računici.',
     scene: { buildingType: 'garaza', dimensions: { width: 4, length: 6.5, height: 2.6 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'sekcijska-antracit', insulation: 'full', roof: { kind: 'mono', pitch: 5, fall: 'back' }, door: { style: 'sectional', wall: 'front', along: 0, width: 2.6, height: 2.2, motor: true }, car: car('suv', 0, 0.3, CAR_COLORS[2]), electric: { enabled: true, sockets: 4, lights: 3, charger: 'charger' } },
+  },
+  // Nadstrešnice za auta: samo stubovi i krov, bez zidova.
+  {
+    id: 'carport-jedno-auto',
+    category: 'nadstresnice',
+    name: 'Nadstrešnica za jedan auto',
+    description: 'Četiri ugaona stuba i stubovi sa strane na 2 m, krov od providne ploče. Auto ostaje suv, a krov propušta dnevno svetlo.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 3.2, length: 5.5, height: 2.4 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'svetlosna-ploca', roof: { kind: 'mono', pitch: 7, fall: 'back' }, car: car('sedan', 0, 0.1, CAR_COLORS[4]) },
+  },
+  {
+    id: 'carport-dva-auta',
+    category: 'nadstresnice',
+    name: 'Nadstrešnica za dva auta',
+    description: 'Krov od trapeznog lima u antracitu, napred i pozadi bez stubova, pa se ulazi celom širinom.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 5.8, length: 5.5, height: 2.4 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', roof: { kind: 'mono', pitch: 5, fall: 'back' }, car: car('suv', -1.4, 0.1, CAR_COLORS[3]), electric: { enabled: true, sockets: 1, lights: 2, floods: 1 } },
+  },
+  {
+    id: 'carport-solar',
+    category: 'nadstresnice',
+    name: 'Solarna nadstrešnica sa punjačem',
+    description: 'Paneli od 6 kW na krovu pune auto preko zidnog punjača. Krov ima nagib 10°, da paneli bolje hvataju sunce.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 5.8, length: 5.5, height: 2.6 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', roof: { kind: 'mono', pitch: 10, fall: 'front' }, car: car('hatch', -1.3, 0.2, CAR_COLORS[2]), electric: { enabled: true, sockets: 2, lights: 2, charger: 'charger', solar: 6 } },
+  },
+  {
+    id: 'carport-dvovodni',
+    category: 'nadstresnice',
+    name: 'Nadstrešnica na dve vode, kao kuća',
+    description: 'Limeni crep na dve vode, da se slaže sa krovom kuće. Za dva auta, sneg lako klizi.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 6, length: 6, height: 2.5 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'limeni-crep-antracit', roof: { kind: 'duo', pitch: 20, ridge: 'length' }, car: car('wagon', 1.4, 0.2, CAR_COLORS[0]) },
+  },
+  {
+    id: 'carport-kamper',
+    category: 'nadstresnice',
+    name: 'Visoka nadstrešnica za kamper ili kombi',
+    description: 'Visina 3,5 m za kamper, kombi ili prikolicu sa čamcem. Krov je falcovani lim.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 4, length: 8, height: 3.5 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'falc-antracit', roof: { kind: 'mono', pitch: 5, fall: 'back' }, car: car('van', 0, 0.5, CAR_COLORS[2]) },
   },
   // Sa nadstrešnicom
   {

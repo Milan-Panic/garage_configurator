@@ -7,6 +7,7 @@ import { roofGeometry } from './roof'
 import { snowOutOfRange } from './site'
 import { columnCombinations, siteLoads } from './loads'
 import { frameSpacingOf, systemOf } from './systems'
+import { isOpenType } from './buildings'
 import { BEAM_PROFILES, BRACE_PROFILES, POST_PROFILES, RAFTER_PROFILES, checkBeam, checkBeamMoment, checkChord, checkColumn, checkPortal, checkTie, from, HAUNCH_RATIO } from './checks'
 
 export const POST_SPACING = 2
@@ -180,8 +181,16 @@ export function structureFrame(scene) {
   const frameSpacing = framed ? frameSpacingOf(scene.structure) : TRUSS_SPACING
   const truss = trussFrames || (!portal && Boolean(scene.roof?.truss))
   const purlinMax = framed ? system.purlinMax : PURLIN_SPACING
-  const loadBearing = bearingWalls(geometry)
+  // Nadstrešnica: krov uvek naleže na bočne strane, gde stubovi stoje na 2 m.
+  const loadBearing = isOpenType(scene.buildingType) ? ['left', 'right'] : bearingWalls(geometry)
   const openings = openingsByWall(scene)
+  // Nadstrešnica: prednja i zadnja strana su otvorene celom širinom, pa tu stoje samo
+  // ugaoni stubovi, a venac premošćuje otvor. Zidnih pojaseva nema.
+  const open = isOpenType(scene.buildingType)
+  if (open) {
+    openings.front = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
+    openings.back = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
+  }
   const under = (x, z) => geometry.underside(x, z)
   const loads = siteLoads(scene)
   const wind = loads.wind
@@ -193,7 +202,7 @@ export function structureFrame(scene) {
   const braces = []
   const headers = []
   const unbraced = []
-  const girtRows = Math.max(1, Math.ceil(height / GIRT_SPACING) - 1)
+  const girtRows = open ? 0 : Math.max(1, Math.ceil(height / GIRT_SPACING) - 1)
   const marksByWall = {}
 
   WALLS.forEach((id) => {
@@ -233,7 +242,7 @@ export function structureFrame(scene) {
     }
 
     openings[id]
-      .filter((opening) => opening.full)
+      .filter((opening) => opening.full && !opening.open)
       .forEach((opening) => {
         const a = Math.max(-span / 2 + INSET, opening.along - opening.width / 2 - JAMB)
         const b = Math.min(span / 2 - INSET, opening.along + opening.width / 2 + JAMB)
@@ -242,7 +251,7 @@ export function structureFrame(scene) {
       })
 
     const bays = bracedBays(marks, openings[id], span, wind >= 0.9 ? 1 : 0)
-    if (bays.length === 0) unbraced.push(id)
+    if (bays.length === 0 && !openings[id].some((opening) => opening.open)) unbraced.push(id)
     bays.forEach((bay) => {
       const mid = (bay.a + bay.b) / 2
       const [low, high] = mid <= 0 ? [bay.a, bay.b] : [bay.b, bay.a]
@@ -284,7 +293,7 @@ export function structureFrame(scene) {
     // Dve vode: rogovi idu niz kosinu. Ravan krov i jedna voda: nosači idu preko
     // kraćeg raspona, pa kod pada po dužini sami nose lim, bez rožnjača.
     const slopeX = Math.abs(c0.y - c1.y) > 0.01
-    const alongX = roof.kind === 'duo' ? slopeX : extentX <= extentZ
+    const alongX = roof.kind === 'duo' ? slopeX : open || extentX <= extentZ
     const battens = truss || portal || (pitched && alongX === slopeX)
     bearing = alongX ? ['left', 'right'] : ['front', 'back']
     const perp = alongX ? extentZ : extentX
