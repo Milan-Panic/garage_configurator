@@ -26,7 +26,8 @@ const SHOTS = [
 
 export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
   const jobs = useMemo(() => jobsFor(scene), [scene])
-  const estimate = useMemo(() => buildEstimate(scene), [scene])
+  // Ploča je van cene objekta, ali upit majstoru za ploču nosi njen materijal.
+  const estimate = useMemo(() => buildEstimate({ ...scene, structure: { ...scene.structure, slabPriced: true } }), [scene])
   const [prices, setPrices] = useState(() => mergePrices(null))
   const [craftsmen, setCraftsmen] = useState([])
   const account = useAccount()
@@ -68,11 +69,12 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
   )
   const offers = useMemo(() => {
     const selected = scene.offers || {}
-    return packageOffers(partners, quoteItems(scene, estimate)).flatMap((entry) => {
+    // Paketi materijala prate cenu iz konfiguratora, pa ploča ulazi samo ako je tamo uključena.
+    return packageOffers(partners, quoteItems(scene, buildEstimate(scene))).flatMap((entry) => {
       const offer = entry.offers.find((item) => item.partner.id === selected[entry.pack.id])
       return offer ? [{ pack: entry.pack, items: entry.items, offer }] : []
     })
-  }, [partners, scene, estimate])
+  }, [partners, scene])
   const { wallMaterial, roofMaterial, doorMaterial, floorMaterial } = sceneMaterials(scene)
 
   useEffect(() => {

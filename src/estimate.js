@@ -9,7 +9,7 @@ import { FLOOR_FINISHES, FRAME_COLORS, ROOF_MATERIALS, WALL_MATERIALS, findMater
 import { roofGeometry, roofMetrics } from './roof'
 import { roomBlocksOpening, roomBox, roomKind } from './rooms'
 import { placeName, snowSource } from './site'
-import { DEFAULT_STRUCTURE, ENGINEERING_MIN_AREA, profileKg, protectionOf, systemOf } from './systems'
+import { DEFAULT_STRUCTURE, ENGINEERING_MIN_AREA, profileKg, protectionOf, slabPriced, systemOf } from './systems'
 import { wallSheets } from './sheets'
 import { skylightLayout } from './skylights'
 import { POST_SPACING, TRUSS_SPAN_LIMIT, profileSet, segmentLength, structureFrame } from './structure'
@@ -201,7 +201,8 @@ export function buildEstimate(scene) {
     notes.push(`Greda donjeg rama prolazi i ispred vrata i ostaje kao prag od oko ${Math.round((frame.sillProfile?.h ?? 0.12) * 100)} cm. Tucanik se nasipa do vrha grede, ili se ram ispod ulaza ukopa, da auto lako prelazi.`)
     notes.push('Objekat na donjem ramu može da se rastavi i premesti. Da li to menja potrebu za rešenjem u opštini zavisi od opštine; vidi Vodič za dozvole.')
   } else {
-    pushFoundation(lines, dimensions)
+    if (slabPriced(scene.structure)) pushFoundation(lines, dimensions)
+    else notes.push('Betonska ploča nije u ceni. Uključi je u delu Objekat ako hoćeš da se računa, ili u upitu majstoru.')
     pushFloor(lines, dimensions, scene.floor)
   }
   sceneDoors(scene).forEach((item, index) => {

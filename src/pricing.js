@@ -80,6 +80,7 @@ export function costBreakdown(scene, quote = {}) {
       : { name: 'Izrada i montaža objekta', span: perArea(EXTRA_COSTS.assembly), note: 'Ili uključi izradu u delu Objekat, pod Sistem konstrukcije.' },
   )
   if (quote.temelj) extras.push(onFrame ? { name: 'Iskop i betoniranje stopa', span: perArea(EXTRA_COSTS.footingWork) } : { name: 'Rad na betonskoj ploči', span: perArea(EXTRA_COSTS.slabWork) })
+  if (!onFrame && !quote.temelj) extras.push({ name: 'Betonska ploča, materijal i rad', span: perArea(EXTRA_COSTS.slabFull), note: 'Nije u zbiru. Uključuje se u delu Objekat ili u upitu majstoru.' })
   extras.push({ name: 'Iskop i priprema terena', span: perArea(EXTRA_COSTS.ground), note: 'Zavisi od terena.' })
   extras.push({ name: 'Prevoz materijala', span: EXTRA_COSTS.transport, note: 'Zavisi od udaljenosti; neke firme ga daju besplatno.' })
   if (width > 8 || height > 4.5 || structure.system === 'hala') extras.push({ name: 'Autodizalica za podizanje ramova', span: EXTRA_COSTS.crane })
