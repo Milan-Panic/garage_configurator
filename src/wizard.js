@@ -21,7 +21,7 @@ export const PURPOSES = [
 ]
 
 const DETAILS = {
-  carport: { question: 'Kakva nadstrešnica?', options: [['carport-jedno-auto', 'Za jedno auto'], ['carport-dva-auta', 'Za dva auta'], ['carport-solar', 'Sa solarnim panelima i punjačem'], ['carport-dvovodni', 'Na dve vode, kao kuća'], ['carport-kamper', 'Visoka, za kamper ili kombi']] },
+  carport: { question: 'Kakva nadstrešnica?', options: [['carport-jedno-auto', 'Za jedno auto'], ['carport-dva-auta', 'Za dva auta'], ['carport-solar', 'Sa solarnim panelima i punjačem'], ['konzolna-jedno-auto', 'Stubovi samo sa jedne strane'], ['carport-dvovodni', 'Na dve vode, kao kuća'], ['carport-kamper', 'Visoka, za kamper ili kombi']] },
   auto: { question: 'Koliko vozila?', options: [['garaza-jedan-auto', 'Jedno'], ['garaza-dva-auta', 'Dva'], ['garaza-i-nadstresnica', 'Jedno u garaži, jedno pod nadstrešnicom'], ['garaza-kombi', 'Kombi ili kamper'], ['garaza-motori', 'Motor i bicikli']] },
   alat: { question: 'Koliko prostora treba?', options: [['ostava-alat', 'Malo, za alat i kosilicu'], ['ostava-bicikli', 'Za bicikle, gume i kutije'], ['ostava-zimnica', 'Za zimnicu i zamrzivač'], ['drvarnica', 'Za drva']] },
   radionica: { question: 'Kakva radionica?', options: [['hobi-radionica', 'Hobi, za vikend'], ['garaza-radionica', 'Garaža i radionica zajedno'], ['stolarska-radionica', 'Stolarska'], ['bravarska-radionica', 'Bravarska'], ['atelje', 'Atelje ili hobi soba']] },
@@ -142,7 +142,7 @@ const BASICS = [
     help: 'Mnogi kupuju samo čelični kostur sa montažom, a lim ili panele postave sami. Tada preskačemo pitanja o limu, vratima i opremi.',
     options: () => [
       { id: 'whole', label: 'Ceo objekat', hint: 'Konstrukcija, lim ili paneli, vrata', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, frameOnly: false } })), is: (scene) => !scene.structure.frameOnly },
-      { id: 'frame', label: 'Samo konstrukcija', hint: 'Stubovi, blinderi, rešetke i rožnjače, sa montažom', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, frameOnly: true, fabrication: true } })), is: (scene) => scene.structure.frameOnly === true },
+      { id: 'frame', label: 'Samo konstrukcija', hint: 'Stubovi, blinderi, rešetke i rožnjače', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, frameOnly: true } })), is: (scene) => scene.structure.frameOnly === true },
     ],
   },
   {

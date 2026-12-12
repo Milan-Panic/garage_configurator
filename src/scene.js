@@ -207,7 +207,8 @@ function openScene(scene) {
   return {
     ...scene,
     // Sleme uzduž, da i krov na dve vode naleže na bočne strane, a ne na otvoren ulaz.
-    roof: scene.roof.kind === 'duo' ? { ...scene.roof, ridge: 'length' } : scene.roof,
+    // Konzola ima krov na jednu vodu, sa padom ka stubovima.
+    roof: scene.buildingType === 'konzolna' ? { ...scene.roof, kind: 'mono', fall: 'left', truss: false } : scene.roof.kind === 'duo' ? { ...scene.roof, ridge: 'length' } : scene.roof,
     door: { ...scene.door, style: 'none', motor: false, wicket: false },
     extraDoors: [],
     windows: [],

@@ -73,7 +73,15 @@ export function buildEstimate(scene) {
     pushCuts(lines, 'Konstrukcija', `Nadvratnici, ${profiles.header.name}`, lengthsOf(frame.headers), profiles.header.priceId)
   }
 
-  if (sizing.portal) {
+  if (sizing.cantilever) {
+    const reach = sizing.cantilever
+    pushCuts(lines, 'Konstrukcija', `Konzolni nosači, ${profiles.rafter.name}`, lengthsOf(frame.rafters), profiles.rafter.priceId, plumb(frame.rafters))
+    pushCuts(lines, 'Konstrukcija', `Rožnjače, ${profiles.purlin.name}`, lengthsOf(frame.purlins), profiles.purlin.priceId)
+    notes.push(
+      `Konzolna nadstrešnica: stubovi ${profiles.post.name} stoje samo na jednoj strani, na ${fmt(reach.spacing)} m, a nosači ${profiles.rafter.name} su prepušteni ${fmt(Math.round(reach.reach * 100) / 100)} m bez stubova na drugoj strani, pa se vrata auta slobodno otvaraju. Moment u korenu konzole je oko ${fmt(Math.round(reach.moment * 10) / 10)} kNm po stubu; nosač je kruto zavaren ili zašrafljen pločom za stub, a stub uklješten u temelj.`,
+    )
+    if (reach.reach > 3.5) warnings.push(`Konzola od ${fmt(Math.round(reach.reach * 100) / 100)} m je duga. Do oko 3,5 m radi bez problema; preko toga stubove pomeri ka sredini ili traži statičara.`)
+  } else if (sizing.portal) {
     const rafterProfile = profiles.rafter
     pushCuts(lines, 'Konstrukcija', `Rogovi ramova, ${rafterProfile.name}`, twice(rafterProfile, lengthsOf(frame.rafters)), rafterProfile.priceId, twice(rafterProfile, plumb(frame.rafters)))
     if (sizing.haunch) pushCuts(lines, 'Konstrukcija', `Vute u uglovima ramova, ${rafterProfile.name}`, twice(rafterProfile, Array(sizing.haunch.count).fill(sizing.haunch.length)), rafterProfile.priceId)
@@ -203,6 +211,17 @@ export function buildEstimate(scene) {
   if (!open) pushInsulation(lines, notes, scene, wallNet, metrics)
   else notes.push('Nadstrešnica je otvorena sa svih strana: napred i pozadi venac premošćuje celu širinu, a dijagonale stoje u bočnim stranama. Poprečnu krutost daju kruti spojevi stuba i venca ili kosnici u uglovima, što potvrđuje statičar.')
   if (scene.gutters !== false) pushDrainage(lines, dimensions, metrics)
+  if (sizing.cantilever) {
+    // Konzolni stub drži moment, pa svaki traži svoju veliku stopu, i uz ploču.
+    const count = frame.posts.length
+    const volume = Math.round(count * 0.8 * 0.8 * 1.0 * 100) / 100
+    lines.push(line('Temelj', 'Temeljne stope za konzolne stubove 80 × 80 × 100 cm', count, 'kom', `${fmt(volume)} m³ betona, sa armaturom i ankerima za ploču stuba`))
+    lines.push(line('Temelj', 'Cement 50 kg', Math.ceil((volume * 300) / 50), 'vreća', 'oko 300 kg cementa po m³ betona', { priceId: 'cement-bag' }))
+    lines.push(line('Temelj', 'Šljunak', Math.round(volume * 0.8 * 100) / 100, 'm³', 'oko 0,8 m³ po m³ betona', { priceId: 'gravel-m3' }))
+    lines.push(line('Temelj', 'Pesak', Math.round(volume * 0.45 * 100) / 100, 'm³', 'oko 0,45 m³ po m³ betona', { priceId: 'sand-m3' }))
+    lines.push(line('Temelj', 'Armatura za stope', Math.round(count * 25), 'kg', 'oko 25 kg po stopi', { priceId: 'rebar-kg' }))
+    notes.push('Konzolni stub ne sme samo da se ankeriše u ploču: stoji u temeljnoj stopi oko 80 × 80 × 100 cm koja prima moment. Stope su zato uvek u ceni, i kad ploča nije.')
+  }
   if (frame.footings.length) {
     pushFootings(lines, frame.footings.length, dimensions)
     if (scene.floor && scene.floor !== 'beton') warnings.push('Završni pod traži betonsku ploču. Uz donji ram pod je tucanik ili daske na ramu, pa izabrani pod nije uračunat.')
