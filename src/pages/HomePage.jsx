@@ -165,7 +165,7 @@ function resize(scene, width, length) {
   }
 }
 
-export function HomePage({ onStartFrom, onQuiz }) {
+export function HomePage({ onStartFrom, onQuiz, onQuick }) {
   const partners = useOfferPartners()
   const views = useModelViews()
   const featured = MODELS.filter((model) => FEATURED.includes(model.id))
@@ -261,8 +261,13 @@ export function HomePage({ onStartFrom, onQuiz }) {
             <button type="button" onClick={() => start(live)} className="btn-tape px-6 py-3.5 text-base">
               Nastavi sa ovim objektom
             </button>
+            {onQuick && (
+              <button type="button" onClick={onQuick} className="rounded-lg border-[1.5px] border-stone-900 px-5 py-3 text-base font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
+                Brzi izbor u 3 koraka
+              </button>
+            )}
             {onQuiz && (
-              <button type="button" onClick={() => onQuiz()} className="rounded-lg border-[1.5px] border-stone-900 px-5 py-3 text-base font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
+              <button type="button" onClick={() => onQuiz()} className="font-semibold text-stone-800 underline decoration-stone-400 underline-offset-4 hover:decoration-stone-900">
                 Pomozi mi da izaberem
               </button>
             )}

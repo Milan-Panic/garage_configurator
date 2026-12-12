@@ -116,18 +116,18 @@ export function GarageView({
           bare={bare}
           buildingType={buildingType ?? scene?.buildingType}
         />
-        {!bare && pedestrianDoors.map((item) => (
+        {!bare && !scene?.structure?.frameOnly && pedestrianDoors.map((item) => (
           <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
             <PedestrianDoor item={item} dimensions={dimensions} selected={false} onSelect={noop} onChange={noop} />
           </Drift>
         ))}
-        {!bare && windows.map((item) => (
+        {!bare && !scene?.structure?.frameOnly && windows.map((item) => (
           <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
             <StaticWindow item={item} dimensions={dimensions} />
           </Drift>
         ))}
         </ExplodeProvider>
-        {!bare && <SceneExtras scene={scene} openTop={hideRoof} interior={interior} />}
+        {!bare && !scene?.structure?.frameOnly && <SceneExtras scene={scene} openTop={hideRoof} interior={interior} />}
         {(orbit || autoRotate) && (
           <OrbitControls enablePan={false} enableZoom={false} enableRotate={orbit} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} maxPolarAngle={Math.PI / 2.05} makeDefault />
         )}

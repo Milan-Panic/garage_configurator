@@ -649,6 +649,14 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
     <>
     <Section icon={Ruler} title="Šta da uračunamo">
       <Segmented
+        label="Šta kupuješ"
+        value={structure.frameOnly ? 'frame' : 'all'}
+        options={[{ id: 'all', name: 'Ceo objekat' }, { id: 'frame', name: 'Samo konstrukcija' }]}
+        onChange={(id) => setStructure({ frameOnly: id === 'frame' })}
+        columns={2}
+      />
+      <Hint>{structure.frameOnly ? 'Stubovi, blinderi, rešetke i rožnjače sa zaštitom. Lim, vrata i oprema nisu u ceni; u prikazu se vidi samo kostur.' : 'Konstrukcija sa limom ili panelima, vratima i opremom koju izabereš.'}</Hint>
+      <Segmented
         label="Na čemu stoji objekat"
         value={baseOf(structure)}
         options={BASES.map((entry) => ({ id: entry.id, name: entry.name }))}

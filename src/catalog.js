@@ -318,8 +318,8 @@ const RAW = [
   },
   {
     id: 'hangar-16x10',
-    category: 'magacini',
-    name: 'Poljoprivredni hangar 16 × 10 m',
+    category: 'poljoprivreda',
+    name: 'Poljoprivredni hangar 10 × 16 m',
     description: 'Za traktor, kombajn i seno. Široka rolo vrata 6 m sa motorom, bez izolacije, čist prostor bez stubova.',
     scene: { buildingType: 'magacin', dimensions: { width: 10, length: 16, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'rolo-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 5 }, door: { style: 'roller', wall: 'front', along: -0.8, width: 6, height: 3.2, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 6.8, width: 1, height: 2.1 }] },
   },

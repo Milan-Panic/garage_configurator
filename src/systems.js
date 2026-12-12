@@ -114,6 +114,10 @@ export function bracingOf(structure) {
   return structure?.bracing === 'cross' ? 'cross' : 'single'
 }
 
+export function frameOnly(scene) {
+  return scene?.structure?.frameOnly === true
+}
+
 export function slabPriced(structure) {
   return baseOf(structure) === 'slab' && structure?.slabPriced === true
 }
@@ -155,6 +159,8 @@ export function normalizeStructure(raw) {
     ...(bracingOf(source) === 'cross' ? { bracing: 'cross' } : {}),
     // Betonska ploča je podrazumevano van cene: kupci je često rade sami ili je već imaju.
     ...(source.slabPriced === true ? { slabPriced: true } : {}),
+    // Samo konstrukcija: kupac kupuje kostur i sam ga oblaže (kako bravari i nude hale).
+    ...(source.frameOnly === true ? { frameOnly: true } : {}),
   }
 }
 

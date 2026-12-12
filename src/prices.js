@@ -171,6 +171,8 @@ export function quoteItems(scene, estimate) {
     add(entry.skill, entry.item, entry.meters ?? entry.quantity, entry.priceUnit || entry.unit, entry.priceId)
   })
 
+  // Samo konstrukcija: vrata i stolarija nisu u ponudi.
+  if (scene.structure?.frameOnly) return items
   const units = scene.units || 1
   const windowArea = (scene.windows || []).reduce((sum, item) => sum + item.width * item.height, 0) * units
   add('stolarija', 'Prozori po površini otvora', windowArea, 'm²', 'window-m2')

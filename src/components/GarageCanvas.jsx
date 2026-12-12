@@ -62,6 +62,8 @@ export function GarageCanvas({
   const [apart, setApart] = useState(false)
   // Bez opreme: sakriva nameštaj i auto, ostaje sam objekat.
   const [bare, setBare] = useState(false)
+  // Ponuda samo za konstrukciju: crta se kostur, bez prozora, vrata i prostorija.
+  const skeleton = Boolean(scene?.structure?.frameOnly)
   // Zaključan raspored: predmeti, prozori i vrata se ne pomeraju slučajnim prevlačenjem.
   const [locked, setLocked] = useState(false)
   const [camera, setCamera] = useState(false)
@@ -196,14 +198,14 @@ export function GarageCanvas({
           hideRoof={openTop}
           lining={liningOf(scene, wallMaterial, roofMaterial)}
         />
-        <SceneExtras
+        {!skeleton && <SceneExtras
           scene={scene}
           openTop={openTop}
           xray={xray}
           selectedRoomId={selected?.kind === 'room' ? selected.id : null}
           onSelectRoom={(id) => onSelect({ kind: 'room', id })}
-        />
-        {pedestrianDoors.map((item) => (
+        />}
+        {!skeleton && pedestrianDoors.map((item) => (
           <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
           <PedestrianDoor
             item={item}
@@ -215,7 +217,7 @@ export function GarageCanvas({
           />
           </Drift>
         ))}
-        {windows.map((item) => (
+        {!skeleton && windows.map((item) => (
           <Drift key={item.id} dir={outward(item.wall, dimensions)} distance={2.3} delay={0.2}>
           <WindowUnit
             item={item}

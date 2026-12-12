@@ -74,7 +74,11 @@ export function costBreakdown(scene, quote = {}) {
 
   const extras = []
   const perArea = ([low, high]) => [low * area, high * area]
-  extras.push(
+  if (structure.frameOnly) {
+    // Samo konstrukcija: obloga nije posao iz ove ponude.
+    if (!structure.fabrication) extras.push({ name: 'Izrada i montaža konstrukcije', note: 'Uključi je u delu Objekat; firme je obično daju uz konstrukciju.' })
+    extras.push({ name: 'Lim ili paneli, vrata i oluk', note: 'Nisu u ovoj ponudi; objekat oblažeš sam ili kod drugog majstora.' })
+  } else extras.push(
     structure.fabrication
       ? { name: 'Montaža lima, panela i vrata', span: perArea(EXTRA_COSTS.shellAssembly) }
       : { name: 'Izrada i montaža objekta', span: perArea(EXTRA_COSTS.assembly), note: 'Ili uključi izradu u delu Objekat, pod Sistem konstrukcije.' },
@@ -84,7 +88,7 @@ export function costBreakdown(scene, quote = {}) {
   extras.push({ name: 'Iskop i priprema terena', span: perArea(EXTRA_COSTS.ground), note: 'Zavisi od terena.' })
   extras.push({ name: 'Prevoz materijala', span: EXTRA_COSTS.transport, note: 'Zavisi od udaljenosti; neke firme ga daju besplatno.' })
   if (width > 8 || height > 4.5 || structure.system === 'hala') extras.push({ name: 'Autodizalica za podizanje ramova', span: EXTRA_COSTS.crane })
-  if (scene.electric?.enabled) extras.push({ name: 'Rad električara i priključak na mrežu', note: 'Priključak naplaćuje distributer po svom ceniku.' })
+  if (scene.electric?.enabled && !structure.frameOnly) extras.push({ name: 'Rad električara i priključak na mrežu', note: 'Priključak naplaćuje distributer po svom ceniku.' })
   extras.push(
     structure.engineering
       ? { name: 'Takse za rešenje u opštini', span: EXTRA_COSTS.permitFees, note: 'Zavisi od opštine.' }

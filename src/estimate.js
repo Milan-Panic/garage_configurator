@@ -9,7 +9,7 @@ import { FLOOR_FINISHES, FRAME_COLORS, ROOF_MATERIALS, WALL_MATERIALS, findMater
 import { roofGeometry, roofMetrics } from './roof'
 import { roomBlocksOpening, roomBox, roomKind } from './rooms'
 import { placeName, snowSource } from './site'
-import { DEFAULT_STRUCTURE, ENGINEERING_MIN_AREA, profileKg, protectionOf, slabPriced, systemOf } from './systems'
+import { DEFAULT_STRUCTURE, ENGINEERING_MIN_AREA, frameOnly, profileKg, protectionOf, slabPriced, systemOf } from './systems'
 import { wallSheets } from './sheets'
 import { skylightLayout } from './skylights'
 import { POST_SPACING, TRUSS_SPAN_LIMIT, profileSet, segmentLength, structureFrame } from './structure'
@@ -24,6 +24,8 @@ const SOLAR_FREE_KW = 10.8
 export function hingeCount(leafHeight) {
   return leafHeight > HINGE_LIMIT ? 3 : 2
 }
+
+const FRAME_SECTIONS = new Set(['Konstrukcija', 'Temelj', 'Projekat', 'Galerija'])
 
 export function buildEstimate(scene) {
   const { dimensions, roof, door, windows = [] } = scene
@@ -242,6 +244,12 @@ export function buildEstimate(scene) {
   if (clashes) warnings.push(`${clashes} ${clashes === 1 ? 'predmet stoji' : 'predmeta stoje'} jedan u drugom ili u pregradi. U prikazu su crveni; razmakni ih.`)
 
   notes.push('Betonska ploča, oluk i vrata su posebni poslovi. Količine nisu statički proračun, a cene na strani Cene su orijentacione.')
+  // Samo konstrukcija: ostaju čelik, temelj i projekat, a lim, vrata i oprema izlaze.
+  if (frameOnly(scene)) {
+    const kept = lines.filter((entry) => FRAME_SECTIONS.has(entry.section) || entry.priceId === 'anchor')
+    lines.splice(0, lines.length, ...kept)
+    notes.unshift('Ponuda je samo za konstrukciju: stubovi, venci, zidni pojasevi (blinderi), rešetke i rožnjače, sa zaštitom i ankerima. Lim ili paneli, vrata, oluk i oprema nisu u ceni; objekat oblažeš sam ili kod drugog majstora.')
+  }
   const tagged = applyUnits(lines, notes, scene).map((entry) => ({ ...entry, skill: entry.skill || skillFor(entry) }))
   const segments = {}
   tagged.forEach((entry) => {
