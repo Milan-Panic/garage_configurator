@@ -62,7 +62,8 @@ export function Garage({
   // Donji ram i stope se vide i kad je objekat obložen: stoje ispod zidova.
   const base = structure?.base === 'frame' ? <BaseFrame dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} buildingType={buildingType ?? scene?.buildingType} painted={open} /> : null
   // Samo čelični skelet, bez lima i krova (slika konstrukcije).
-  if (bare) return <group>{frame}{base}</group>
+  // Ponuda samo za konstrukciju prikazuje se isto tako.
+  if (bare || scene?.structure?.frameOnly) return <group>{frame}{base}</group>
   return (
     <group>
       {!open && !xray && !exploded && (lining?.walls || lining?.roof) && (

@@ -8,6 +8,7 @@ import { navigate, usePath } from './nav'
 import { HomePage } from './pages/HomePage'
 import { ModelsPage } from './pages/ModelsPage'
 import { StartQuiz } from './components/StartQuiz'
+import { QuickPick } from './components/QuickPick'
 import { ProfilePage } from './pages/ProfilePage'
 import { recordModelView } from './views'
 import { CraftsmenPage } from './pages/CraftsmenPage'
@@ -180,6 +181,7 @@ function Configurator({ boot }) {
   // Telefon: panel sa podešavanjima je sklopljen dok se ne dodirne tab, pa 3D prikaz ima više mesta.
   const [panelOpen, setPanelOpen] = useState(false)
   // Čarobnjak: null je zatvoren, a objekat kaže odakle kreće (namena, model ili trenutni crtež).
+  const [quick, setQuick] = useState(false)
   const [quiz, setQuiz] = useState(() => {
     try {
       return !localStorage.getItem(QUIZ_KEY) && scenesEqual(boot.scene, initialScene) ? {} : null
@@ -858,7 +860,7 @@ function Configurator({ boot }) {
       {path === '/paketi' && <PlansPage scene={fullScene} projectName={projectNameOrDefault(projectName)} billing={billing} />}
       {path === '/dozvole' && <PermitsPage />}
       {path === '/galerija' && <GalleryPage />}
-      {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} />}
+      {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} onQuick={() => setQuick(true)} />}
       {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} billing={billing} />}
       {path === '/radionica' && <WorkshopPage />}
       {path === '/partner' && <PartnerPage />}
@@ -872,9 +874,23 @@ function Configurator({ boot }) {
       {shareMatch && (
         <div className="mx-auto max-w-xl px-6 py-10 text-stone-700">{shareProblem ? <p>{shareProblem}</p> : <p>Otvaram deljeni objekat…</p>}</div>
       )}
-      {!pages.includes(path) && !resetMatch && !routed && <HomePage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} />}
+      {!pages.includes(path) && !resetMatch && !routed && <HomePage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} onQuick={() => setQuick(true)} />}
       <SiteFooter />
       </div>
+      )}
+      {quick && (
+        <QuickPick
+          onClose={() => setQuick(false)}
+          onPick={(source, model) => {
+            setQuick(false)
+            recordModelView(model.id)
+            startFrom(source)
+          }}
+          onGuide={(source, model) => {
+            setQuick(false)
+            setQuiz({ scene: source, label: model.name })
+          }}
+        />
       )}
       {quiz && (
         <StartQuiz

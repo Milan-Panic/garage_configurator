@@ -17,7 +17,7 @@ const SORTS = [
   { id: 'size', name: 'Najmanji' },
 ]
 
-export function ModelsPage({ onStartFrom, onQuiz }) {
+export function ModelsPage({ onStartFrom, onQuiz, onQuick }) {
   const views = useModelViews()
   const [category, setCategory] = useState('all')
   const [size, setSize] = useState('all')
@@ -47,11 +47,18 @@ export function ModelsPage({ onStartFrom, onQuiz }) {
         <p className="mt-3 max-w-2xl text-stone-700">
           Izaberi objekat koji liči na ono što ti treba, pa ga otvori u konfiguratoru i promeni mere, boje, vrata i opremu. Cene su okvirne, sa PDV-om, za materijal.
         </p>
-        {onQuiz && (
-          <button type="button" onClick={() => onQuiz()} className="mt-4 rounded-lg border border-stone-900 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
-            Ne znaš šta da izabereš? Odgovori na 5 pitanja
-          </button>
-        )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {onQuick && (
+            <button type="button" onClick={onQuick} className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700">
+              Brzi izbor: vrsta, mera, cena
+            </button>
+          )}
+          {onQuiz && (
+            <button type="button" onClick={() => onQuiz()} className="rounded-lg border border-stone-900 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-900 hover:text-white">
+              Ne znaš šta da izabereš? Odgovori na 6 pitanja
+            </button>
+          )}
+        </div>
 
         <div className="mt-6 flex flex-wrap gap-1.5" role="group" aria-label="Namena">
           {[{ id: 'all', name: 'Sve' }, ...CATEGORIES].map((entry) => (

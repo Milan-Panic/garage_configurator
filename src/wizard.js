@@ -34,7 +34,9 @@ const DETAILS = {
 
 const LEAFLESS = ['none', 'opening']
 // Nadstrešnica nema zidove, pa pitanja o zidovima, vratima i prozorima preskače.
-const open = (draft) => isOpenType(draft.scene.buildingType)
+const open = (draft) => isOpenType(draft.scene.buildingType) || bareFrame(draft)
+// Samo konstrukcija: pitanja o oblozi, vratima i opremi se ne postavljaju.
+const bareFrame = (draft) => draft.scene.structure?.frameOnly === true
 
 // Pomoćnici: menjaju scenu i vraćaju nacrt sa normalizovanom scenom.
 const edit = (fn) => (draft) => ({ ...draft, scene: normalizeScene(fn(draft.scene)) })
@@ -134,6 +136,16 @@ const BASICS = [
     options: () => [sizeOption('smaller', 'Malo manje', 0.85), { ...keep, label: 'Kao u predlogu', hint: (draft) => `${fmt(draft.scene.dimensions.width)} × ${fmt(draft.scene.dimensions.length)} m` }, sizeOption('bigger', 'Malo veće', 1.15), sizeOption('biggest', 'Mnogo veće', 1.35)],
   },
   {
+    id: 'scope',
+    short: 'Šta kupuješ',
+    title: 'Treba ti ceo objekat ili samo konstrukcija?',
+    help: 'Mnogi kupuju samo čelični kostur sa montažom, a lim ili panele postave sami. Tada preskačemo pitanja o limu, vratima i opremi.',
+    options: () => [
+      { id: 'whole', label: 'Ceo objekat', hint: 'Konstrukcija, lim ili paneli, vrata', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, frameOnly: false } })), is: (scene) => !scene.structure.frameOnly },
+      { id: 'frame', label: 'Samo konstrukcija', hint: 'Stubovi, blinderi, rešetke i rožnjače, sa montažom', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, frameOnly: true, fabrication: true } })), is: (scene) => scene.structure.frameOnly === true },
+    ],
+  },
+  {
     id: 'look',
     short: 'Izgled',
     skip: open,
@@ -148,6 +160,7 @@ const BASICS = [
   },
   {
     id: 'power',
+    skip: bareFrame,
     short: 'Struja',
     title: 'Treba li struja, svetlo i utičnice?',
     options: () => [
@@ -173,6 +186,7 @@ const COMFORT = [
   },
   {
     id: 'roof',
+    skip: bareFrame,
     short: 'Krov',
     title: 'Kakav krov?',
     options: () => [
@@ -183,6 +197,7 @@ const COMFORT = [
   },
   {
     id: 'color',
+    skip: bareFrame,
     short: 'Boja',
     title: 'Koja boja?',
     help: 'Zidovi i krov dobijaju istu boju. Posle možeš da ih menjaš posebno.',
@@ -198,7 +213,7 @@ const COMFORT = [
     id: 'door',
     short: 'Vrata',
     title: 'Kakva velika vrata?',
-    skip: (draft) => LEAFLESS.includes(draft.scene.door.style),
+    skip: (draft) => bareFrame(draft) || LEAFLESS.includes(draft.scene.door.style),
     options: () => [
       doorOption('sectional', 'Podižu se pod plafon', 'Sekcijska, najčešća za garaže', 'sectional'),
       doorOption('roller', 'Namotavaju se gore', 'Rolo, ne zauzimaju plafon', 'roller'),
@@ -210,7 +225,7 @@ const COMFORT = [
     id: 'motor',
     short: 'Motor',
     title: 'Otvaraš vrata daljinskim?',
-    skip: (draft) => LEAFLESS.includes(draft.scene.door.style),
+    skip: (draft) => bareFrame(draft) || LEAFLESS.includes(draft.scene.door.style),
     options: () => [
       { id: 'yes', label: 'Da, sa motorom', hint: 'Daljinski i dugme na zidu', apply: edit((scene) => ({ ...scene, door: { ...scene.door, motor: true } })), is: (scene) => scene.door.motor },
       { id: 'no', label: 'Ne, ručno', apply: edit((scene) => ({ ...scene, door: { ...scene.door, motor: false } })), is: (scene) => !scene.door.motor },
@@ -279,6 +294,7 @@ const EXTRAS = [
   },
   {
     id: 'gutters',
+    skip: bareFrame,
     short: 'Oluci',
     title: 'Oluci sa krova?',
     help: 'Bez oluka voda pada uz zid i kvasi tlo oko objekta.',
@@ -301,6 +317,7 @@ const EXTRAS = [
   },
   {
     id: 'floor',
+    skip: bareFrame,
     short: 'Pod',
     title: 'Kakav pod unutra?',
     options: () => [
@@ -312,6 +329,7 @@ const EXTRAS = [
   },
   {
     id: 'charger',
+    skip: bareFrame,
     short: 'Punjač',
     title: 'Punjač za električni auto?',
     options: () => [
@@ -322,6 +340,7 @@ const EXTRAS = [
   },
   {
     id: 'floods',
+    skip: bareFrame,
     short: 'Svetlo spolja',
     title: 'Svetlo ispred objekta?',
     help: 'Reflektor sa senzorom pokreta osvetli dvorište kad priđeš.',
@@ -372,7 +391,7 @@ const OFFER = [
     id: 'phase',
     short: 'Jačina struje',
     title: 'Koje mašine priključuješ?',
-    skip: (draft) => !draft.scene.electric.enabled,
+    skip: (draft) => bareFrame(draft) || !draft.scene.electric.enabled,
     options: () => [
       { id: 'single', label: 'Obične, kao u kući', hint: 'Jednofazna struja', apply: edit((scene) => ({ ...scene, electric: { ...scene.electric, phase: 'single' } })), is: (scene) => scene.electric.phase !== 'three' },
       { id: 'three', label: 'Jake mašine, kompresor, dizalica', hint: 'Trofazna struja', apply: edit((scene) => ({ ...scene, electric: { ...scene.electric, phase: 'three' } })), is: (scene) => scene.electric.phase === 'three' },
@@ -380,6 +399,7 @@ const OFFER = [
   },
   {
     id: 'solar',
+    skip: bareFrame,
     short: 'Solar na krovu',
     title: 'Solarni paneli na krovu?',
     options: () => [
@@ -390,6 +410,7 @@ const OFFER = [
   },
   {
     id: 'skylights',
+    skip: bareFrame,
     short: 'Krovni prozori',
     title: 'Svetlo kroz krov?',
     help: 'Kupole na krovu daju dnevno svetlo u sredini objekta.',
