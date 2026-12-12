@@ -158,11 +158,20 @@ function plateBending(wall, length, marks, rafters, overhang, line, spacing) {
 
 // Rešetka. Kod paralelnih pojaseva sila je moment podeljen visinom. Kod dve vode
 // najveća sila je uz oslonac: reakcija podeljena sinusom nagiba.
-function sizeTruss({ span, load, depth, duo, panel, brace, bending = load }) {
+// Trapezna rešetka (dve vode sa visinom `endDepth` nad osloncem): sila u pojasu je
+// najveći odnos momenta i visine rešetke duž raspona, pa nema skoka uz oslonac.
+function sizeTruss({ span, load, depth, duo, panel, brace, bending = load, endDepth = 0 }) {
   const moment = (load * span * span) / 8
   const reaction = (load * span) / 2
   const slope = Math.hypot(span / 2, depth)
-  const force = duo ? Math.max(moment / depth, reaction / (depth / slope)) : moment / depth
+  let force = moment / depth
+  if (duo && endDepth > 0) {
+    for (let step = 1; step <= 10; step += 1) {
+      const x = (span / 2) * (step / 10)
+      const height = endDepth + (depth - endDepth) * (x / (span / 2))
+      force = Math.max(force, (reaction * x - (load * x * x) / 2) / height)
+    }
+  } else if (duo) force = Math.max(moment / depth, reaction / (depth / slope))
   const chord = checkChord(force, panel, bending, brace)
   return { ...chord, bendingMoment: chord.moment, moment, force, depth, reaction }
 }
@@ -295,6 +304,7 @@ export function structureFrame(scene) {
   // Zidovi na koje se oslanjaju rogovi.
   let bearing = []
   let trussDepth = 0
+  let trussEnd = 0
   // Najveći razmak rožnjača po kosini i najduže polje gornjeg pojasa rešetke.
   let purlinGap = 0
   let trussPanel = 0
@@ -398,7 +408,12 @@ export function structureFrame(scene) {
     const count = Math.max(2, Math.ceil(perp / spacing) + 1)
     const level = geometry.y0 - 0.1
     const peak = under(0, 0) - 0.12
-    trussDepth = Math.max(0.2, peak - level)
+    // Okviri sa rešetkama: trapezna rešetka, donji pojas visi ispod venca, pa rešetka
+    // i nad osloncem ima visinu. Pri malom nagibu trougaona rešetka traži pojas
+    // nekoliko puta jači, zato bravari za hale rade trapeznu.
+    trussEnd = truss && trussFrames && nodes ? Math.min(0.8, Math.max(0.4, (half * 2) / 20)) : 0
+    const low = level - trussEnd
+    trussDepth = Math.max(0.2, peak - low)
     // Ispuna ide u četvrtine raspona, pa pojas ima dva polja po vodi; bez ispune jedno.
     // Okviri imaju čvor ispod svake rožnjače.
     const slopeHalf = Math.hypot(half, peak - level)
@@ -407,16 +422,16 @@ export function structureFrame(scene) {
     const place = (across, y, offset) => (alongLength ? [across, y, offset] : [offset, y, across])
     for (let index = 0; index < count; index += 1) {
       const offset = -perp / 2 + INSET + ((perp - INSET * 2) * index) / (count - 1)
-      ties.push({ a: place(-half, level, offset), b: place(half, level, offset) })
+      ties.push({ a: place(-half, low, offset), b: place(half, low, offset) })
       const tall = peak - level > 0.25
-      if (tall && (truss || half * 2 > 4)) kings.push({ a: place(0, level, offset), b: place(0, peak, offset) })
+      if (tall && (truss || half * 2 > 4)) kings.push({ a: place(0, low, offset), b: place(0, peak, offset) })
       if (truss && tall && framed && nodes) {
         // Pratt ispuna: uspravnica ispod svakog čvora i dijagonala ka sredini.
         ;[-1, 1].forEach((side) => {
           const acrossAt = (k) => side * half * (1 - k / nodes)
           const topAt = (k) => (alongLength ? under(acrossAt(k), offset) : under(offset, acrossAt(k))) - 0.12
-          for (let k = 1; k < nodes; k += 1) webs.push({ a: place(acrossAt(k), level, offset), b: place(acrossAt(k), topAt(k), offset) })
-          for (let k = 0; k < nodes; k += 1) webs.push({ a: place(acrossAt(k), topAt(k), offset), b: place(acrossAt(k + 1), level, offset) })
+          for (let k = trussEnd ? 0 : 1; k < nodes; k += 1) webs.push({ a: place(acrossAt(k), low, offset), b: place(acrossAt(k), topAt(k), offset) })
+          for (let k = 0; k < nodes; k += 1) webs.push({ a: place(acrossAt(k), topAt(k), offset), b: place(acrossAt(k + 1), low, offset) })
         })
       } else if (truss && tall) {
         ;[-1, 1].forEach((side) => {
@@ -441,7 +456,7 @@ export function structureFrame(scene) {
     ? checkPortal({ span: fullSpan, height, spacing, design: designLoad, service: load, combos, rafters: system.catalogs.rafter, columns: system.catalogs.column, haunch: Boolean(system.haunch) })
     : null
   const chord = truss
-    ? sizeTruss({ span: fullSpan, load: designLoad, depth: Math.max(0.2, trussDepth), duo: roof.kind === 'duo', panel: Math.max(trussPanel, 0.3), brace: purlinGap || PURLIN_SPACING, bending: framed && nodes ? 0 : designLoad })
+    ? sizeTruss({ span: fullSpan, load: designLoad, depth: Math.max(0.2, trussDepth), duo: roof.kind === 'duo', panel: Math.max(trussPanel, 0.3), brace: purlinGap || PURLIN_SPACING, bending: framed && nodes ? 0 : designLoad, endDepth: trussEnd })
     : null
 
   // Venac na zidu na koji naležu nosači je greda između stubova. Svaki nosač koji
@@ -591,7 +606,7 @@ export function structureFrame(scene) {
   }
 
   const base = baseFrame(scene, posts, width, length)
-  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, stiffened, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, sizing, ...base }
+  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, stiffened, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, trussEnd, sizing, ...base }
 }
 
 export function structurePosts(dimensions, roof, door, pedestrianDoors = [], windows = []) {

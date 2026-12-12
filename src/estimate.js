@@ -121,6 +121,12 @@ export function buildEstimate(scene) {
     notes.push(`Objekat stoji na čeličnom donjem ramu: obodne grede i ${frame.sills.length - 4} poprečne ispod stubova, zavarene u jedan ram (${frame.sillProfile.name}). Ram leži na ${frame.footings.length} betonskih stopa, pa nema betonske ploče. Presek grede i dubinu stope potvrđuje statičar.`)
   }
   notes.push('Dijagonale idu u krajnja polja svakog zida i u krajnja polja krova. One nose vetar; bez njih se skelet ljulja i oslanja samo na lim.')
+  if (frame.trussEnd) {
+    const below = Math.round(frame.trussEnd * 100)
+    notes.push(`Rešetke su trapezne: nad osloncem imaju ${below} cm visine, pa donji pojas visi ${below} cm ispod venca. Pojasevi su zato lakši nego kod trougaone rešetke.`)
+    const clear = dimensions.height - frame.trussEnd
+    if (sceneDoors(scene).some((door) => door.style === 'sectional' && door.height + 0.25 > clear)) warnings.push(`Šine sekcijskih vrata idu ispod rešetki, a donji pojas je na ${fmt(Math.round(clear * 100) / 100)} m. Spusti vrata ili podigni zid.`)
+  }
   const knees = frame.braces.filter((brace) => brace.kind === 'kosnik')
   if (knees.length) {
     pushCuts(lines, 'Konstrukcija', `Kosnici u uglovima otvora, ${profiles.brace.name}`, lengthsOf(knees), profiles.brace.priceId)

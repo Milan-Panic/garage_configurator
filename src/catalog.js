@@ -286,7 +286,42 @@ const RAW = [
     category: 'magacini',
     name: 'Hala 12 × 20 m',
     description: 'Ramovi bez stubova u sredini, 240 m² slobodnog prostora za proizvodnju ili skladište.',
-    scene: { buildingType: 'magacin', dimensions: { width: 12, length: 20, height: 5 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'sekcijska-antracit', insulation: 'full', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, door: { style: 'sectional', wall: 'front', along: 0, width: 4.5, height: 4.2, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 4, width: 1, height: 2.1 }], structure: { system: 'radionica', frameSpacing: 4 }, furniture: [item('palletrack', -5.2, -4, RIGHT, { width: 2.4 }), item('palletrack', -5.2, 0, RIGHT, { width: 2.4 }), item('pallet', 2, -7)], windows: windows(['strip', 'left', 0, 3, 6, 0.6], ['strip', 'right', 0, 3, 6, 0.6]), electric: { enabled: true, phase: 'three', sockets: 8, lights: 12 } },
+    scene: { buildingType: 'magacin', dimensions: { width: 12, length: 20, height: 5 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'sekcijska-antracit', insulation: 'full', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, door: { style: 'sectional', wall: 'front', along: 0, width: 4.5, height: 4, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 4, width: 1, height: 2.1 }], structure: { system: 'radionica', frameSpacing: 4 }, furniture: [item('palletrack', -5.2, -4, RIGHT, { width: 2.4 }), item('palletrack', -5.2, 0, RIGHT, { width: 2.4 }), item('pallet', 2, -7)], windows: windows(['strip', 'left', 0, 3, 6, 0.6], ['strip', 'right', 0, 3, 6, 0.6]), electric: { enabled: true, phase: 'three', sockets: 8, lights: 12 } },
+  },
+  {
+    id: 'hala-10x10',
+    category: 'magacini',
+    name: 'Hala 10 × 10 m',
+    description: 'Mera koja se najčešće nudi za početak: 100 m² bez stubova u sredini. Trapezne rešetke na 4 m, trapezni lim i sekcijska vrata 4 m.',
+    scene: { buildingType: 'magacin', dimensions: { width: 10, length: 10, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 4 }, door: { style: 'sectional', wall: 'front', along: -1, width: 4, height: 3.2 }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 3.8, width: 1, height: 2.1 }] },
+  },
+  {
+    id: 'hala-10x15',
+    category: 'magacini',
+    name: 'Hala 10 × 15 m',
+    description: '150 m² za radionicu, mašine ili robu. Ramovi na 4 m, krov na dve vode, ulaz za kombi i viljuškar.',
+    scene: { buildingType: 'magacin', dimensions: { width: 10, length: 15, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 4 }, door: { style: 'sectional', wall: 'front', along: -1, width: 4, height: 3.2 }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 3.8, width: 1, height: 2.1 }] },
+  },
+  {
+    id: 'hala-12x25',
+    category: 'magacini',
+    name: 'Hala 12 × 25 m',
+    description: '300 m² slobodnog prostora. Veličina za mali pogon ili veleprodaju; rešetke na 4 m nose krov bez stubova u sredini.',
+    scene: { buildingType: 'magacin', dimensions: { width: 12, length: 25, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 4 }, door: { style: 'sectional', wall: 'front', along: -1, width: 4, height: 3.1, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 4.8, width: 1, height: 2.1 }] },
+  },
+  {
+    id: 'hala-14x30',
+    category: 'magacini',
+    name: 'Hala 14 × 30 m',
+    description: '420 m² za proizvodnju ili skladište. Za raspon od 14 m rešetke iz kutija više nisu dovoljne, pa ovde stoje IPE ramovi na 6 m.',
+    scene: { buildingType: 'magacin', dimensions: { width: 14, length: 30, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'hala', frameSpacing: 6 }, door: { style: 'sectional', wall: 'front', along: -1.5, width: 4.5, height: 3, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 5.8, width: 1, height: 2.1 }] },
+  },
+  {
+    id: 'hangar-16x10',
+    category: 'magacini',
+    name: 'Poljoprivredni hangar 16 × 10 m',
+    description: 'Za traktor, kombajn i seno. Široka rolo vrata 6 m sa motorom, bez izolacije, čist prostor bez stubova.',
+    scene: { buildingType: 'magacin', dimensions: { width: 10, length: 16, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'rolo-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 5 }, door: { style: 'roller', wall: 'front', along: -0.8, width: 6, height: 3.2, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 6.8, width: 1, height: 2.1 }] },
   },
   // Poljoprivreda
   {
