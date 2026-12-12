@@ -6,6 +6,7 @@ import { initialScene, normalizeScene } from './scene'
 export const CATEGORIES = [
   { id: 'garaze', name: 'Garaže' },
   { id: 'nadstresnice', name: 'Nadstrešnice za auta' },
+  { id: 'terase', name: 'Terase i ulazi' },
   { id: 'ostave', name: 'Ostave i šupe' },
   { id: 'radionice', name: 'Radionice' },
   { id: 'servis', name: 'Auto-servis' },
@@ -101,6 +102,20 @@ const RAW = [
     scene: { buildingType: 'garaza', dimensions: { width: 4, length: 6.5, height: 2.6 }, wallMaterialId: 'sendvic-antracit', roofMaterialId: 'krovni-sendvic', doorMaterialId: 'sekcijska-antracit', insulation: 'full', roof: { kind: 'mono', pitch: 5, fall: 'back' }, door: { style: 'sectional', wall: 'front', along: 0, width: 2.6, height: 2.2, motor: true }, car: car('suv', 0, 0.3, CAR_COLORS[2]), electric: { enabled: true, sockets: 4, lights: 3, charger: 'charger' } },
   },
   // Nadstrešnice za auta: samo stubovi i krov, bez zidova.
+  {
+    id: 'terasa-slobodna',
+    category: 'terase',
+    name: 'Nadstrešnica za terasu 5 × 3,5 m',
+    description: 'Providan krov na četiri stuba ispred kuće: hlad i zaklon od kiše, a dnevno svetlo ostaje u sobi.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 5, length: 3.5, height: 2.6 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'svetlosna-ploca', roof: { kind: 'mono', pitch: 8, fall: 'back' }, furniture: [item('table', 0, 0), item('dinchair', -0.5, 1, Math.PI), item('dinchair', 0.5, 1, Math.PI)] },
+  },
+  {
+    id: 'terasa-konzolna',
+    category: 'terase',
+    name: 'Konzolna nadstrešnica za terasu ili ulaz',
+    description: 'Stubovi uz zid kuće, krov visi preko terase: ispred nema stubova koji smetaju pogledu i stolu.',
+    scene: { buildingType: 'konzolna', dimensions: { width: 3, length: 5, height: 2.6 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'svetlosna-ploca', roof: { kind: 'mono', pitch: 8, fall: 'left' } },
+  },
   {
     id: 'konzolna-jedno-auto',
     category: 'nadstresnice',
@@ -338,6 +353,20 @@ const RAW = [
     scene: { buildingType: 'magacin', dimensions: { width: 10, length: 16, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'rolo-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 5 }, door: { style: 'roller', wall: 'front', along: -0.8, width: 6, height: 3.2, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 6.8, width: 1, height: 2.1 }] },
   },
   // Poljoprivreda
+  {
+    id: 'hangar-otvoreni',
+    category: 'poljoprivreda',
+    name: 'Otvoreni hangar za mašine 10 × 15 m',
+    description: 'Krov na rešetkama i stubovi bez zidova: traktor i priključci ulaze sa svih strana, a seno se provetrava.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 10, length: 15, height: 4.5 }, wallMaterialId: 'trapez-t35-braon', roofMaterialId: 'krov-trapez-braon', roof: { kind: 'duo', pitch: 12, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 5 } },
+  },
+  {
+    id: 'nadstresnica-seno',
+    category: 'poljoprivreda',
+    name: 'Nadstrešnica za seno i drva 8 × 12 m',
+    description: 'Jednovodni krov na stubovima, visina za prikolicu sa balama. Najjeftiniji krov nad robom na imanju.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 8, length: 12, height: 4 }, wallMaterialId: 'trapez-t35-braon', roofMaterialId: 'krov-trapez-braon', roof: { kind: 'mono', pitch: 6, fall: 'back' }, structure: { system: 'radionica', frameSpacing: 4 } },
+  },
   {
     id: 'supa-mehanizacija',
     category: 'poljoprivreda',

@@ -11,6 +11,7 @@ import { isOpenType } from './buildings'
 export const PURPOSES = [
   { id: 'auto', name: 'Auto ili kombi' },
   { id: 'carport', name: 'Auto pod nadstrešnicu' },
+  { id: 'terasa', name: 'Terasu ili ulaz' },
   { id: 'alat', name: 'Alat, bicikle, baštu' },
   { id: 'radionica', name: 'Radionicu ili hobi' },
   { id: 'servis', name: 'Auto-servis' },
@@ -27,7 +28,8 @@ const DETAILS = {
   radionica: { question: 'Kakva radionica?', options: [['hobi-radionica', 'Hobi, za vikend'], ['garaza-radionica', 'Garaža i radionica zajedno'], ['stolarska-radionica', 'Stolarska'], ['bravarska-radionica', 'Bravarska'], ['atelje', 'Atelje ili hobi soba']] },
   servis: { question: 'Koliko mesta za auta?', options: [['servis-jedno-mesto', 'Jedno'], ['servis-dva-mesta', 'Dva'], ['vulkanizer', 'Vulkanizer']] },
   roba: { question: 'Koliko robe?', options: [['mali-magacin', 'Do 60 m²'], ['magacin-8x12', 'Oko 100 m²'], ['magacin-materijal', 'Oko 160 m²'], ['hala-12x20', 'Hala, 240 m²']] },
-  masine: { question: 'Šta smeštaš?', options: [['supa-mehanizacija', 'Traktor i priključke'], ['skladiste-seno', 'Seno i alat'], ['hladnjaca', 'Voće i povrće']] },
+  terasa: { question: 'Kakva nadstrešnica za terasu?', options: [['terasa-slobodna', 'Na četiri stuba'], ['terasa-konzolna', 'Stubovi samo uz kuću']] },
+  masine: { question: 'Šta smeštaš?', options: [['hangar-otvoreni', 'Otvoren hangar za mašine'], ['supa-mehanizacija', 'Zatvorena šupa za traktor'], ['nadstresnica-seno', 'Nadstrešnica za seno i drva'], ['skladiste-seno', 'Seno i alat, zatvoreno'], ['hladnjaca', 'Voće i povrće']] },
   druzenje: { question: 'Za šta tačno?', options: [['kucna-teretana', 'Teretana'], ['bilijar-soba', 'Bilijar i utakmice'], ['letnja-kuhinja', 'Slave i roštilj'], ['stoni-tenis', 'Stoni tenis i igra']] },
   posao: { question: 'Šta tačno?', options: [['kancelarija-gradiliste', 'Kancelarija na placu'], ['lokal-kiosk', 'Mali lokal']] },
 }
