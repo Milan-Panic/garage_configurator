@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { SketchList } from '../components/Sketches'
 import { WorksManager } from '../components/Works'
 import { FeaturePicker } from '../components/FeatureChips'
 import { PasswordInput } from '../components/PasswordInput'
@@ -330,6 +331,7 @@ function LeadCard({ lead, onSale, onContacted }) {
       <p className="mt-1 text-stone-700">{lead.customer?.name} · {lead.customer?.phone} · {lead.customer?.email}</p>
       <p className="mt-1 text-stone-600">Po tvom cenovniku {formatDin(lead.offerTotal)}, {lead.covered} od {lead.articles} artikala.</p>
       {lead.note && <p className="mt-2 text-stone-700">{lead.note}</p>}
+      <SketchList files={lead.sketches} />
       {/* Kupac u praćenju upita vidi kad se firma javila. */}
       {lead.track?.answeredAt ? (
         <p className="mt-2 text-emerald-900">Javio si se kupcu {new Date(lead.track.answeredAt).toLocaleString('sr-Latn-RS', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}.</p>

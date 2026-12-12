@@ -127,6 +127,7 @@ export function openPlatform(root) {
   ensureColumn('craftsmen', 'features', "TEXT NOT NULL DEFAULT ''")
   ensureColumn('inquiries', 'read_at', 'TEXT')
   ensureColumn('inquiries', 'declined_at', 'TEXT')
+  ensureColumn('inquiries', 'sketches_json', 'TEXT')
   seedCraftsmen()
   seedAdmin()
   openPartners(database, { hashPassword, checkPassword })
@@ -340,8 +341,8 @@ export function createInquiry(input) {
     INSERT INTO inquiries (
       id, created_at, customer_key, project_id, project_name, customer_name, first_name, last_name,
       customer_phone, customer_email, note, skill, craftsman_id, orientation_total, status,
-      estimate_json, views_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+      estimate_json, views_json, sketches_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
   `).run(
     id,
     new Date().toISOString(),
@@ -359,6 +360,7 @@ export function createInquiry(input) {
     Math.max(0, Math.round(Number(input.orientationTotal) || 0)),
     JSON.stringify(input.estimate ?? null),
     JSON.stringify(input.views ?? []),
+    JSON.stringify(input.sketches ?? []),
   )
   return { id, customerKey }
 }
@@ -560,6 +562,7 @@ function presentInquiry(row, role) {
     view.note = row.note
     view.estimate = parseJson(row.estimate_json)
     view.views = parseJson(row.views_json) ?? []
+    view.sketches = parseJson(row.sketches_json) ?? []
   }
   if (role === 'admin' || (role === 'craftsman' && open)) {
     view.customer = {
