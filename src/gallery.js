@@ -3,16 +3,21 @@ import { useEffect, useState } from 'react'
 // Fotografije završenih objekata iz ocena stvarnih kupaca. Bez izmišljenih slika:
 // dok nema nijedne, deo na naslovnoj se ne prikazuje.
 export function useGallery() {
-  const [items, setItems] = useState(null)
+  return useGalleryData()?.items ?? null
+}
+
+// Fotografije iz ocena i radovi koje su izvođači sami poslali.
+export function useGalleryData() {
+  const [data, setData] = useState(null)
   useEffect(() => {
     let stop = false
     fetch('/api/gallery')
-      .then((response) => (response.ok ? response.json() : { items: [] }))
-      .then((payload) => !stop && setItems(payload.items || []))
-      .catch(() => !stop && setItems([]))
+      .then((response) => (response.ok ? response.json() : {}))
+      .then((payload) => !stop && setData({ items: payload.items || [], works: payload.works || [] }))
+      .catch(() => !stop && setData({ items: [], works: [] }))
     return () => {
       stop = true
     }
   }, [])
-  return items
+  return data
 }

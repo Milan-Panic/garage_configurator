@@ -7,6 +7,7 @@ import { cleanFeatures } from '../src/badges.js'
 import { openPartners } from './partnerDb.js'
 import { openCommunity } from './communityDb.js'
 import { openInvites } from './inviteDb.js'
+import { openWorks, worksOf } from './worksDb.js'
 import { openReviews, reviewedJob, reviewsFor, reviewSummary, typicalHours } from './reviewDb.js'
 
 const DEMO_PASSWORD = 'radionica'
@@ -130,6 +131,7 @@ export function openPlatform(root) {
   seedAdmin()
   openPartners(database, { hashPassword, checkPassword })
   openReviews(database, root)
+  openWorks(database, root)
   openCommunity(database)
   openInvites(database)
   openAccounts(database, { hashPassword, checkPassword })
@@ -191,7 +193,7 @@ function completedJobs(id) {
 
 export function craftsmanProfile(id) {
   const found = publicCraftsman(clean(id, 80))
-  return found ? { ...found, reviewList: reviewsFor('craftsman', found.id) } : null
+  return found ? { ...found, reviewList: reviewsFor('craftsman', found.id), works: worksOf('craftsman', found.id) } : null
 }
 
 // Posao za ocenu: samo kupčev upit sa potvrđenim završetkom.

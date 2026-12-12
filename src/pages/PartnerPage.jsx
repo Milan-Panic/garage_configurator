@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { WorksManager } from '../components/Works'
 import { FeaturePicker } from '../components/FeatureChips'
 import { PasswordInput } from '../components/PasswordInput'
 import { openAccountPrompt } from '../account'
@@ -200,6 +201,12 @@ export function PartnerPage({ invite = null }) {
                 {partner.verified ? ' · PIB proveren' : ''}. Posao se broji kad kupac potvrdi da je završen.
               </p>
               <TermsForm key={JSON.stringify(partner.terms)} terms={partner.terms} onSave={saveTerms} />
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-xl font-semibold text-stone-950">Radovi</h2>
+              <p className="text-sm text-stone-700">Fotografije objekata koje ste uradili, po vrsti. Kupci ih vide na profilu firme i u galeriji.</p>
+              <WorksManager base="/api/partner/works" token={token} />
             </section>
 
             <section className="space-y-3">

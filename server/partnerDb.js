@@ -3,6 +3,7 @@ import { DEFAULT_PRICES, PACKAGES } from '../src/prices.js'
 import { LEVEL_IDS } from '../src/levels.js'
 import { cleanFeatures } from '../src/badges.js'
 import { reviewedJob, reviewsFor, reviewSummary, typicalHours } from './reviewDb.js'
+import { worksOf } from './worksDb.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -381,7 +382,7 @@ export function savePartnerTerms(id, input) {
 export function publicPartner(id) {
   const row = partnerRow(clean(id, 80))
   if (!row || row.status !== 'active') return null
-  return { ...publicView(row), reviewList: reviewsFor('partner', row.id) }
+  return { ...publicView(row), reviewList: reviewsFor('partner', row.id), works: worksOf('partner', row.id) }
 }
 
 // Posao za ocenu: samo kupčev upit sa potvrđenim završetkom.
