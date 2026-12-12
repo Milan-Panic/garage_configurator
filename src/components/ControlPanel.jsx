@@ -62,8 +62,8 @@ import {
 } from '../materials'
 import { navigate } from '../nav'
 import { packageOffers } from '../partners'
-import { formatDin, quoteItems } from '../prices'
-import { VAT_LABEL, formatRange, formatSpan } from '../pricing'
+import { formatDin, mergePrices, quoteItems } from '../prices'
+import { EUR_RSD, MARKET_EUR_KG, VAT_LABEL, formatRange, formatSpan } from '../pricing'
 import { CostBox } from './CostBox'
 import { LevelPicker } from './LevelPicker'
 import { AdviceBox } from './AdviceBox'
@@ -707,6 +707,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
                 {cost > 0 && <span className="font-semibold tabular-nums">{formatRange(cost)}</span>}
                 <span className="tabular-nums">≈ {Math.round(kg).toLocaleString('sr-RS')} kg čelika</span>
                 <span>{Math.round(kg / (scene.dimensions.width * scene.dimensions.length))} kg/m²</span>
+                {cost > 0 && kg > 0 && <span className="tabular-nums">≈ {(cost / kg / EUR_RSD).toFixed(1).replace('.', ',')} €/kg</span>}
                 <span className={ok ? (active ? 'text-emerald-300' : 'text-emerald-700') : active ? 'text-amber-300' : 'text-amber-700'}>{ok ? 'prolazi proveru' : failing.length ? `ne prolazi: ${failing.join(', ')}` : 'ne prolazi proveru'}</span>
                 {firms > 0 && <span>{firms === 1 ? '1 firma radi ovaj sistem' : `${firms} firme rade ovaj sistem`}</span>}
               </span>
@@ -1779,6 +1780,7 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
         <p className="mt-1 text-xs text-stone-400">
           okvirno {formatRange(total / Math.max(1, area))} po m² · nije ponuda firme
         </p>
+        <SteelLine scene={scene} estimate={estimate} area={area} />
         <div className="mt-4 space-y-2">
           {skills.map(([skill, group]) => (
             <div key={skill}>
@@ -2293,4 +2295,25 @@ function fmtSize(a, b) {
 function formatQuantity(value) {
   if (Number.isInteger(value)) return String(value)
   return value.toFixed(2).replace(/0$/, '').replace('.', ',')
+}
+
+// Hale se u ponudama porede po kilogramu čelika, pa to stoji odmah ispod cene.
+const STEEL_PRICES = mergePrices(null)
+
+function SteelLine({ scene, estimate, area }) {
+  const kg = steelKg(estimate)
+  // Samo čelik, zaštita, izrada i projekat; lim i spojni materijal nisu u ceni po kg.
+  const steel = structureCost(estimate, STEEL_PRICES)
+  if (kg < 50 || !steel) return null
+  const perKg = steel / kg / EUR_RSD
+  const fabrication = Boolean(scene.structure?.fabrication)
+  return (
+    <p className="mt-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-stone-300">
+      Čelik: <span className="font-semibold text-white tabular-nums">{Math.round(kg).toLocaleString('sr-RS')} kg</span> · {Math.round(kg / Math.max(1, area))} kg/m² · ≈{' '}
+      <span className="font-semibold text-white tabular-nums">{perKg.toFixed(1).replace('.', ',')} €/kg</span> {fabrication ? 'sa izradom i montažom' : 'samo materijal'}
+      <span className="block text-stone-400">
+        Firme gotovu konstrukciju sa montažom obično računaju {MARKET_EUR_KG[0]}–{MARKET_EUR_KG[1]} €/kg. Uporedi kilograme i cenu po kg iz njihovih ponuda.
+      </span>
+    </p>
+  )
 }
