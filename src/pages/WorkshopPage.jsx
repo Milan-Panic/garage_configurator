@@ -191,6 +191,7 @@ export function WorkshopPage({ invite = null }) {
             <div className="space-y-2">
               <h2 className="text-lg font-semibold text-stone-950">Moji radovi</h2>
               <WorksManager base="/api/workshop/works" token={token} />
+            </div>
             <div className="rounded-xl border border-stone-300 bg-white p-4">
               <FeaturePicker value={craftsman.features || []} onChange={saveFeatures} />
             </div>
