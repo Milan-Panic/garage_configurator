@@ -8,7 +8,7 @@ import { snowOutOfRange } from './site'
 import { columnCombinations, siteLoads } from './loads'
 import { baseOf, bracingOf, frameSpacingOf, systemOf } from './systems'
 import { isOpenType } from './buildings'
-import { BEAM_PROFILES, BRACE_PROFILES, POST_PROFILES, RAFTER_PROFILES, checkBeam, checkBeamMoment, checkChord, checkColumn, checkPortal, checkTie, from, HAUNCH_RATIO } from './checks'
+import { BEAM_PROFILES, BRACE_PROFILES, FY, HEA, IPE, POST_PROFILES, RAFTER_PROFILES, bucklingFactor, checkBeam, checkBeamMoment, checkChord, checkColumn, checkPortal, checkTie, from, HAUNCH_RATIO } from './checks'
 
 export const POST_SPACING = 2
 export const RAFTER_SPACING = 1.2
@@ -18,6 +18,10 @@ export const GIRT_SPACING = 1.2
 // Preko ovog raspona kutijasti rog više nije dovoljan.
 export const RAFTER_SPAN_LIMIT = 6
 export const TRUSS_SPAN_LIMIT = 12
+// Konzolna nadstrešnica: stubovi samo na jednoj strani, a nosači su konzole.
+export const CANTILEVER_SPACING = 2.5
+export const CANTILEVER_LIMIT = 4
+const CANTILEVER_PURLINS = 1.2
 
 // Dva hemijska ankera M12 u betonu C25/30, okvirna nosivost na čupanje sa faktorima.
 const ANCHOR_CAPACITY = 16
@@ -184,14 +188,17 @@ export function structureFrame(scene) {
   // Sistem: garažni skelet ima stubove na 2 m, okviri stub i rešetku na 3–5 m, a
   // portalni ram stub i rog kruto spojene, bez zatega i rešetke.
   const system = systemOf(scene.structure)
-  const portal = system.family === 'portal'
-  const trussFrames = system.family === 'frames'
-  const framed = trussFrames || portal
-  const frameSpacing = framed ? frameSpacingOf(scene.structure) : TRUSS_SPACING
-  const truss = trussFrames || (!portal && Boolean(scene.roof?.truss))
-  const purlinMax = framed ? system.purlinMax : PURLIN_SPACING
+  // Konzolna nadstrešnica: stubovi samo na levoj strani, nosači na svakom stubu
+  // prepušteni preko cele širine, a između njih rožnjače, kao kod okvira.
+  const cantilever = scene.buildingType === 'konzolna'
+  const portal = !cantilever && system.family === 'portal'
+  const trussFrames = !cantilever && system.family === 'frames'
+  const framed = trussFrames || portal || cantilever
+  const frameSpacing = cantilever ? CANTILEVER_SPACING : framed ? frameSpacingOf(scene.structure) : TRUSS_SPACING
+  const truss = trussFrames || (!portal && !cantilever && Boolean(scene.roof?.truss))
+  const purlinMax = cantilever ? CANTILEVER_PURLINS : framed ? system.purlinMax : PURLIN_SPACING
   // Nadstrešnica: krov uvek naleže na bočne strane, gde stubovi stoje na 2 m.
-  const loadBearing = isOpenType(scene.buildingType) ? ['left', 'right'] : bearingWalls(geometry)
+  const loadBearing = cantilever ? ['left'] : isOpenType(scene.buildingType) ? ['left', 'right'] : bearingWalls(geometry)
   const openings = openingsByWall(scene)
   // Nadstrešnica: prednja i zadnja strana su otvorene celom širinom, pa tu stoje samo
   // ugaoni stubovi, a venac premošćuje otvor. Zidnih pojaseva nema.
@@ -201,6 +208,7 @@ export function structureFrame(scene) {
     openings.front = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
     openings.back = [{ along: 0, width: width, sill: 0, height, full: true, open: true }]
   }
+  if (cantilever) openings.right = [{ along: 0, width: length, sill: 0, height, full: true, open: true }]
   const under = (x, z) => geometry.underside(x, z)
   const loads = siteLoads(scene)
   const wind = loads.wind
@@ -280,6 +288,17 @@ export function structureFrame(scene) {
     })
   })
 
+  // Konzola: na slobodnoj strani nema stubova, pa ni kosnika ni dijagonala uz nju.
+  if (cantilever) {
+    const free = (x) => x > 0
+    posts.splice(0, posts.length, ...posts.filter((post) => !free(post.x)))
+    braces.splice(0, braces.length, ...braces.filter((brace) => !free((brace.a[0] + brace.b[0]) / 2)))
+    ;['right', 'front', 'back'].forEach((id) => {
+      const at = unbraced.indexOf(id)
+      if (at >= 0) unbraced.splice(at, 1)
+    })
+  }
+
   // Venci po vrhu zidova.
   const corner = (sx, sz) => {
     const x = sx * (width / 2 - INSET)
@@ -316,8 +335,8 @@ export function structureFrame(scene) {
     // kraćeg raspona, pa kod pada po dužini sami nose lim, bez rožnjača.
     const slopeX = Math.abs(c0.y - c1.y) > 0.01
     const alongX = roof.kind === 'duo' ? slopeX : open || extentX <= extentZ
-    const battens = truss || portal || (pitched && alongX === slopeX)
-    bearing = alongX ? ['left', 'right'] : ['front', 'back']
+    const battens = truss || portal || cantilever || (pitched && alongX === slopeX)
+    bearing = cantilever ? ['left'] : alongX ? ['left', 'right'] : ['front', 'back']
     const perp = alongX ? extentZ : extentX
     const run = alongX ? extentX : extentZ
     const edge = (geometry.overhang + INSET) / perp
@@ -449,7 +468,9 @@ export function structureFrame(scene) {
   const load = loads.roofService * spacing
   const designLoad = loads.roofDesign * spacing
   const fullSpan = roof.kind === 'duo' ? rafterSpan * 2 : rafterSpan
-  const rafter = checkBeam(rafterSpan, designLoad, load, RAFTER_PROFILES)
+  // Konzola nosi moment qL²/2, isto kao prosta greda dvostrukog raspona; ugib se
+  // tako proverava do L/100, kako se i traži za konzole.
+  const rafter = cantilever ? checkBeam(rafterSpan * 2, designLoad, load, [...RAFTER_PROFILES, ...IPE]) : checkBeam(rafterSpan, designLoad, load, RAFTER_PROFILES)
   const combos = columnCombinations(loads)
   // Portalni ram: rog i stub se biraju zajedno, jer kruti ugao deli moment između njih.
   const portalFrame = portal
@@ -499,7 +520,8 @@ export function structureFrame(scene) {
   })
   // Svi stubovi dobijaju isti presek, pa se uzima najjači koji je bilo kom stubu trebao.
   const rank = (entry) => POST_PROFILES.indexOf(entry.profile) + Math.min(entry.use, 2) / 10
-  const strongest = portal ? portalFrame.column : columns.reduce((worst, entry) => (rank(entry) > rank(worst) ? entry : worst))
+  const cantileverPost = cantilever ? sizeCantileverPost({ marks: marksByWall.left || [], height: under(-width / 2 + INSET, 0) - FLOOR_LEVEL, reach: rafterSpan + geometry.overhang, combos }) : null
+  const strongest = portal ? portalFrame.column : cantilever ? cantileverPost : columns.reduce((worst, entry) => (rank(entry) > rank(worst) ? entry : worst))
 
   // Portalni ram: stubovi na uglovima i na zidovima na koje naležu rogovi su stubovi
   // rama. Zabatni stubovi i dovratnici nose samo vetar i pola polja krova do prvog
@@ -561,9 +583,9 @@ export function structureFrame(scene) {
   anchor.use = anchor.force / anchor.capacity
 
   const outOfRange = snowOutOfRange(scene.site)
-  const main = portal ? portalFrame.ok : truss ? chord.ok && fullSpan <= TRUSS_SPAN_LIMIT : rafter.ok && rafterSpan <= RAFTER_SPAN_LIMIT
+  const main = portal ? portalFrame.ok : truss ? chord.ok && fullSpan <= TRUSS_SPAN_LIMIT : rafter.ok && rafterSpan <= (cantilever ? CANTILEVER_LIMIT : RAFTER_SPAN_LIMIT)
   const members = [
-    { id: 'main', name: portal ? 'Rog rama' : truss ? 'Pojas rešetke' : 'Krovni nosač', check: portal ? portalFrame.rafter : truss ? chord : rafter },
+    { id: 'main', name: portal ? 'Rog rama' : truss ? 'Pojas rešetke' : cantilever ? 'Konzolni nosač' : 'Krovni nosač', check: portal ? portalFrame.rafter : truss ? chord : rafter },
     { id: 'plate', name: 'Venac', check: plate },
     ...(purlin ? [{ id: 'purlin', name: 'Rožnjače', check: purlin }] : []),
     { id: 'post', name: portal ? 'Stubovi rama' : 'Stubovi', check: strongest },
@@ -574,13 +596,15 @@ export function structureFrame(scene) {
   ]
   const sizing = {
     system: system.id,
-    framed,
+    // Konzola ima razmak kao okviri, ali nije sistem sa rešetkama.
+    framed: trussFrames || portal,
+    cantilever: cantilever ? { reach: rafterSpan, spacing: frameSpacing, moment: cantileverPost.moment, force: cantileverPost.force } : null,
     portal,
     portalFrame,
     purlinMax,
     // Vute: dve po ramu, svaka desetina raspona, od istog profila kao rog.
     haunch: portal && system.haunch ? { count: Math.round(rafters.length / Math.max(1, geometry.planes.length)) * 2, length: Math.round(fullSpan * HAUNCH_RATIO * 100) / 100 } : null,
-    frameSpacing: framed ? frameSpacing : null,
+    frameSpacing: trussFrames || portal ? frameSpacing : null,
     truss,
     snow,
     wind,
@@ -694,4 +718,28 @@ function kneeBraces(openings, span, topAt, point) {
       })
     })
   return knees
+}
+
+// Konzolni stub je uklješten u temelj i nosi moment konzole sa svog polja krova.
+// Dužina izvijanja je dvostruka visina. Kutije iz kataloga, pa HEA kad one ne nose.
+function sizeCantileverPost({ marks, height, reach, combos }) {
+  let along = 0
+  marks.forEach((mark, index) => {
+    const before = index > 0 ? mark.u - marks[index - 1].u : 0
+    const after = index < marks.length - 1 ? marks[index + 1].u - mark.u : 0
+    along = Math.max(along, (before + after) / 2)
+  })
+  const demand = combos
+    .map((combo) => {
+      const q = combo.roof * along
+      return { label: combo.label, force: q * reach, moment: (q * reach * reach) / 2 + (combo.wall * along * height * height) / 4 }
+    })
+    .reduce((a, b) => (b.moment > a.moment ? b : a))
+  const checks = [...POST_PROFILES, ...HEA].map((profile) => {
+    const chi = bucklingFactor(height * 2, Math.min(profile.radius, profile.weakRadius ?? profile.radius))
+    const stress = (demand.force * 10) / (chi * profile.area) + (demand.moment * 1000) / profile.modulus
+    return { profile, chi, stress, use: stress / FY }
+  })
+  const fit = checks.find((entry) => entry.use <= 1) ?? checks[checks.length - 1]
+  return { ...fit, ok: fit.use <= 1, height, label: demand.label, force: demand.force, moment: demand.moment }
 }

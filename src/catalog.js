@@ -102,6 +102,20 @@ const RAW = [
   },
   // Nadstrešnice za auta: samo stubovi i krov, bez zidova.
   {
+    id: 'konzolna-jedno-auto',
+    category: 'nadstresnice',
+    name: 'Konzolna nadstrešnica za auto',
+    description: 'Stubovi samo uz kuću ili ogradu, krov visi preko auta. Sa druge strane nema stuba, pa se vrata otvaraju bez zapinjanja.',
+    scene: { buildingType: 'konzolna', dimensions: { width: 3, length: 5.5, height: 2.4 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', roof: { kind: 'mono', pitch: 5, fall: 'left' }, car: car('sedan', 0.2, 0.1, CAR_COLORS[2]) },
+  },
+  {
+    id: 'konzolna-niz',
+    category: 'nadstresnice',
+    name: 'Konzolna nadstrešnica za dva auta u nizu',
+    description: 'Duga 10 m uz ogradu: dva auta jedno iza drugog, stubovi na 2,5 m samo sa jedne strane.',
+    scene: { buildingType: 'konzolna', dimensions: { width: 3, length: 10, height: 2.4 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'svetlosna-ploca', roof: { kind: 'mono', pitch: 6, fall: 'left' }, car: car('suv', 0.2, 2.4, CAR_COLORS[0]) },
+  },
+  {
     id: 'carport-jedno-auto',
     category: 'nadstresnice',
     name: 'Nadstrešnica za jedan auto',

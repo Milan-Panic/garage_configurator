@@ -2,6 +2,8 @@
 // onoga što nije uračunato. Osnovne cene su procene, pa raspon ide malo ispod
 // zbira po stavkama. Procente i iznose ovde podešavamo posle kalibracije.
 
+import { isOpenType } from './buildings'
+
 export const PRICE_RANGE = { low: 0.7, high: 0.9 }
 
 export const VAT_LABEL = 'sa PDV-om'
@@ -92,7 +94,7 @@ export function costBreakdown(scene, quote = {}) {
   extras.push(
     structure.engineering
       ? { name: 'Takse za rešenje u opštini', span: EXTRA_COSTS.permitFees, note: 'Zavisi od opštine.' }
-      : scene.buildingType === 'nadstresnica'
+      : isOpenType(scene.buildingType)
         ? { name: 'Projekat i rešenje u opštini', span: EXTRA_COSTS.permit, note: 'Nadstrešnica do 20 m² je uz uslove izuzeta od akta, a veća traži rešenje. Zavisi od opštine.' }
         : { name: 'Projekat i rešenje u opštini', span: EXTRA_COSTS.permit, note: 'Za zatvoren objekat obično treba rešenje po čl. 145. Zavisi od opštine.' },
   )

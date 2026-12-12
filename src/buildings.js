@@ -153,6 +153,18 @@ export const BUILDING_TYPES = [
     ],
   },
   {
+    id: 'konzolna',
+    name: 'Konzolna nadstrešnica',
+    detail: 'Stubovi samo sa jedne strane',
+    // Otvorena kao nadstrešnica, ali krov visi sa stubova uz kuću ili ogradu.
+    open: true,
+    sizes: [
+      { id: 'jedno', name: 'Jedno vozilo', dimensions: { width: 3, length: 5.5, height: 2.4 } },
+      { id: 'duga', name: 'Dva vozila u nizu', dimensions: { width: 3, length: 10, height: 2.4 } },
+      { id: 'kombi', name: 'Kombi', dimensions: { width: 3.5, length: 6.5, height: 3 } },
+    ],
+  },
+  {
     id: 'magacin',
     name: 'Magacin',
     detail: 'Roba i palete',

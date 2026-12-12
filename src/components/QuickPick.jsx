@@ -109,7 +109,7 @@ export function QuickPick({ onClose, onPick, onGuide }) {
                     )
                   })}
                 </div>
-                <p className="mt-3 text-xs text-stone-500">Cena je okvirna, materijal {VAT_LABEL}. Betonska ploča, prevoz i papiri nisu uključeni; spisak dobiješ u objektu.</p>
+                <p className="mt-3 text-xs text-stone-500">Cena je okvirna, materijal {VAT_LABEL}. Izrada i montaža, betonska ploča, prevoz i papiri nisu uključeni; spisak i okvirne cene za njih dobiješ u objektu.</p>
               </div>
               <aside className="overflow-hidden rounded-xl border border-stone-200 bg-stone-50">
                 <GarageView {...sceneViewProps(shell.scene)} theta={0.7} orbit autoRotate={!STILL} autoRotateSpeed={0.8} background="#e7e5e4" className="h-48 w-full md:h-64" />

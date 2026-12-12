@@ -30,8 +30,8 @@ export function quickShells(scene) {
   const frame = {
     id: 'frame',
     name: 'Samo konstrukcija',
-    hint: 'Stubovi, blinderi, rešetke i rožnjače sa montažom. Oblažeš sam.',
-    scene: normalizeScene({ ...scene, structure: { ...scene.structure, frameOnly: true, fabrication: true } }),
+    hint: 'Stubovi, blinderi, rešetke i rožnjače. Lim ili panele postaviš sam.',
+    scene: normalizeScene({ ...scene, structure: { ...scene.structure, frameOnly: true } }),
   }
   const whole = (patch) => normalizeScene({ ...scene, ...patch, structure: { ...scene.structure, frameOnly: false } })
   if (isOpenType(scene.buildingType)) {
