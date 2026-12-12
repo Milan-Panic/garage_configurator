@@ -1,7 +1,7 @@
 // Sistemi konstrukcije: isti objekat može da se napravi na više načina. Sistem je
 // podatak, a raspored elemenata pravi structureFrame po porodici sistema:
 // skeleton (stubovi na 2 m), frames (stub i rešetka) i portal (stub i rog kruto spojeni).
-import { BEAM_PROFILES, C_FRAME_PROFILES, FRAME_SECTIONS, HEA, IPE, TUBE_PROFILES, Z_PROFILES } from './checks'
+import { BEAM_PROFILES, C_FRAME_PROFILES, POST_PROFILES, FRAME_SECTIONS, HEA, IPE, TUBE_PROFILES, Z_PROFILES } from './checks'
 
 const WELDED = ['paint', 'hdg', 'duplex']
 
@@ -29,6 +29,9 @@ export const SYSTEMS = [
     frameSpacing: { min: 3, max: 5, step: 0.5, default: 4 },
     // Rožnjače idu u čvorove rešetke, pa pojas ne radi na savijanje.
     purlinMax: 1.5,
+    // Rožnjače i blinderi od pocinkovanih Z profila: lakši od kutija na 4–5 m, kako
+    // bravari i rade hale. Zabatni stubovi i dovratnici biraju se posebno od stubova okvira.
+    catalogs: { purlin: Z_PROFILES, girt: Z_PROFILES, column: POST_PROFILES },
     protections: WELDED,
     fabricationId: 'fab-radionica-kg',
     anchor: { label: 'dva hemijska ankera M12', capacity: 16 },

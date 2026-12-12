@@ -508,14 +508,16 @@ export function structureFrame(scene) {
     const marks = marksByWall[id] || []
     const wall = wallFrame(id, dimensions)
     const roofWidth = bearing.includes(id) ? across : 0
-    return marks.map((mark, index) => {
+    return marks.flatMap((mark, index) => {
+      // Kod okvira sa rešetkama zabatne stubove biramo posebno, ispod.
+      if (trussFrames && !bearing.includes(id) && mark.role !== 'ugao') return []
       const before = index > 0 ? mark.u - marks[index - 1].u : 0
       const after = index < marks.length - 1 ? marks[index + 1].u - mark.u : 0
       const along = (before + after) / 2
       const x = wall.origin[0] + wall.axis[0] * mark.u
       const z = wall.origin[2] + wall.axis[2] * mark.u
       const tall = under(x, z) - FLOOR_LEVEL
-      return checkColumn(tall, combos.map((combo) => ({ label: combo.label, force: combo.roof * along * roofWidth, wall: combo.wall * along })))
+      return [checkColumn(tall, combos.map((combo) => ({ label: combo.label, force: combo.roof * along * roofWidth, wall: combo.wall * along })))]
     })
   })
   // Svi stubovi dobijaju isti presek, pa se uzima najjači koji je bilo kom stubu trebao.
@@ -526,10 +528,12 @@ export function structureFrame(scene) {
   // Portalni ram: stubovi na uglovima i na zidovima na koje naležu rogovi su stubovi
   // rama. Zabatni stubovi i dovratnici nose samo vetar i pola polja krova do prvog
   // rama, pa dobijaju lakši presek iz istog kataloga.
+  // Okviri sa rešetkama imaju isto: zabatni stubovi nose samo vetar i deo krova do okvira.
+  const lightGables = portal || trussFrames
   posts.forEach((post) => {
-    post.frameColumn = !portal || post.role === 'ugao' || loadBearing.includes(post.wall)
+    post.frameColumn = !lightGables || post.role === 'ugao' || loadBearing.includes(post.wall)
   })
-  const gableChecks = portal
+  const gableChecks = lightGables
     ? WALLS.filter((id) => !loadBearing.includes(id)).flatMap((id) => {
         const marks = marksByWall[id] || []
         const wall = wallFrame(id, dimensions)
