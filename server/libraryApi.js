@@ -17,6 +17,7 @@ import {
 } from './communityDb.js'
 import { createInvite, listInvites, openInvite, revokeInvite, useInvite } from './inviteDb.js'
 import { adminReviews, createReview, galleryItems, reviewPhotoPath, setReviewHidden } from './reviewDb.js'
+import { addWork, adminWorks, galleryWorks, removeWork, setWorkHidden, workPhotoPath, worksOf } from './worksDb.js'
 import {
   adminEmail,
   adminFromToken,
@@ -177,6 +178,18 @@ function createMiddleware(root) {
         .catch(() => sendJson(res, 404, { error: 'Nema fotografije.' }))
       return
     }
+    if (url?.startsWith('/api/work-photos/') && req.method === 'GET') {
+      const file = workPhotoPath(decodeURIComponent(url.slice('/api/work-photos/'.length)))
+      if (!file) return sendJson(res, 404, { error: 'Nema fotografije.' })
+      fs.readFile(file)
+        .then((buffer) => {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'image/jpeg')
+          res.end(buffer)
+        })
+        .catch(() => sendJson(res, 404, { error: 'Nema fotografije.' }))
+      return
+    }
     if (url === '/api/gallery' && req.method === 'GET') {
       const names = new Map()
       const nameOf = (item) => {
@@ -184,7 +197,7 @@ function createMiddleware(root) {
         if (!names.has(key)) names.set(key, item.kind === 'partner' ? publicPartner(item.targetId)?.name : craftsmanProfile(item.targetId)?.shop)
         return names.get(key) || ''
       }
-      sendJson(res, 200, { items: galleryItems().map((item) => ({ ...item, targetName: nameOf(item) })) })
+      sendJson(res, 200, { items: galleryItems().map((item) => ({ ...item, targetName: nameOf(item) })), works: galleryWorks().map((item) => ({ ...item, targetName: nameOf(item) })) })
       return
     }
     const leadDone = /^\/api\/customer\/leads\/([^/]+)\/done$/.exec(url || '')
@@ -324,6 +337,18 @@ function createMiddleware(root) {
         sendJson(res, 200, { partner, ...partnerDashboard(partner.id) })
         return
       }
+      if (url === '/api/partner/works' && req.method === 'GET') return sendJson(res, 200, { works: worksOf('partner', partner.id, true) })
+      if (url === '/api/partner/works' && req.method === 'POST') {
+        handleJson(req, res, (raw) => {
+          const result = addWork('partner', partner.id, raw)
+          sendJson(res, result.error ? 400 : 200, result)
+        })
+        return
+      }
+      if (url.startsWith('/api/partner/works/') && req.method === 'DELETE') {
+        const result = removeWork('partner', partner.id, decodeURIComponent(url.slice('/api/partner/works/'.length)))
+        return sendJson(res, result.error ? 400 : 200, result)
+      }
       if (url === '/api/partner/terms' && req.method === 'PUT') {
         handleJson(req, res, (raw) => {
           const result = savePartnerTerms(partner.id, raw)
@@ -386,6 +411,23 @@ function createMiddleware(root) {
       sendJson(res, 200, { craftsman, inquiries: workshopInquiries(craftsman.id) })
       return
     }
+    if (url?.startsWith('/api/workshop/works')) {
+      const craftsman = craftsmanFromToken(bearer(req))
+      if (!craftsman) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      if (url === '/api/workshop/works' && req.method === 'GET') return sendJson(res, 200, { works: worksOf('craftsman', craftsman.id, true) })
+      if (url === '/api/workshop/works' && req.method === 'POST') {
+        handleJson(req, res, (raw) => {
+          const result = addWork('craftsman', craftsman.id, raw)
+          sendJson(res, result.error ? 400 : 200, result)
+        })
+        return
+      }
+      if (url.startsWith('/api/workshop/works/') && req.method === 'DELETE') {
+        const result = removeWork('craftsman', craftsman.id, decodeURIComponent(url.slice('/api/workshop/works/'.length)))
+        return sendJson(res, result.error ? 400 : 200, result)
+      }
+      return sendJson(res, 404, { error: 'Nepoznat zahtev.' })
+    }
     if (url === '/api/workshop/protection' && req.method === 'PUT') {
       const craftsman = craftsmanFromToken(bearer(req))
       if (!craftsman) return sendJson(res, 401, { error: 'Prijava je istekla.' })
@@ -427,6 +469,7 @@ function createMiddleware(root) {
             mail: recentMail(),
             mailReady: mailReady(),
             reviews: adminReviews(),
+            works: adminWorks(),
             comments: adminComments(),
             pendingComments: pendingComments(),
             shares: shareStats(),
@@ -487,6 +530,16 @@ function createMiddleware(root) {
       const id = decodeURIComponent(url.slice('/api/admin/comments/'.length))
       handleJson(req, res, (raw) => {
         const result = moderateComment(id, raw)
+        sendJson(res, result.error ? 400 : 200, result)
+      })
+      return
+    }
+    if (url?.startsWith('/api/admin/works/') && req.method === 'PUT') {
+      const admin = adminFromToken(bearer(req))
+      if (!admin) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      const id = decodeURIComponent(url.slice('/api/admin/works/'.length))
+      handleJson(req, res, (raw) => {
+        const result = setWorkHidden(id, Boolean(raw.hidden))
         sendJson(res, result.error ? 400 : 200, result)
       })
       return

@@ -4,6 +4,7 @@ import { openAccountPrompt } from '../account'
 import { notifyPortal, onPortalChange } from '../portal'
 import { formatDin } from '../prices'
 import { ProtectionInfo } from '../components/Protection'
+import { WorksManager } from '../components/Works'
 import { SKILLS, skillName } from './craftsmen'
 
 const TOKEN_KEY = 'mera-workshop-token'
@@ -175,6 +176,10 @@ export function WorkshopPage({ invite = null }) {
                 <input type="checkbox" className="mt-1" checked={Boolean(craftsman.protected)} onChange={(event) => saveProtection(event.target.checked)} />
                 <span>Prihvatam uslove Mera zaštite. Kupci vide oznaku „Mera zaštita“ na mom profilu i pri izboru majstora.</span>
               </label>
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold text-stone-950">Moji radovi</h2>
+              <WorksManager base="/api/workshop/works" token={token} />
             </div>
             {inquiries.length === 0 && <p className="text-sm text-stone-600">Nema odobrenih upita. Upit vidiš tek kad ga admin pošalje.</p>}
             {inquiries.map((item) => (
