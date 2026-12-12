@@ -7,6 +7,7 @@ import { normalizeScene } from './scene'
 export const QUICK_KINDS = [
   { id: 'garaza', name: 'Garaža', hint: 'Za jedan ili dva auta', categories: ['garaze'] },
   { id: 'nadstresnica', name: 'Nadstrešnica za auto', hint: 'Krov bez zidova', categories: ['nadstresnice'] },
+  { id: 'terasa', name: 'Terasa ili ulaz', hint: 'Krov ispred kuće', categories: ['terase'] },
   { id: 'ostava', name: 'Ostava ili šupa', hint: 'Alat, bicikli, drva', categories: ['ostave'] },
   { id: 'radionica', name: 'Radionica', hint: 'Zanat, hobi, servis', categories: ['radionice', 'servis'] },
   { id: 'hala', name: 'Hala ili magacin', hint: 'Od 10 × 10 m naviše', categories: ['magacini'] },
@@ -30,7 +31,7 @@ export function quickShells(scene) {
   const frame = {
     id: 'frame',
     name: 'Samo konstrukcija',
-    hint: 'Stubovi, blinderi, rešetke i rožnjače. Lim ili panele postaviš sam.',
+    hint: isOpenType(scene.buildingType) ? 'Stubovi, nosači i rožnjače. Krovni pokrivač postaviš sam.' : 'Stubovi, blinderi, rešetke i rožnjače. Lim ili panele postaviš sam.',
     scene: normalizeScene({ ...scene, structure: { ...scene.structure, frameOnly: true } }),
   }
   const whole = (patch) => normalizeScene({ ...scene, ...patch, structure: { ...scene.structure, frameOnly: false } })
