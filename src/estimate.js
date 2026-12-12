@@ -68,7 +68,7 @@ export function buildEstimate(scene) {
   pushCuts(lines, 'Konstrukcija', `Venci, ${profiles.plate.name}`, plates, profiles.plate.priceId, plateEnds)
   const girts = []
   for (let row = 0; row < frame.girtRows; row += 1) girts.push(dimensions.width, dimensions.width, dimensions.length, dimensions.length)
-  if (girts.length) pushCuts(lines, 'Konstrukcija', `Zidni pojasevi, ${profiles.girt.name}`, girts, profiles.girt.priceId)
+  if (girts.length) pushCuts(lines, 'Konstrukcija', `Zidni pojasevi (blinderi), ${profiles.girt.name}`, girts, profiles.girt.priceId)
   if (frame.headers.length) {
     pushCuts(lines, 'Konstrukcija', `Nadvratnici, ${profiles.header.name}`, lengthsOf(frame.headers), profiles.header.priceId)
   }
@@ -263,10 +263,12 @@ export function buildEstimate(scene) {
 function pushProtection(lines, notes, warnings, scene, sizing) {
   const structure = scene.structure ?? DEFAULT_STRUCTURE
   const kg = profileKg(lines.filter((entry) => entry.section === 'Konstrukcija'))
+  // Pocinkovani Z i C profili dolaze zaštićeni iz fabrike, pa se ne farbaju ni cinkuju.
+  const coated = profileKg(lines.filter((entry) => entry.section === 'Konstrukcija' && !/^[zc]-/.test(entry.priceId || '')))
   const protection = protectionOf(structure)
   const system = systemOf(structure)
-  if (kg > 0 && protection.priceId) {
-    lines.push(line('Konstrukcija', protection.item, Math.round(kg), 'kg', `oko ${Math.round(kg)} kg profila`, { priceId: protection.priceId }))
+  if (coated > 0 && protection.priceId) {
+    lines.push(line('Konstrukcija', protection.item, Math.round(coated), 'kg', `oko ${Math.round(coated)} kg profila${coated < kg ? ', bez pocinkovanih Z profila' : ''}`, { priceId: protection.priceId }))
   }
   if (protection.id === 'paint') notes.push('Konstrukcija je zaštićena bojom. Ogrebotine posle montaže treba odmah popraviti, a boju obnavljati na 5–10 godina.')
   else if (protection.id === 'factory') notes.push('Profili su fabrički pocinkovani (Z275) i ne treba ih farbati. Na gradilištu se ne vare; rupe se buše pre cinkovanja ili se ivice posle bušenja premažu cink-sprejem.')
