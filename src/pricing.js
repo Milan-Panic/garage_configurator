@@ -8,6 +8,11 @@ export const PRICE_RANGE = { low: 0.7, high: 0.9 }
 
 export const VAT_LABEL = 'sa PDV-om'
 
+// Kurs za prikaz cene čelika po kg u evrima, jer tako firme daju ponude za hale.
+export const EUR_RSD = 117
+// Gotova konstrukcija sa izradom i montažom kod firmi u Srbiji, € po kg.
+export const MARKET_EUR_KG = [2, 3]
+
 function step(value) {
   if (value >= 1_000_000) return 10_000
   if (value >= 100_000) return 5_000
