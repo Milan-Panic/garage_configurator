@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { DEFAULT_PRICES, PACKAGES } from '../src/prices.js'
 import { LEVEL_IDS } from '../src/levels.js'
+import { cleanFeatures } from '../src/badges.js'
 import { reviewedJob, reviewsFor, reviewSummary, typicalHours } from './reviewDb.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -105,6 +106,8 @@ export function openPartners(db, passwords) {
   ensureColumn('partners', 'protection_at', 'TEXT')
   // Nivoi usluge koje firma nudi (osnovni, standard, kljuc), odvojeni zarezom.
   ensureColumn('partners', 'service_levels', "TEXT NOT NULL DEFAULT ''")
+  // Oznake koje firma sama uključi (garancija na zavare, prevoz po Srbiji…), odvojene zarezom.
+  ensureColumn('partners', 'features', "TEXT NOT NULL DEFAULT ''")
   // Praćenje upita: kupac vidi kad je firma pročitala upit i kad se javila.
   ensureColumn('partner_leads', 'read_at', 'TEXT')
   ensureColumn('partner_leads', 'contacted_at', 'TEXT')
@@ -130,6 +133,7 @@ function termsOf(row) {
     pricesWithVat: row.prices_with_vat !== 0,
     protection: Boolean(row.protection_at),
     levels: cleanLevels(String(row.service_levels || '').split(',')),
+    features: cleanFeatures(row.features),
   }
 }
 
@@ -357,7 +361,7 @@ export function savePartnerTerms(id, input) {
   const current = partnerRow(id)
   const protection = input.protection ? current.protection_at || new Date().toISOString() : null
   database.prepare(`
-    UPDATE partners SET warranty_structure = ?, warranty_cover = ?, warranty_work = ?, install_days = ?, deposit_terms = ?, prices_with_vat = ?, protection_at = ?, service_levels = ?
+    UPDATE partners SET warranty_structure = ?, warranty_cover = ?, warranty_work = ?, install_days = ?, deposit_terms = ?, prices_with_vat = ?, protection_at = ?, service_levels = ?, features = ?
     WHERE id = ?
   `).run(
     years(input.warrantyStructure),
@@ -368,6 +372,7 @@ export function savePartnerTerms(id, input) {
     input.pricesWithVat === false ? 0 : 1,
     protection,
     cleanLevels(input.levels).join(','),
+    cleanFeatures(input.features).join(','),
     id,
   )
   return { partner: present(partnerRow(id)) }

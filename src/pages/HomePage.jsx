@@ -587,7 +587,7 @@ export function HomePage({ onStartFrom, onQuiz, onQuick }) {
                 </p>
                 <p className="text-[15px] text-stone-600">{partner.city}</p>
                 <p className="mt-1 text-sm text-stone-500">{partner.packages.map(packageName).join(', ')}</p>
-                <p className="mt-1.5"><TrustBadge jobs={partner.completedJobs} verified={partner.verified} protectedBy={partner.protected} reviews={partner.reviews} /></p>
+                <p className="mt-1.5"><TrustBadge jobs={partner.completedJobs} verified={partner.verified} protectedBy={partner.protected} reviews={partner.reviews} features={partner.terms?.features} /></p>
                 <a href={`/firma/${partner.id}`} onClick={(event) => { event.preventDefault(); navigate(`/firma/${partner.id}`) }} className="mt-1 inline-block text-sm text-stone-800 underline">
                   Profil firme
                 </a>
