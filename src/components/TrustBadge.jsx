@@ -1,8 +1,9 @@
 import { BadgeCheck, Shield, ShieldCheck, Star } from 'lucide-react'
 import { badgeFor, formatRating, jobsLabel, reviewsLabel } from '../badges'
+import { FeatureChips } from './FeatureChips'
 
 // Bedž po broju završenih poslova, oznaka da je PIB proveren, Mera zaštita i ocene stvarnih kupaca.
-export function TrustBadge({ jobs = 0, verified = false, protectedBy = false, reviews = null, showJobs = true, size = 'sm' }) {
+export function TrustBadge({ jobs = 0, verified = false, protectedBy = false, reviews = null, features = [], showJobs = true, size = 'sm' }) {
   const badge = badgeFor(jobs)
   const text = size === 'sm' ? 'text-[11px]' : 'text-xs'
   return (
@@ -33,6 +34,7 @@ export function TrustBadge({ jobs = 0, verified = false, protectedBy = false, re
         </span>
       )}
       {showJobs && <span className="text-stone-500">{jobsLabel(jobs)}</span>}
+      <FeatureChips features={features} size={size} />
     </span>
   )
 }

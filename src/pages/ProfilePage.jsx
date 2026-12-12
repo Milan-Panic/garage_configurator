@@ -56,7 +56,7 @@ export function ProfilePage({ kind, id }) {
           {joined ? ` · na Meri od ${joined}` : ''}
         </p>
         <div className="mt-4">
-          <TrustBadge jobs={jobs} verified={profile.verified} protectedBy={profile.protected} reviews={profile.reviews} size="md" />
+          <TrustBadge jobs={jobs} verified={profile.verified} protectedBy={profile.protected} reviews={profile.reviews} features={profile.features || profile.terms?.features} size="md" />
         </div>
         {responseLabel(profile.responseHours) && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-700">
