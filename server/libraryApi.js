@@ -50,6 +50,7 @@ import {
   setCraftsmanVerified,
   inquiryJob,
   setCraftsmanProtection,
+  setCraftsmanFeatures,
   adminCreateCraftsman,
 } from './platformDb.js'
 import {
@@ -433,6 +434,15 @@ function createMiddleware(root) {
       if (!craftsman) return sendJson(res, 401, { error: 'Prijava je istekla.' })
       handleJson(req, res, (raw) => {
         const result = setCraftsmanProtection(craftsman.id, Boolean(raw.accepted))
+        sendJson(res, result.error ? 400 : 200, result)
+      })
+      return
+    }
+    if (url === '/api/workshop/features' && req.method === 'PUT') {
+      const craftsman = craftsmanFromToken(bearer(req))
+      if (!craftsman) return sendJson(res, 401, { error: 'Prijava je istekla.' })
+      handleJson(req, res, (raw) => {
+        const result = setCraftsmanFeatures(craftsman.id, raw.features)
         sendJson(res, result.error ? 400 : 200, result)
       })
       return

@@ -402,7 +402,7 @@ export function CityPage({ slug }) {
                 · {partner.city} · {partner.packages.map(packageName).join(', ')}
               </span>
               <span className="mt-1 block">
-                <TrustBadge jobs={partner.completedJobs} verified={partner.verified} protectedBy={partner.protected} reviews={partner.reviews} />
+                <TrustBadge jobs={partner.completedJobs} verified={partner.verified} protectedBy={partner.protected} reviews={partner.reviews} features={partner.terms?.features} />
               </span>
             </li>
           ))}
@@ -413,7 +413,7 @@ export function CityPage({ slug }) {
               </Link>
               <span className="text-stone-600"> · {entry.profession}</span>
               <span className="mt-1 block">
-                <TrustBadge jobs={entry.completedJobs} verified={entry.verified} protectedBy={entry.protected} reviews={entry.reviews} />
+                <TrustBadge jobs={entry.completedJobs} verified={entry.verified} protectedBy={entry.protected} reviews={entry.reviews} features={entry.features} />
               </span>
             </li>
           ))}

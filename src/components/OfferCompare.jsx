@@ -28,7 +28,7 @@ export function OfferTerms({ offer }) {
         ))}
       </span>
       <span className="flex flex-wrap items-center gap-2">
-        <TrustBadge jobs={partner.completedJobs} verified={partner.verified} protectedBy={partner.protected} reviews={partner.reviews} />
+        <TrustBadge jobs={partner.completedJobs} verified={partner.verified} protectedBy={partner.protected} reviews={partner.reviews} features={partner.terms?.features} />
         <span
           role="link"
           tabIndex={0}
