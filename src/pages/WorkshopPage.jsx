@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SketchList } from '../components/Sketches'
 import { PasswordInput } from '../components/PasswordInput'
 import { openAccountPrompt } from '../account'
 import { notifyPortal, onPortalChange } from '../portal'
@@ -212,6 +213,7 @@ function WorkshopInquiry({ item, onRespond }) {
       <p className="mt-1 text-stone-600">{workshopStatus(item.status)}</p>
       {item.orientationTotal > 0 && <p className="mt-1 text-stone-600">Orijentacija sa sajta {formatDin(item.orientationTotal)}</p>}
       {item.note && <p className="mt-2 text-stone-700">{item.note}</p>}
+      <SketchList files={item.sketches} />
       {item.estimate?.lines?.length > 0 && (
         <ul className="mt-2 space-y-1 text-stone-600">
           {item.estimate.lines.slice(0, 6).map((line) => (

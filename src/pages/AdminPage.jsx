@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SketchList } from '../components/Sketches'
 import { PasswordInput } from '../components/PasswordInput'
 import { useAccount } from '../account'
 import { resetBilling, shiftClock, useBilling } from '../billing/paymentService'
@@ -439,6 +440,7 @@ function InquiryCard({ item, onDecide }) {
       </p>
       {item.orientationTotal > 0 && <p className="mt-1 text-stone-600">Orijentaciono {formatDin(item.orientationTotal)}</p>}
       {item.note && <p className="mt-2 text-stone-700">{item.note}</p>}
+      <SketchList files={item.sketches} />
       {item.craftsmanPrice != null && (
         <p className="mt-2 text-stone-800">
           Cena majstora {formatDin(item.craftsmanPrice)}. Provizija od majstora {formatDin(item.feeAmount || 0)}.

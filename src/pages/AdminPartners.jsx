@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { SketchList } from '../components/Sketches'
 import { PriceEditor } from '../components/PriceEditor'
 import { CHARGE_KIND } from '../partners'
 import { PACKAGES, formatDin, packageName } from '../prices'
@@ -145,6 +146,7 @@ export function AdminPartners({ token }) {
               {lead.saleAmount ? ` · prodato za ${formatDin(lead.saleAmount)}` : ''}
             </p>
             {lead.note && <p className="mt-2 text-stone-700">{lead.note}</p>}
+      <SketchList files={lead.sketches} />
             {lead.status === 'pending' && (
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => run(() => call(`/api/admin/leads/${lead.id}`, 'POST', { decision: 'approve' }))} className="rounded-lg bg-stone-900 px-3 py-2 font-medium text-white">

@@ -8,6 +8,7 @@ import { applyOffers, packageOffers, useOfferPartners } from '../partners'
 import { formatDin, mergePrices, orientationQuote, packageName, quoteItems } from '../prices'
 import { formatRange } from '../pricing'
 import { TrustBadge } from '../components/TrustBadge'
+import { SketchPicker } from '../components/Sketches'
 import { ConfirmDone } from '../components/ConfirmDone'
 import { TrackSteps } from '../components/TrackSteps'
 import { badgeFor } from '../badges'
@@ -57,6 +58,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
     setEmail((current) => current || account.user?.email || '')
   }
   const [note, setNote] = useState('')
+  const [sketches, setSketches] = useState([])
   const [error, setError] = useState('')
   const [sent, setSent] = useState([])
   // Upit bez naloga: link za praćenje i polje koje popunjavaju samo programi za spam.
@@ -189,6 +191,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
               quote: quote[job.skill] || null,
             },
             views,
+            sketches,
           }),
         })
         const payload = await response.json()
@@ -214,6 +217,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             note: withLevel(note),
             projectName,
             items: entry.items,
+            sketches,
           }),
         })
         const payload = await response.json()
@@ -224,6 +228,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
       setSent(saved)
       setTrackLink(guestKey ? trackUrl(guestKey) : '')
       setNote('')
+      setSketches([])
     } catch (reason) {
       setError(reason.message || 'Upit nije sačuvan.')
     } finally {
@@ -390,6 +395,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             <span className="mb-1 block font-medium text-stone-800">Poruka</span>
             <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
           </label>
+          <SketchPicker value={sketches} onChange={setSketches} onProblem={setError} />
           <p className="text-sm text-stone-700">
             Nivo usluge: <span className="font-semibold text-stone-950">{levelOf(scene.level).name}</span>. Ide uz poruku, a menjaš ga u Računici.
           </p>

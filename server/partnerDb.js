@@ -108,6 +108,7 @@ export function openPartners(db, passwords) {
   // Praćenje upita: kupac vidi kad je firma pročitala upit i kad se javila.
   ensureColumn('partner_leads', 'read_at', 'TEXT')
   ensureColumn('partner_leads', 'contacted_at', 'TEXT')
+  ensureColumn('partner_leads', 'sketches_json', 'TEXT')
 }
 
 function ensureColumn(table, name, type) {
@@ -515,8 +516,8 @@ export function createLead(input) {
   database.prepare(`
     INSERT INTO partner_leads (
       id, code, created_at, partner_id, package, customer_key, project_id, project_name, customer_name, first_name,
-      customer_phone, customer_email, note, offer_total, covered, articles, items_json, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+      customer_phone, customer_email, note, offer_total, covered, articles, items_json, sketches_json, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
   `).run(
     id,
     code,
@@ -535,6 +536,7 @@ export function createLead(input) {
     covered,
     seen.size,
     JSON.stringify(items),
+    JSON.stringify(Array.isArray(input.sketches) ? input.sketches : []),
   )
   return { id, code, customerKey, lead: getLead(id) }
 }
@@ -582,6 +584,11 @@ function presentLead(row, role) {
   }
   view.note = row.note
   view.items = JSON.parse(row.items_json)
+  try {
+    view.sketches = JSON.parse(row.sketches_json || '[]')
+  } catch {
+    view.sketches = []
+  }
   if (role === 'admin' || CONTACT_STATUSES.includes(row.status)) {
     view.customer = { name: row.customer_name, phone: row.customer_phone, email: row.customer_email }
   }

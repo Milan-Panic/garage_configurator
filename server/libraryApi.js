@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs/promises'
 import { configureMail, mailReady, sendMail } from './mailer.js'
 import { modelViews, recordModelView } from './statsDb.js'
@@ -225,7 +226,8 @@ function createMiddleware(root) {
         const customerKey = user ? user.id : guestKey(raw.guestKey)
         if (!user && (raw.website || limited(req, 'upit', 30))) return sendJson(res, 429, { error: 'Previše upita za kratko vreme. Pokušaj ponovo za sat vremena.' })
         const projectId = user && ownsProject(user.id, raw.projectId) ? raw.projectId : null
-        const result = createLead({ ...raw, customerKey, projectId })
+        const sketches = await saveSketches(root, raw.sketches, `upit-${Date.now().toString(36)}`)
+        const result = createLead({ ...raw, sketches, customerKey, projectId })
         if (result.error) return sendJson(res, 400, result)
         await notifyNewLead(result.lead).catch((error) => console.error(error))
         sendJson(res, 200, { id: result.id, code: result.code, guestKey: user ? null : customerKey })
@@ -622,7 +624,7 @@ async function handleLibrary(req, res) {
 
 function serveView(root, url, res) {
   const name = path.basename(decodeURIComponent(url.slice('/api/inquiry-views/'.length)))
-  if (!/^upit-[a-z0-9]+-\d+\.jpg$/.test(name)) {
+  if (!/^upit-[a-z0-9]+-(\d+|s\d-[a-f0-9]{8})\.jpg$/.test(name)) {
     sendJson(res, 404, { error: 'Nema prikaza.' })
     return
   }
@@ -659,6 +661,25 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload))
 }
 
+// Prilozi kupca (skica, fotografija placa): do 3 JPEG-a, sa nasumičnim delom imena
+// jer mogu da prikazuju kuću i plac kupca.
+const MAX_SKETCH = 2_500_000
+async function saveSketches(root, list, stamp) {
+  const directory = path.resolve(root, 'data/inquiries')
+  await fs.mkdir(directory, { recursive: true })
+  const names = []
+  for (const entry of (Array.isArray(list) ? list : []).slice(0, 3)) {
+    const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(entry || ''))
+    if (!match) continue
+    const buffer = Buffer.from(match[1], 'base64')
+    if (buffer.length > MAX_SKETCH || buffer[0] !== 0xff || buffer[1] !== 0xd8) continue
+    const name = `${stamp}-s${names.length + 1}-${randomBytes(4).toString('hex')}.jpg`
+    await fs.writeFile(path.join(directory, name), buffer)
+    names.push(name)
+  }
+  return names
+}
+
 async function handleInquiry(root, req, res) {
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Metoda nije podržana.' })
@@ -689,7 +710,8 @@ async function handleInquiry(root, req, res) {
     views.push(fileName)
   }
   const projectId = user && ownsProject(user.id, raw.projectId) ? raw.projectId : null
-  const result = createInquiry({ ...raw, views, customerKey, projectId })
+  const sketches = await saveSketches(root, raw.sketches, idPreview)
+  const result = createInquiry({ ...raw, views, sketches, customerKey, projectId })
   if (result.error) {
     sendJson(res, 400, result)
     return
