@@ -27,24 +27,24 @@ const GROUP_PACKAGE = {
 }
 
 const CATALOG = [
-  { id: 'post-80x80x2', group: 'Metalna konstrukcija', name: 'Kutija 80×80×2', unit: 'm', price: 980 },
-  { id: 'post-80x80x3', group: 'Metalna konstrukcija', name: 'Kutija 80×80×3', unit: 'm', price: 1350 },
-  { id: 'post-100x100x3', group: 'Metalna konstrukcija', name: 'Kutija 100×100×3', unit: 'm', price: 1750 },
-  { id: 'post-120x120x4', group: 'Metalna konstrukcija', name: 'Kutija 120×120×4', unit: 'm', price: 2800 },
-  { id: 'box-140x80x4', group: 'Metalna konstrukcija', name: 'Kutija 140×80×4', unit: 'm', price: 3000 },
-  { id: 'box-120x60x4', group: 'Metalna konstrukcija', name: 'Kutija 120×60×4', unit: 'm', price: 2250 },
-  { id: 'box-100x50x3', group: 'Metalna konstrukcija', name: 'Kutija 100×50×3', unit: 'm', price: 1500 },
-  { id: 'box-80x40x3', group: 'Metalna konstrukcija', name: 'Kutija 80×40×3', unit: 'm', price: 1100 },
-  { id: 'box-80x40x2', group: 'Metalna konstrukcija', name: 'Kutija 80×40×2', unit: 'm', price: 820 },
-  { id: 'box-60x40x2', group: 'Metalna konstrukcija', name: 'Kutija 60×40×2', unit: 'm', price: 690 },
-  { id: 'box-40x40x2', group: 'Metalna konstrukcija', name: 'Kutija 40×40×2', unit: 'm', price: 480 },
+  { id: 'post-80x80x2', group: 'Metalna konstrukcija', name: 'Kutija 80×80×2', unit: 'm', price: 650 },
+  { id: 'post-80x80x3', group: 'Metalna konstrukcija', name: 'Kutija 80×80×3', unit: 'm', price: 950 },
+  { id: 'post-100x100x3', group: 'Metalna konstrukcija', name: 'Kutija 100×100×3', unit: 'm', price: 1210 },
+  { id: 'post-120x120x4', group: 'Metalna konstrukcija', name: 'Kutija 120×120×4', unit: 'm', price: 1940 },
+  { id: 'box-140x80x4', group: 'Metalna konstrukcija', name: 'Kutija 140×80×4', unit: 'm', price: 1780 },
+  { id: 'box-120x60x4', group: 'Metalna konstrukcija', name: 'Kutija 120×60×4', unit: 'm', price: 1440 },
+  { id: 'box-100x50x3', group: 'Metalna konstrukcija', name: 'Kutija 100×50×3', unit: 'm', price: 890 },
+  { id: 'box-80x40x3', group: 'Metalna konstrukcija', name: 'Kutija 80×40×3', unit: 'm', price: 700 },
+  { id: 'box-80x40x2', group: 'Metalna konstrukcija', name: 'Kutija 80×40×2', unit: 'm', price: 520 },
+  { id: 'box-60x40x2', group: 'Metalna konstrukcija', name: 'Kutija 60×40×2', unit: 'm', price: 420 },
+  { id: 'box-40x40x2', group: 'Metalna konstrukcija', name: 'Kutija 40×40×2', unit: 'm', price: 330 },
   { id: 'paint-kg', group: 'Metalna konstrukcija', name: 'Zaštita bojom, 2 sloja, po kg čelika', unit: 'kg', price: 40 },
   { id: 'hdg-kg', group: 'Metalna konstrukcija', name: 'Vruće cinkovanje, po kg čelika', unit: 'kg', price: 95 },
   { id: 'duplex-kg', group: 'Metalna konstrukcija', name: 'Cink i boja (dupleks), po kg čelika', unit: 'kg', price: 135 },
-  { id: 'fab-skelet-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: garažni skelet, po kg', unit: 'kg', price: 100 },
-  { id: 'fab-radionica-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: okviri sa rešetkama, po kg', unit: 'kg', price: 110 },
-  { id: 'fab-cz-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: pocinkovani C/Z ram, po kg', unit: 'kg', price: 70 },
-  { id: 'fab-hala-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: hala IPE/HEA, po kg', unit: 'kg', price: 90 },
+  { id: 'fab-skelet-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: garažni skelet, po kg', unit: 'kg', price: 90 },
+  { id: 'fab-radionica-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: okviri sa rešetkama, po kg', unit: 'kg', price: 100 },
+  { id: 'fab-cz-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: pocinkovani C/Z ram, po kg', unit: 'kg', price: 60 },
+  { id: 'fab-hala-kg', group: 'Metalna konstrukcija', name: 'Izrada i montaža: hala IPE/HEA, po kg', unit: 'kg', price: 80 },
   { id: 'fab-kit-kg', group: 'Metalna konstrukcija', name: 'Montaža: ekonomik kit, po kg', unit: 'kg', price: 50 },
   { id: 'engineering-m2', group: 'Projekat', name: 'Projekat konstrukcije sa statičkim proračunom', unit: 'm²', price: 350 },
   { id: 'screw', group: 'Metalna konstrukcija', name: 'Samorez 4,8×35', unit: 'kom', price: 4 },
@@ -128,9 +128,10 @@ const CATALOG = [
   { id: 'wc-set', group: 'Dodaci', name: 'Sanitarni komplet za WC', unit: 'kompl', price: 32000 },
 ]
 
-// Cena po metru preseka ramova iz mase: vruće valjano oko 150 din/kg, fabrički
-// pocinkovani C/Z oko 210 din/kg, pocinkovane cevi oko 230 din/kg. Procena.
-const RATE = { rolled: 150, formed: 210, tube: 230 }
+// Cena po metru preseka ramova iz mase, maloprodaja sa PDV-om (decembar 2026): vruće
+// valjano oko 140 din/kg, fabrički pocinkovani C/Z oko 175 din/kg, pocinkovane cevi
+// oko 190 din/kg. Crne kutije u CATALOG idu oko 135 din/kg (tanke oko 145).
+const RATE = { rolled: 140, formed: 175, tube: 190 }
 const FRAME_ITEMS = FRAME_SECTIONS.map((section) => ({
   id: section.priceId,
   group: 'Metalna konstrukcija',
