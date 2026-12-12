@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SketchList } from '../components/Sketches'
+import { workCategoryName } from '../works'
 import { PasswordInput } from '../components/PasswordInput'
 import { useAccount } from '../account'
 import { resetBilling, shiftClock, useBilling } from '../billing/paymentService'
@@ -29,6 +30,7 @@ export function AdminPage() {
   const [mail, setMail] = useState([])
   const [mailReady, setMailReady] = useState(false)
   const [reviews, setReviews] = useState([])
+  const [works, setWorks] = useState([])
   const [comments, setComments] = useState([])
   const [shares, setShares] = useState(null)
   const [invites, setInvites] = useState([])
@@ -57,6 +59,7 @@ export function AdminPage() {
         setMail(payload.mail || [])
         setMailReady(Boolean(payload.mailReady))
         setReviews(payload.reviews || [])
+        setWorks(payload.works || [])
         setComments(payload.comments || [])
         setShares(payload.shares || null)
         setInvites(payload.invites || [])
@@ -135,6 +138,17 @@ export function AdminPage() {
     })
     const payload = await response.json().catch(() => ({}))
     if (response.ok) setReviews(payload.reviews || [])
+  }
+
+  // Radovi izvođača: sklonjena fotografija se ne vidi na profilu ni u galeriji.
+  async function hideWork(id, hidden) {
+    const response = await fetch(`/api/admin/works/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ hidden }),
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (response.ok) setWorks(payload.works || [])
   }
 
   // Komentari: vide se na strani tek posle odobrenja, uz odgovor Mere.
@@ -274,6 +288,25 @@ export function AdminPage() {
                 {comments.map((item) => (
                   <CommentRow key={item.id} item={item} onModerate={moderate} />
                 ))}
+              </section>
+                <section className="space-y-3">
+                <h2 className="text-xl font-semibold text-stone-950">Radovi izvođača</h2>
+                {works.length === 0 && <p className="text-sm text-stone-600">Još nema fotografija radova.</p>}
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {works.map((item) => (
+                    <li key={item.id} className={`overflow-hidden rounded-lg border border-stone-200 bg-white text-xs ${item.hidden ? 'opacity-60' : ''}`}>
+                      <img src={item.photo} alt="" className="aspect-[4/3] w-full object-cover" />
+                      <div className="space-y-1 p-2">
+                        <p className="text-stone-800">{item.kind === 'partner' ? 'firma' : 'majstor'} {item.targetId} · {workCategoryName(item.category)}</p>
+                        {item.caption && <p className="text-stone-600">{item.caption}</p>}
+                        <label className="flex items-center gap-1.5">
+                          <input type="checkbox" checked={item.hidden} onChange={(event) => hideWork(item.id, event.target.checked)} />
+                          Skloni
+                        </label>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </section>
                 <section className="space-y-3">
                 <h2 className="text-xl font-semibold text-stone-950">Ocene kupaca</h2>

@@ -66,4 +66,21 @@ export function reviewsLabel(count) {
   return `${n} ${word}`
 }
 
+// Oznake koje firma ili majstor sami uključe na profilu, rečima iz majstorskih oglasa.
+// Mera ih ne proverava; kupac ih vidi kao izjavu izvođača.
+export const PROVIDER_FEATURES = [
+  { id: 'zavari', name: 'Garancija na zavare' },
+  { id: 'prevoz', name: 'Prevoz po Srbiji' },
+  { id: 'srafovi', name: 'Montaža na šrafove' },
+  { id: 'mera', name: 'Izrada po meri' },
+  { id: 'cink', name: 'Toplo cinkovanje' },
+  { id: 'projekat', name: 'Projekat i statika' },
+  { id: 'teren', name: 'Besplatan izlazak na teren' },
+]
+
+export function cleanFeatures(list) {
+  const wanted = Array.isArray(list) ? list : String(list || '').split(',')
+  return PROVIDER_FEATURES.map((entry) => entry.id).filter((id) => wanted.includes(id))
+}
+
 export const formatRating = (value) => String(value).replace('.', ',')

@@ -3,6 +3,7 @@ import { Clock } from 'lucide-react'
 import { BADGE_TIERS, badgeFor, jobsLabel, nextBadge, responseLabel, yearsLabel } from '../badges'
 import { ProtectionInfo } from '../components/Protection'
 import { ReviewList } from '../components/Reviews'
+import { WorksGrid } from '../components/Works'
 import { navigate } from '../nav'
 import { packageName } from '../prices'
 import { TrustBadge } from '../components/TrustBadge'
@@ -56,7 +57,7 @@ export function ProfilePage({ kind, id }) {
           {joined ? ` · na Meri od ${joined}` : ''}
         </p>
         <div className="mt-4">
-          <TrustBadge jobs={jobs} verified={profile.verified} protectedBy={profile.protected} reviews={profile.reviews} size="md" />
+          <TrustBadge jobs={jobs} verified={profile.verified} protectedBy={profile.protected} reviews={profile.reviews} features={profile.features || profile.terms?.features} size="md" />
         </div>
         {responseLabel(profile.responseHours) && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-700">
@@ -110,6 +111,16 @@ export function ProfilePage({ kind, id }) {
         <section className="mt-4">
           <ProtectionInfo accepted={Boolean(profile.protected)} />
         </section>
+
+        {profile.works?.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-xl font-semibold text-stone-950">Radovi</h2>
+            <p className="mt-1 text-sm text-stone-600">{partner ? 'Fotografije objekata koje je firma uradila. Šalje ih sama firma.' : 'Fotografije objekata koje je majstor uradio. Šalje ih sam majstor.'}</p>
+            <div className="mt-3">
+              <WorksGrid works={profile.works} />
+            </div>
+          </section>
+        )}
 
         <section className="mt-8">
           <h2 className="text-xl font-semibold text-stone-950">Ocene kupaca</h2>

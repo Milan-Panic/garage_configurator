@@ -352,7 +352,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
                   if (!pick) return null
                   return (
                     <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                      <TrustBadge jobs={pick.completedJobs} verified={pick.verified} protectedBy={pick.protected} reviews={pick.reviews} />
+                      <TrustBadge jobs={pick.completedJobs} verified={pick.verified} protectedBy={pick.protected} reviews={pick.reviews} features={pick.features} />
                       <a href={`/majstor/${pick.id}`} onClick={(event) => { event.preventDefault(); navigate(`/majstor/${pick.id}`) }} className="text-stone-700 underline">
                         Profil
                       </a>
@@ -376,7 +376,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
                   <span className="mt-1 block text-stone-800">
                     {formatDin(entry.offer.total)} po cenovniku firme, {entry.offer.covered} od {entry.offer.articles} artikala
                   </span>
-                  <span className="mt-1 block"><TrustBadge jobs={entry.offer.partner.completedJobs} verified={entry.offer.partner.verified} protectedBy={entry.offer.partner.protected} reviews={entry.offer.partner.reviews} /></span>
+                  <span className="mt-1 block"><TrustBadge jobs={entry.offer.partner.completedJobs} verified={entry.offer.partner.verified} protectedBy={entry.offer.partner.protected} reviews={entry.offer.partner.reviews} features={entry.offer.partner.terms?.features} /></span>
                   <span className="mt-1 block text-stone-600">Firma potvrđuje konačnu cenu i dostavu kad dobije upit.</span>
                 </span>
               </label>

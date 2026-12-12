@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { SketchList } from '../components/Sketches'
+import { WorksManager } from '../components/Works'
+import { FeaturePicker } from '../components/FeatureChips'
 import { PasswordInput } from '../components/PasswordInput'
 import { openAccountPrompt } from '../account'
 import { notifyPortal, onPortalChange } from '../portal'
@@ -203,6 +205,12 @@ export function PartnerPage({ invite = null }) {
             </section>
 
             <section className="space-y-3">
+              <h2 className="text-xl font-semibold text-stone-950">Radovi</h2>
+              <p className="text-sm text-stone-700">Fotografije objekata koje ste uradili, po vrsti. Kupci ih vide na profilu firme i u galeriji.</p>
+              <WorksManager base="/api/partner/works" token={token} />
+            </section>
+
+            <section className="space-y-3">
               <h2 className="text-xl font-semibold text-stone-950">Cenovnik</h2>
               <div className="rounded-xl border border-stone-300 bg-white p-4">
                 <PriceEditor packages={partner.packages} prices={partner.prices} validUntil={partner.pricesValidUntil} onSave={savePrices} />
@@ -236,6 +244,7 @@ function TermsForm({ terms = {}, onSave }) {
     pricesWithVat: terms.pricesWithVat !== false,
     protection: Boolean(terms.protection),
     levels: terms.levels || [],
+    features: terms.features || [],
   })
   const [note, setNote] = useState('')
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }))
@@ -282,6 +291,9 @@ function TermsForm({ terms = {}, onSave }) {
           ))}
         </div>
       </fieldset>
+      <div className="sm:col-span-2">
+        <FeaturePicker value={values.features} onChange={(features) => setValues((current) => ({ ...current, features }))} />
+      </div>
       <label className="flex items-center gap-2 sm:col-span-2">
         <input type="checkbox" checked={values.pricesWithVat} onChange={(event) => setValues((current) => ({ ...current, pricesWithVat: event.target.checked }))} />
         Cene u mom cenovniku su sa PDV-om. Ako nisu, Mera kupcu dodaje 20% da ponude budu uporedive.

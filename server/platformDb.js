@@ -3,9 +3,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { openAccounts } from './accountDb.js'
+import { cleanFeatures } from '../src/badges.js'
 import { openPartners } from './partnerDb.js'
 import { openCommunity } from './communityDb.js'
 import { openInvites } from './inviteDb.js'
+import { openWorks, worksOf } from './worksDb.js'
 import { openReviews, reviewedJob, reviewsFor, reviewSummary, typicalHours } from './reviewDb.js'
 
 const DEMO_PASSWORD = 'radionica'
@@ -122,6 +124,7 @@ export function openPlatform(root) {
   ensureColumn('craftsmen', 'joined_at', 'TEXT')
   // Mera zaštita i praćenje upita kod majstora.
   ensureColumn('craftsmen', 'protection_at', 'TEXT')
+  ensureColumn('craftsmen', 'features', "TEXT NOT NULL DEFAULT ''")
   ensureColumn('inquiries', 'read_at', 'TEXT')
   ensureColumn('inquiries', 'declined_at', 'TEXT')
   ensureColumn('inquiries', 'sketches_json', 'TEXT')
@@ -129,6 +132,7 @@ export function openPlatform(root) {
   seedAdmin()
   openPartners(database, { hashPassword, checkPassword })
   openReviews(database, root)
+  openWorks(database, root)
   openCommunity(database)
   openInvites(database)
   openAccounts(database, { hashPassword, checkPassword })
@@ -190,7 +194,7 @@ function completedJobs(id) {
 
 export function craftsmanProfile(id) {
   const found = publicCraftsman(clean(id, 80))
-  return found ? { ...found, reviewList: reviewsFor('craftsman', found.id) } : null
+  return found ? { ...found, reviewList: reviewsFor('craftsman', found.id), works: worksOf('craftsman', found.id) } : null
 }
 
 // Posao za ocenu: samo kupčev upit sa potvrđenim završetkom.
@@ -205,6 +209,13 @@ export function setCraftsmanProtection(id, accepted) {
   const row = database.prepare('SELECT protection_at FROM craftsmen WHERE id = ?').get(id)
   if (!row) return { error: 'Majstor nije pronađen.' }
   database.prepare('UPDATE craftsmen SET protection_at = ? WHERE id = ?').run(accepted ? row.protection_at || new Date().toISOString() : null, id)
+  return { craftsman: publicCraftsman(id) }
+}
+
+// Majstor sam bira oznake koje kupci vide uz njegov bedž.
+export function setCraftsmanFeatures(id, features) {
+  if (!database.prepare('SELECT id FROM craftsmen WHERE id = ?').get(id)) return { error: 'Majstor nije pronađen.' }
+  database.prepare('UPDATE craftsmen SET features = ? WHERE id = ?').run(cleanFeatures(features).join(','), id)
   return { craftsman: publicCraftsman(id) }
 }
 
@@ -564,7 +575,7 @@ function presentInquiry(row, role) {
 }
 
 function publicCraftsman(id) {
-  const row = database.prepare('SELECT id, profession, shop, city, bio, verified_at, joined_at, protection_at FROM craftsmen WHERE id = ?').get(id)
+  const row = database.prepare('SELECT id, profession, shop, city, bio, verified_at, joined_at, protection_at, features FROM craftsmen WHERE id = ?').get(id)
   if (!row) return null
   return {
     id: row.id,
@@ -578,6 +589,7 @@ function publicCraftsman(id) {
     verified: Boolean(row.verified_at),
     joinedAt: row.joined_at || null,
     protected: Boolean(row.protection_at),
+    features: cleanFeatures(row.features),
     responseHours: responseHours(id),
     reviews: reviewSummary('craftsman', id),
   }
