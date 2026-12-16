@@ -439,6 +439,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           <button type="submit" disabled={pending} className="rounded-lg bg-stone-900 px-4 py-3 text-sm font-medium text-white disabled:opacity-50">
             {pending ? 'Šaljem…' : 'Pošalji poseban upit za svaki uključen posao i ponudu'}
           </button>
+          <p className="text-sm text-stone-600">Besplatno i bez obaveze: ponudu možeš da odbiješ, a radove i plaćanje dogovaraš direktno sa izvođačem.</p>
         </form>
         {myLeads.length > 0 && (
           <section className="mt-8 space-y-3">

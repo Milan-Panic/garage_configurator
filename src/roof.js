@@ -2,8 +2,8 @@ import { FLOOR_LEVEL, PANEL_THICKNESS, ROOF_OVERHANG } from './config'
 
 export const ROOF_KINDS = [
   { id: 'flat', name: 'Ravan' },
-  { id: 'mono', name: 'Jedna voda' },
-  { id: 'duo', name: 'Dve vode' },
+  { id: 'mono', name: 'Jednovodni' },
+  { id: 'duo', name: 'Dvovodni' },
 ]
 
 export const ROOF_FALLS = [

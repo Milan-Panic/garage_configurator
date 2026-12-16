@@ -63,7 +63,14 @@ export function ShotQueue({ models }) {
   )
 }
 
-export function ModelCard({ model, views, onOpen, onGuide, compact = false, live = false, onLive }) {
+// Slika modela van kartice; ne crta ništa dok red za slikanje ne stigne do njega.
+export function ModelShot({ model, className }) {
+  useShotVersion()
+  const image = readShot(model)
+  return image ? <img src={image} alt="" className={className} /> : null
+}
+
+export function ModelCard({ model, views, onOpen, onGuide, onInfo, compact = false, live = false, onLive }) {
   useShotVersion()
   const [apart, setApart] = useState(false)
   const image = readShot(model)
@@ -126,6 +133,11 @@ export function ModelCard({ model, views, onOpen, onGuide, compact = false, live
         <button type="button" onClick={() => onOpen(model)} className="mt-3 rounded-lg bg-stone-900 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-stone-700">
           Otvori i prilagodi
         </button>
+        {onInfo && (
+          <button type="button" onClick={() => onInfo(model)} className="mt-1.5 rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-800 hover:border-stone-900">
+            Šta je u ceni i česta pitanja
+          </button>
+        )}
         {onGuide && (
           <button type="button" onClick={onGuide} className="mt-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-stone-950 hover:decoration-stone-900">
             Prilagodi kroz pitanja

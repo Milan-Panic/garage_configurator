@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CATEGORIES, MODELS } from '../catalog'
 import { ModelCard, ShotQueue } from '../components/ModelCard'
+import { ModelInfo } from '../components/ModelInfo'
 import { modelPrice } from '../modelView'
 import { recordModelView, useModelViews } from '../views'
 
@@ -24,6 +25,7 @@ export function ModelsPage({ onStartFrom, onQuiz, onQuick }) {
   const [sort, setSort] = useState('popular')
   // Kartica čiji se objekat trenutno prikazuje u 3D i rastavlja (samo jedna).
   const [live, setLive] = useState(null)
+  const [info, setInfo] = useState(null)
   const prices = useMemo(() => Object.fromEntries(MODELS.map((model) => [model.id, modelPrice(model.scene)])), [])
 
   const shown = useMemo(() => {
@@ -99,13 +101,23 @@ export function ModelsPage({ onStartFrom, onQuiz, onQuick }) {
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((model) => (
-            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={open} onGuide={onQuiz ? () => onQuiz({ modelId: model.id }) : undefined} live={live === model.id} onLive={() => setLive(model.id)} />
+            <ModelCard key={model.id} model={model} views={views[model.id]} onOpen={open} onInfo={setInfo} onGuide={onQuiz ? () => onQuiz({ modelId: model.id }) : undefined} live={live === model.id} onLive={() => setLive(model.id)} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-stone-600">Nema modela za ovaj izbor. Probaj drugu veličinu.</p>}
         <p className="mt-8 text-sm text-stone-500">Ne vidiš ono što ti treba? Otvori najsličniji model i prilagodi ga, ili kreni od nule u konfiguratoru.</p>
       </div>
       <ShotQueue models={shown} />
+      {info && (
+        <ModelInfo
+          model={info}
+          onClose={() => setInfo(null)}
+          onOpen={(model) => {
+            setInfo(null)
+            open(model)
+          }}
+        />
+      )}
     </div>
   )
 }
