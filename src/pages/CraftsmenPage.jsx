@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { GarageDrawings } from '../components/Drawings'
 import { LockedPreview } from '../components/LockedPreview'
 import { GarageView } from '../components/Lazy3D'
 import { buildEstimate } from '../estimate'
-import { sceneMaterials } from '../materials'
+import { sceneViewProps } from '../modelView'
 import { applyOffers, packageOffers, useOfferPartners } from '../partners'
 import { formatDin, mergePrices, orientationQuote, packageName, quoteItems, quoteTotal } from '../prices'
 import { formatRange } from '../pricing'
@@ -32,6 +32,12 @@ const withSlab = (scene) => ({ ...scene, structure: { ...scene.structure, slabPr
 export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAddObject, onOpenObject }) {
   const others = useExtras(scene)
   const othersKey = others.map((entry) => entry.id).join()
+  // Firma izabrana na bilo kom objektu važi za ceo upit; izbor na trenutnom crtežu ima prednost.
+  const picked = useMemo(
+    () => Object.assign({}, ...others.map((entry) => entry.scene.offers || {}).reverse(), scene.offers),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [othersKey, scene.offers],
+  )
   // Poslovi svih objekata iz upita: isti posao ide istom majstoru u jednom upitu.
   const jobs = useMemo(() => {
     const merged = jobsFor(scene)
@@ -62,6 +68,10 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
   const [included, setIncluded] = useState(() => Object.fromEntries(jobs.map((job) => [job.skill, job.send])))
   const [chosen, setChosen] = useState({})
   const [shots, setShots] = useState({})
+  const shotsRef = useRef(shots)
+  useEffect(() => {
+    shotsRef.current = shots
+  })
   // Podaci za upit dolaze sa profila; mogu se promeniti za ovaj upit.
   const [firstName, setFirstName] = useState(() => splitName(account.user?.name)[0])
   const [lastName, setLastName] = useState(() => splitName(account.user?.name)[1])
@@ -85,12 +95,12 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
   const [trap, setTrap] = useState('')
   const [pending, setPending] = useState(false)
   const quote = useMemo(
-    () => orientationQuote(scene, estimate, applyOffers(prices, partners, scene.offers)),
-    [scene, estimate, prices, partners],
+    () => orientationQuote(scene, estimate, applyOffers(prices, partners, picked)),
+    [scene, estimate, prices, partners, picked],
   )
   // Ostali objekti sa svojom računicom, po istim cenama.
   const extras = useMemo(() => {
-    const catalog = applyOffers(prices, partners, scene.offers)
+    const catalog = applyOffers(prices, partners, picked)
     return others.map((entry) => {
       const own = buildEstimate(withSlab(entry.scene))
       return {
@@ -102,19 +112,17 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [othersKey, prices, partners, scene.offers])
-  const mainTotal = useMemo(() => quoteTotal(orientationQuote(scene, buildEstimate(scene), applyOffers(prices, partners, scene.offers))), [scene, prices, partners])
+  }, [othersKey, prices, partners, picked])
+  const mainTotal = useMemo(() => quoteTotal(orientationQuote(scene, buildEstimate(scene), applyOffers(prices, partners, picked))), [scene, prices, partners, picked])
   const skillTotal = (skill) => (quote[skill]?.total || 0) + extras.reduce((sum, entry) => sum + (entry.quote[skill]?.total || 0), 0)
   const offers = useMemo(() => {
-    const selected = scene.offers || {}
     // Paketi materijala prate cenu iz konfiguratora, pa ploča ulazi samo ako je tamo uključena.
     const items = [...quoteItems(scene, buildEstimate(scene)), ...extras.flatMap((entry) => entry.items)]
     return packageOffers(partners, items).flatMap((entry) => {
-      const offer = entry.offers.find((item) => item.partner.id === selected[entry.pack.id])
+      const offer = entry.offers.find((item) => item.partner.id === picked[entry.pack.id])
       return offer ? [{ pack: entry.pack, items: entry.items, offer }] : []
     })
-  }, [partners, scene, extras])
-  const { wallMaterial, roofMaterial, doorMaterial, floorMaterial } = sceneMaterials(scene)
+  }, [partners, scene, extras, picked])
 
   useEffect(() => {
     fetch('/api/prices')
@@ -203,16 +211,22 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
     }
     // Firma i majstor odmah vide koji nivo usluge kupac želi.
     const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, briefText(scene), text.trim()].filter(Boolean).join('\n')
-    // Firma dobija zbirne količine, pa u poruci piše od kojih su objekata.
+    // Majstor i firma u poruci vide koji objekti su u upitu i njihove mere.
     const objectsLine = extras.length ? `Objekti u upitu: ${[sceneSummary(scene), ...extras.map((entry) => sceneSummary(entry.scene))].map((text, index) => `${index + 1}) ${text}`).join('; ')}.\n` : ''
-    const mainViews = SHOTS.map((shot) => shots[shot.id]).filter(Boolean)
+    // Na sporom uređaju slike kasne: sačekaju se do 6 sekundi, da upit ne ode bez njih.
+    const wanted = [...SHOTS, ...extras].map((item) => item.id)
+    for (let wait = 0; wait < 30 && wanted.some((id) => !shotsRef.current[id]); wait += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+    const images = shotsRef.current
+    const mainViews = SHOTS.map((shot) => images[shot.id]).filter(Boolean)
     const saved = []
     try {
       for (const job of selected) {
         const objects = extras
           .filter((entry) => entry.segments[job.skill]?.length || entry.quote[job.skill]?.total)
           .map((entry) => ({ id: entry.id, name: entry.name, summary: sceneSummary(entry.scene), total: entry.quote[job.skill]?.total || 0, lines: entry.segments[job.skill] || [] }))
-        const views = [...mainViews, ...objects.map((entry) => shots[entry.id]).filter(Boolean)]
+        const views = [...mainViews, ...objects.map((entry) => images[entry.id]).filter(Boolean)]
         const response = await fetch('/api/inquiries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -226,7 +240,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
             lastName,
             phone,
             email,
-            note: withLevel(note),
+            note: objectsLine + withLevel(note),
             projectName,
             orientationTotal: skillTotal(job.skill),
             objects,
@@ -309,17 +323,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
             {SHOTS.map((shot) => (
               <figure key={shot.id} className="overflow-hidden rounded-xl border border-stone-300 bg-white">
                 <GarageView
-                  dimensions={scene.dimensions}
-                  wallMaterial={wallMaterial}
-                  roofMaterial={roofMaterial}
-                  doorMaterial={doorMaterial}
-                  floorMaterial={floorMaterial}
-                  windows={scene.windows}
-                  door={scene.door}
-                  roof={scene.roof}
-                  gutters={scene.gutters !== false}
-                  pedestrianDoors={scene.pedestrianDoors || []}
-                  canopy={scene.canopy}
+                  {...sceneViewProps(scene)}
                   theta={shot.theta}
                   onShot={(image) => setShots((current) => (current[shot.id] === image ? current : { ...current, [shot.id]: image }))}
                   className="h-52 w-full"

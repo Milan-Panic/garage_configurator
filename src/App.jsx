@@ -6,6 +6,7 @@ import { SiteHeader } from './components/SiteHeader'
 import { SiteFooter } from './components/SiteFooter'
 import { FlowSteps } from './components/FlowSteps'
 import { FLOW, navigate, usePath } from './nav'
+import { buildingType } from './buildings'
 import { addToBasket, inBasket, swapInBasket } from './basket'
 import { HomePage } from './pages/HomePage'
 import { ModelsPage } from './pages/ModelsPage'
@@ -865,7 +866,7 @@ function Configurator({ boot }) {
       {path === '/majstori' && (
         <CraftsmenPage
           scene={fullScene}
-          projectName={projectNameOrDefault(projectName)}
+          projectName={projectName.trim() || buildingType(scene.buildingType).name}
           billing={billing}
           onAddObject={addAnotherObject}
           onOpenObject={openFromInquiry}

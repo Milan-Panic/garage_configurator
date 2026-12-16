@@ -236,8 +236,8 @@ function WorkshopInquiry({ item, onRespond }) {
       <SketchList files={item.sketches} />
       {item.estimate?.lines?.length > 0 && (
         <ul className="mt-2 space-y-1 text-stone-600">
-          {item.estimate.lines.slice(0, 6).map((line) => (
-            <li key={`${line.item}-${line.detail}`}>{line.item}: {line.quantity} {line.unit}</li>
+          {item.estimate.lines.map((line) => (
+            <li key={`${line.item}-${line.detail}`}>{line.item}: {Number(line.quantity).toLocaleString('sr-Latn-RS')} {line.unit}</li>
           ))}
         </ul>
       )}
