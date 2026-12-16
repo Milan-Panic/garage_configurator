@@ -44,7 +44,7 @@ import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
 import { buildEstimate, hingeCount } from '../estimate'
 import { MAX_EXTRA, useExtras } from '../basket'
-import { BASES, BRACINGS, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, baseOf, bracingOf, slabPriced, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
+import { BASES, BRACINGS, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, BOLTED_TEXT, baseOf, bracingOf, isBolted, slabPriced, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
 import { accessLabel, formatDate, projectAccess } from '../billing/entitlements'
 import { useBilling } from '../billing/paymentService'
 import { LockedPreview } from './LockedPreview'
@@ -703,6 +703,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
                 <span className="text-sm font-semibold">{system.name}</span>
                 {best === system.id && <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${active ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'}`}>Preporučeno</span>}
               </span>
+              {isBolted({ ...structure, system: system.id }) && <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-800'}`}>Montaža na šrafove</span>}
               <span className={`mt-1 block text-xs ${active ? 'text-stone-300' : 'text-stone-500'}`}>{system.pitch}</span>
               <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
                 {cost > 0 && <span className="font-semibold tabular-nums">{formatRange(cost)}</span>}
@@ -729,6 +730,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
         />
       )}
       <Hint>
+        {isBolted(structure) ? `Montaža na šrafove: ${BOLTED_TEXT} ` : ''}
         Cena i kilogrami su za ovaj objekat i ovu lokaciju: profili, zaštita, izrada i montaža i projekat, po ceniku. Najjeftiniji sistem koji prolazi proveru dobija oznaku „Preporučeno”. Konačan izbor i preseke potvrđuje statičar.
       </Hint>
       <Segmented
@@ -1822,6 +1824,7 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
         {full && <SoftButton icon={copied ? Check : ClipboardCopy} label={copied ? 'Kopirano' : 'Kopiraj spisak'} onClick={copyList} />}
         <SoftButton icon={Send} label="Pošalji upit majstoru" onClick={() => navigate('/majstori')} />
       </div>
+      <p className="-mt-3 text-center text-xs text-stone-500">Upit je besplatan i bez obaveze.</p>
       {extras.length < MAX_EXTRA && (
         <div className="grid">
           <SoftButton icon={Plus} label="Dodaj još jedan objekat u upit" onClick={onAddObject} />

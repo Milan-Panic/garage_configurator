@@ -1,10 +1,13 @@
 import { Check, CircleDashed } from 'lucide-react'
+import { useMemo } from 'react'
+import { includedPieces } from '../included'
 import { costBreakdown, formatSpan } from '../pricing'
 
 // Šta je u ceni, a šta kupac plaća pored nje. Stoji svuda gde je raspon cene,
 // da na kraju ne bude iznenađenja.
 export function CostBox({ scene, quote, tone = 'light', compact = false, wide = false }) {
-  const { included, extras } = costBreakdown(scene, quote)
+  const { extras } = costBreakdown(scene, quote)
+  const included = useMemo(() => includedPieces(scene), [scene])
   const dark = tone === 'dark'
   const muted = dark ? 'text-stone-400' : 'text-stone-500'
   const text = dark ? 'text-stone-200' : 'text-stone-800'

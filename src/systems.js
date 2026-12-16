@@ -125,6 +125,14 @@ export function slabPriced(structure) {
   return baseOf(structure) === 'slab' && structure?.slabPriced === true
 }
 
+// Montaža na šrafove: delovi se izbuše u radionici, a na terenu se ne vari. Tako idu
+// fabrički pocinkovani sistemi i sve što se vruće cinkuje, jer var skida cink.
+export const BOLTED_TEXT = 'Delovi stižu izbušeni iz radionice i na terenu se spajaju šrafovima, bez varenja.'
+
+export function isBolted(structure) {
+  return ['factory', 'hdg', 'duplex'].includes(protectionOf(structure).id)
+}
+
 export function baseOf(structure) {
   return structure?.base === 'frame' ? 'frame' : 'slab'
 }

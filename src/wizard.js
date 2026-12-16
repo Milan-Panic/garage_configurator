@@ -192,8 +192,8 @@ const COMFORT = [
     short: 'Krov',
     title: 'Kakav krov?',
     options: () => [
-      { id: 'mono', label: 'Na jednu vodu', hint: 'Moderan, voda ide nazad', apply: edit((scene) => ({ ...scene, roof: { ...scene.roof, kind: 'mono', pitch: 6, fall: 'back' } })), is: (scene) => scene.roof.kind === 'mono' },
-      { id: 'duo', label: 'Na dve vode, kao kuća', hint: 'Sneg lakše klizi', apply: edit((scene) => ({ ...scene, roof: { ...scene.roof, kind: 'duo', pitch: 18, ridge: 'length' } })), is: (scene) => scene.roof.kind === 'duo' },
+      { id: 'mono', label: 'Jednovodni', hint: 'Na jednu vodu: moderan, voda ide nazad', apply: edit((scene) => ({ ...scene, roof: { ...scene.roof, kind: 'mono', pitch: 6, fall: 'back' } })), is: (scene) => scene.roof.kind === 'mono' },
+      { id: 'duo', label: 'Dvovodni', hint: 'Na dve vode, kao kuća: sneg lakše klizi', apply: edit((scene) => ({ ...scene, roof: { ...scene.roof, kind: 'duo', pitch: 18, ridge: 'length' } })), is: (scene) => scene.roof.kind === 'duo' },
       { id: 'flat', label: 'Skoro ravan', hint: 'Najniži objekat', apply: edit((scene) => ({ ...scene, roof: { ...scene.roof, kind: 'flat' } })), is: (scene) => scene.roof.kind === 'flat' },
     ],
   },
