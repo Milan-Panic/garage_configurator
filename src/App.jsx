@@ -4,7 +4,8 @@ import { ControlPanel } from './components/ControlPanel'
 import { GarageCanvas } from './components/Lazy3D'
 import { SiteHeader } from './components/SiteHeader'
 import { SiteFooter } from './components/SiteFooter'
-import { navigate, usePath } from './nav'
+import { FlowSteps } from './components/FlowSteps'
+import { FLOW, navigate, usePath } from './nav'
 import { HomePage } from './pages/HomePage'
 import { ModelsPage } from './pages/ModelsPage'
 import { StartQuiz } from './components/StartQuiz'
@@ -847,6 +848,7 @@ function Configurator({ boot }) {
       {path !== '/konfigurator' && (
       // Strane se skroluju zajedno sa podnožjem; unutrašnji skrol strana gasi pravilo .page-scroll u CSS-u.
       <div className="page-scroll flex h-full flex-col overflow-y-auto">
+      {FLOW.some((step) => step.path === path) && <FlowSteps path={path} />}
       {path === '/majstori' && (
         <CraftsmenPage
           scene={fullScene}
@@ -908,7 +910,9 @@ function Configurator({ boot }) {
       )}
       {path === '/konfigurator' && (
         // Na telefonu je 3D gore, a podešavanja i cena dole, uz palac.
-        <div className="flex h-full flex-col-reverse md:flex-row">
+        <div className="flex h-full flex-col">
+        <FlowSteps path={path} />
+        <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
           <ControlPanel
             scene={fullScene}
             onGuide={() => setQuiz({ edit: true, scene, label: projectName || 'Tvoj objekat' })}
@@ -993,6 +997,7 @@ function Configurator({ boot }) {
               onGestureEnd={endGesture}
             />
           </main>
+        </div>
         </div>
       )}
     </>
