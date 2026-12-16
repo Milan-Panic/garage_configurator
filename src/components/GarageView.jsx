@@ -164,11 +164,14 @@ function Capture({ onShot }) {
   useLayoutEffect(() => {
     let live = true
     let frames = 0
+    const started = performance.now()
     const tick = () => {
       if (!live) return
       frames += 1
       // Sačeka da se senke i materijali prvi put iscrtaju, inače je slika tamna.
-      if (frames < 30) {
+      // Spor telefon crta par kadrova u sekundi, pa je posle sekunde i po dovoljno i nekoliko.
+      const ready = frames >= 30 || (frames >= 5 && performance.now() - started > 1500)
+      if (!ready) {
         requestAnimationFrame(tick)
         return
       }

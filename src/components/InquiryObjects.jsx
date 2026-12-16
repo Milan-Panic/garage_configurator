@@ -61,7 +61,7 @@ export function ObjectList({ objects }) {
           </summary>
           <ul className="mt-1.5 space-y-0.5 text-stone-600">
             {entry.lines.map((line, at) => (
-              <li key={at}>{line.item}: {line.quantity} {line.unit}</li>
+              <li key={at}>{line.item}: {line.quantity.toLocaleString('sr-Latn-RS')} {line.unit}</li>
             ))}
           </ul>
         </details>

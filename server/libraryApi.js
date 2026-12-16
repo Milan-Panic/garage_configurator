@@ -816,11 +816,6 @@ function sitemap(req) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
 
-function inquiryObjects(inquiry) {
-  const list = parseJson(inquiry.objects_json || '[]')
-  return Array.isArray(list) ? list : []
-}
-
 async function notifyNewInquiry(inquiry) {
   if (!inquiry) return
   const money = formatMoney(inquiry.orientation_total)
@@ -836,7 +831,6 @@ async function notifyNewInquiry(inquiry) {
       `Posao: ${skillLabel(inquiry.skill)}`,
       `Majstor: ${inquiry.craftsman?.shop || ''}, ${inquiry.craftsman?.city || ''} (${inquiry.craftsman?.email || ''})`,
       `Objekat: ${inquiry.project_name || 'Objekat'}`,
-      ...inquiryObjects(inquiry).map((entry) => `Još u upitu: ${entry.name}, ${entry.summary}`),
       `Orijentaciono: ${money}`,
       inquiry.note ? `Poruka: ${inquiry.note}` : '',
       '',
