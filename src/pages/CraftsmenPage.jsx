@@ -5,10 +5,12 @@ import { GarageView } from '../components/Lazy3D'
 import { buildEstimate } from '../estimate'
 import { sceneMaterials } from '../materials'
 import { applyOffers, packageOffers, useOfferPartners } from '../partners'
-import { formatDin, mergePrices, orientationQuote, packageName, quoteItems } from '../prices'
+import { formatDin, mergePrices, orientationQuote, packageName, quoteItems, quoteTotal } from '../prices'
 import { formatRange } from '../pricing'
 import { TrustBadge } from '../components/TrustBadge'
 import { SketchPicker } from '../components/Sketches'
+import { InquiryObjects } from '../components/InquiryObjects'
+import { sceneSummary, useExtras } from '../basket'
 import { ConfirmDone } from '../components/ConfirmDone'
 import { TrackSteps } from '../components/TrackSteps'
 import { badgeFor } from '../badges'
@@ -25,10 +27,27 @@ const SHOTS = [
   { id: 'strana', label: 'Strana', theta: 1.55 },
 ]
 
-export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
-  const jobs = useMemo(() => jobsFor(scene), [scene])
+const withSlab = (scene) => ({ ...scene, structure: { ...scene.structure, slabPriced: true } })
+
+export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAddObject, onOpenObject }) {
+  const others = useExtras(scene)
+  const othersKey = others.map((entry) => entry.id).join()
+  // Poslovi svih objekata iz upita: isti posao ide istom majstoru u jednom upitu.
+  const jobs = useMemo(() => {
+    const merged = jobsFor(scene)
+    others.forEach((entry) =>
+      jobsFor(entry.scene).forEach((job) => {
+        const known = merged.find((item) => item.skill === job.skill)
+        if (!known) merged.push(job)
+        else if (job.send) known.send = true
+      }),
+    )
+    return merged
+    // Spisak objekata je nov pri svakom crtanju, a menja se samo kad se promeni ključ.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, othersKey])
   // Ploča je van cene objekta, ali upit majstoru za ploču nosi njen materijal.
-  const estimate = useMemo(() => buildEstimate({ ...scene, structure: { ...scene.structure, slabPriced: true } }), [scene])
+  const estimate = useMemo(() => buildEstimate(withSlab(scene)), [scene])
   const [prices, setPrices] = useState(() => mergePrices(null))
   const [craftsmen, setCraftsmen] = useState([])
   const account = useAccount()
@@ -69,14 +88,32 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
     () => orientationQuote(scene, estimate, applyOffers(prices, partners, scene.offers)),
     [scene, estimate, prices, partners],
   )
+  // Ostali objekti sa svojom računicom, po istim cenama.
+  const extras = useMemo(() => {
+    const catalog = applyOffers(prices, partners, scene.offers)
+    return others.map((entry) => {
+      const own = buildEstimate(withSlab(entry.scene))
+      return {
+        ...entry,
+        segments: own.segments,
+        quote: orientationQuote(entry.scene, own, catalog),
+        total: quoteTotal(orientationQuote(entry.scene, buildEstimate(entry.scene), catalog)),
+        items: quoteItems(entry.scene, buildEstimate(entry.scene)),
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [othersKey, prices, partners, scene.offers])
+  const mainTotal = useMemo(() => quoteTotal(orientationQuote(scene, buildEstimate(scene), applyOffers(prices, partners, scene.offers))), [scene, prices, partners])
+  const skillTotal = (skill) => (quote[skill]?.total || 0) + extras.reduce((sum, entry) => sum + (entry.quote[skill]?.total || 0), 0)
   const offers = useMemo(() => {
     const selected = scene.offers || {}
     // Paketi materijala prate cenu iz konfiguratora, pa ploča ulazi samo ako je tamo uključena.
-    return packageOffers(partners, quoteItems(scene, buildEstimate(scene))).flatMap((entry) => {
+    const items = [...quoteItems(scene, buildEstimate(scene)), ...extras.flatMap((entry) => entry.items)]
+    return packageOffers(partners, items).flatMap((entry) => {
       const offer = entry.offers.find((item) => item.partner.id === selected[entry.pack.id])
       return offer ? [{ pack: entry.pack, items: entry.items, offer }] : []
     })
-  }, [partners, scene])
+  }, [partners, scene, extras])
   const { wallMaterial, roofMaterial, doorMaterial, floorMaterial } = sceneMaterials(scene)
 
   useEffect(() => {
@@ -166,10 +203,16 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
     }
     // Firma i majstor odmah vide koji nivo usluge kupac želi.
     const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, briefText(scene), text.trim()].filter(Boolean).join('\n')
-    const views = SHOTS.map((shot) => shots[shot.id]).filter(Boolean)
+    // Firma dobija zbirne količine, pa u poruci piše od kojih su objekata.
+    const objectsLine = extras.length ? `Objekti u upitu: ${[sceneSummary(scene), ...extras.map((entry) => sceneSummary(entry.scene))].map((text, index) => `${index + 1}) ${text}`).join('; ')}.\n` : ''
+    const mainViews = SHOTS.map((shot) => shots[shot.id]).filter(Boolean)
     const saved = []
     try {
       for (const job of selected) {
+        const objects = extras
+          .filter((entry) => entry.segments[job.skill]?.length || entry.quote[job.skill]?.total)
+          .map((entry) => ({ id: entry.id, name: entry.name, summary: sceneSummary(entry.scene), total: entry.quote[job.skill]?.total || 0, lines: entry.segments[job.skill] || [] }))
+        const views = [...mainViews, ...objects.map((entry) => shots[entry.id]).filter(Boolean)]
         const response = await fetch('/api/inquiries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -185,7 +228,8 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             email,
             note: withLevel(note),
             projectName,
-            orientationTotal: quote[job.skill]?.total || 0,
+            orientationTotal: skillTotal(job.skill),
+            objects,
             estimate: {
               lines: estimate.segments[job.skill] || [],
               quote: quote[job.skill] || null,
@@ -214,7 +258,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
             lastName,
             phone,
             email,
-            note: withLevel(note),
+            note: objectsLine + withLevel(note),
             projectName,
             items: entry.items,
             sketches,
@@ -248,6 +292,16 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           Oluk, betonska ploča, rolo vrata, struja i metalna konstrukcija ne idu u isti upit. Majstor se nudi samo ako ima
           skil za taj deo. Objekat {projectName ? `„${projectName}”` : 'iz konfiguratora'} ide uz računicu, crteže i tri pogleda. Majstor ih dobija i kad ti nemaš paket.
         </p>
+
+        <InquiryObjects
+          scene={scene}
+          name={projectName}
+          total={mainTotal}
+          extras={extras}
+          onAdd={onAddObject}
+          onOpen={onOpenObject}
+          onShot={(id, image) => setShots((current) => (current[id] === image ? current : { ...current, [id]: image }))}
+        />
 
         <section className="mt-8">
           <h2 className="text-xl font-semibold text-stone-950">Prikazi koji idu uz upit</h2>
@@ -316,7 +370,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
           <h2 className="text-lg font-semibold text-stone-950">Šta se šalje</h2>
           {jobs.map((job) => {
             const options = craftsmen.filter((entry) => entry.skills.includes(job.skill))
-            const money = quote[job.skill]
+            const money = skillTotal(job.skill)
             return (
               <fieldset key={job.skill} className="space-y-2 rounded-lg border border-stone-200 p-3">
                 <label className="flex items-start gap-2 text-sm">
@@ -329,7 +383,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject }) {
                   <span>
                     <span className="font-medium text-stone-950">{job.title}</span>
                     <span className="mt-1 block text-stone-600">{job.detail}</span>
-                    {money && <span className="mt-1 block text-stone-800">Okvirno {formatRange(money.total)}</span>}
+                    {money > 0 && <span className="mt-1 block text-stone-800">Okvirno {formatRange(money)}{extras.length > 0 ? ', za sve objekte u upitu' : ''}</span>}
                   </span>
                 </label>
                 <label className="block text-sm">
