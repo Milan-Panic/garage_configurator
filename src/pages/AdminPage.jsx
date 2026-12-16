@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SketchList } from '../components/Sketches'
+import { InquiryViews, ObjectList } from '../components/InquiryObjects'
 import { workCategoryName } from '../works'
 import { PasswordInput } from '../components/PasswordInput'
 import { useAccount } from '../account'
@@ -474,18 +475,13 @@ function InquiryCard({ item, onDecide }) {
       {item.orientationTotal > 0 && <p className="mt-1 text-stone-600">Orijentaciono {formatDin(item.orientationTotal)}</p>}
       {item.note && <p className="mt-2 text-stone-700">{item.note}</p>}
       <SketchList files={item.sketches} />
+      <ObjectList objects={item.objects} />
       {item.craftsmanPrice != null && (
         <p className="mt-2 text-stone-800">
           Cena majstora {formatDin(item.craftsmanPrice)}. Provizija od majstora {formatDin(item.feeAmount || 0)}.
         </p>
       )}
-      {Array.isArray(item.views) && item.views.length > 0 && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {item.views.map((file) => (
-            <img key={file} src={`/api/inquiry-views/${file}`} alt="" className="h-24 w-full rounded-md object-cover" />
-          ))}
-        </div>
-      )}
+      <InquiryViews files={item.views} />
       {item.status === 'pending' && onDecide && (
         <div className="mt-3 flex gap-2">
           <button type="button" disabled={busy} onClick={() => send('approve')} className="rounded-lg bg-stone-900 px-3 py-2 font-medium text-white">Odobri i pošalji majstoru</button>

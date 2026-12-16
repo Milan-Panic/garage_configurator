@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Boxes, Eye, Ruler } from 'lucide-react'
 import { modelPrice, sceneViewProps } from '../modelView'
 import { formatRange } from '../pricing'
+import { SHOT_PREFIX } from '../storage'
 import { viewsLabel } from '../views'
 import { GarageView } from './Lazy3D'
 
@@ -16,7 +17,7 @@ function shotKey(model) {
   let hash = 0
   const text = JSON.stringify(model.scene)
   for (let index = 0; index < text.length; index += 1) hash = (hash * 31 + text.charCodeAt(index)) | 0
-  return `mera-shot-${SHOT_VERSION}-${model.id}-${hash}`
+  return `${SHOT_PREFIX}${SHOT_VERSION}-${model.id}-${hash}`
 }
 
 function readShot(model) {

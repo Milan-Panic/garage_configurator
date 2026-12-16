@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SketchList } from '../components/Sketches'
+import { InquiryViews, ObjectList } from '../components/InquiryObjects'
 import { PasswordInput } from '../components/PasswordInput'
 import { openAccountPrompt } from '../account'
 import { notifyPortal, onPortalChange } from '../portal'
@@ -240,6 +241,8 @@ function WorkshopInquiry({ item, onRespond }) {
           ))}
         </ul>
       )}
+      <ObjectList objects={item.objects} />
+      <InquiryViews files={item.views} />
       {item.status === 'sent' && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="text-sm">

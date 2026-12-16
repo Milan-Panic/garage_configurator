@@ -764,7 +764,8 @@ async function handleInquiry(root, req, res) {
   const directory = path.resolve(root, 'data/inquiries')
   await fs.mkdir(directory, { recursive: true })
   const views = []
-  const incoming = Array.isArray(raw.views) ? raw.views.slice(0, 4) : []
+  // Tri pogleda na glavni objekat i po jedan na svaki dodatni.
+  const incoming = Array.isArray(raw.views) ? raw.views.slice(0, 6) : []
   for (let index = 0; index < incoming.length; index += 1) {
     const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=\s]+)$/.exec(String(incoming[index] || ''))
     if (!match) continue
@@ -815,6 +816,11 @@ function sitemap(req) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
 
+function inquiryObjects(inquiry) {
+  const list = parseJson(inquiry.objects_json || '[]')
+  return Array.isArray(list) ? list : []
+}
+
 async function notifyNewInquiry(inquiry) {
   if (!inquiry) return
   const money = formatMoney(inquiry.orientation_total)
@@ -830,6 +836,7 @@ async function notifyNewInquiry(inquiry) {
       `Posao: ${skillLabel(inquiry.skill)}`,
       `Majstor: ${inquiry.craftsman?.shop || ''}, ${inquiry.craftsman?.city || ''} (${inquiry.craftsman?.email || ''})`,
       `Objekat: ${inquiry.project_name || 'Objekat'}`,
+      ...inquiryObjects(inquiry).map((entry) => `Još u upitu: ${entry.name}, ${entry.summary}`),
       `Orijentaciono: ${money}`,
       inquiry.note ? `Poruka: ${inquiry.note}` : '',
       '',

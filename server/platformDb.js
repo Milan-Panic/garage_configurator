@@ -128,6 +128,8 @@ export function openPlatform(root) {
   ensureColumn('inquiries', 'read_at', 'TEXT')
   ensureColumn('inquiries', 'declined_at', 'TEXT')
   ensureColumn('inquiries', 'sketches_json', 'TEXT')
+  // Ostali objekti iz istog upita, sa materijalom za taj posao.
+  ensureColumn('inquiries', 'objects_json', 'TEXT')
   seedCraftsmen()
   seedAdmin()
   openPartners(database, { hashPassword, checkPassword })
@@ -319,6 +321,19 @@ export function adminFromToken(token) {
   return row ? { email: row.email, name: row.name } : null
 }
 
+function cleanObjects(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 3).map((entry) => ({
+    name: clean(entry?.name, 80) || 'Objekat',
+    summary: clean(entry?.summary, 200),
+    total: Math.max(0, Math.round(Number(entry?.total) || 0)),
+    lines: (Array.isArray(entry?.lines) ? entry.lines : []).slice(0, 60).map((line) => ({
+      item: clean(line?.item, 120),
+      quantity: Number(line?.quantity) || 0,
+      unit: clean(line?.unit, 12),
+    })),
+  }))
+}
+
 export function createInquiry(input) {
   const craftsman = database.prepare('SELECT id FROM craftsmen WHERE id = ?').get(clean(input.craftsmanId, 80))
   const skill = clean(input.skill, 40)
@@ -341,8 +356,8 @@ export function createInquiry(input) {
     INSERT INTO inquiries (
       id, created_at, customer_key, project_id, project_name, customer_name, first_name, last_name,
       customer_phone, customer_email, note, skill, craftsman_id, orientation_total, status,
-      estimate_json, views_json, sketches_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+      estimate_json, views_json, sketches_json, objects_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
   `).run(
     id,
     new Date().toISOString(),
@@ -361,6 +376,7 @@ export function createInquiry(input) {
     JSON.stringify(input.estimate ?? null),
     JSON.stringify(input.views ?? []),
     JSON.stringify(input.sketches ?? []),
+    JSON.stringify(cleanObjects(input.objects)),
   )
   return { id, customerKey }
 }
@@ -563,6 +579,7 @@ function presentInquiry(row, role) {
     view.estimate = parseJson(row.estimate_json)
     view.views = parseJson(row.views_json) ?? []
     view.sketches = parseJson(row.sketches_json) ?? []
+    view.objects = parseJson(row.objects_json) ?? []
   }
   if (role === 'admin' || (role === 'craftsman' && open)) {
     view.customer = {

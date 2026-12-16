@@ -1,6 +1,8 @@
 // Trenutni crtež, i bez naloga. Pamti se u pregledaču; ako pregledač to ne dozvoljava,
 // ostaje u memoriji dok je kartica otvorena. Sačuvani projekti su na nalogu, ne ovde.
 
+import { writeLocal } from './storage'
+
 const KEY = 'mera-draft-v1'
 let memory = null
 
@@ -16,11 +18,8 @@ export function readDraft() {
 
 export function writeDraft(draft) {
   memory = { scene: draft.scene, name: draft.name || '', projectId: draft.projectId || null, savedAt: Date.now() }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(memory))
-  } catch {
-    // Ostaje u memoriji.
-  }
+  // Ako upis ne uspe, crtež ostaje u memoriji.
+  writeLocal(KEY, JSON.stringify(memory))
 }
 
 export function clearDraft() {

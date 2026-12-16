@@ -5,6 +5,7 @@ import { GarageCanvas } from './components/Lazy3D'
 import { SiteHeader } from './components/SiteHeader'
 import { SiteFooter } from './components/SiteFooter'
 import { navigate, usePath } from './nav'
+import { addToBasket, inBasket, swapInBasket } from './basket'
 import { HomePage } from './pages/HomePage'
 import { ModelsPage } from './pages/ModelsPage'
 import { StartQuiz } from './components/StartQuiz'
@@ -460,7 +461,8 @@ function Configurator({ boot }) {
   const startFromRef = useRef(null)
   startFromRef.current = startFrom
   function startFrom(source, what = 'ovim primerom') {
-    if (!libraryRef.current.activeId && isSceneDirty(null, nameRef.current, sceneRef.current)) {
+    // Objekat dodat u upit je već zapamćen, pa se ne pita za zamenu.
+    if (!libraryRef.current.activeId && !inBasket(sceneRef.current) && isSceneDirty(null, nameRef.current, sceneRef.current)) {
       if (!window.confirm(`Trenutni projekat nije sačuvan. Da li da ga zamenim ${what}?`)) return false
     }
     const nextScene = normalizeScene(source)
@@ -471,6 +473,17 @@ function Configurator({ boot }) {
     setProjectName('')
     storeLibrary({ ...libraryRef.current, activeId: null })
     navigate('/konfigurator')
+  }
+
+  // Još jedan objekat u istom upitu: trenutni se pamti, a kupac bira sledeći.
+  function addAnotherObject() {
+    if (addToBasket(scene, projectName.trim())) navigate('/modeli')
+  }
+
+  function openFromInquiry(entry) {
+    swapInBasket(entry.id, scene, projectName.trim())
+    startFrom(entry.scene)
+    setProjectName(entry.name)
   }
 
   function closeQuiz() {
@@ -852,6 +865,8 @@ function Configurator({ boot }) {
           scene={fullScene}
           projectName={projectNameOrDefault(projectName)}
           billing={billing}
+          onAddObject={addAnotherObject}
+          onOpenObject={openFromInquiry}
           onSaveProject={() => saveProject('Upit ide uz projekat sačuvan na tvom nalogu. Tamo pratiš i odgovor majstora. Prijavi se ili napravi nalog.')}
         />
       )}
@@ -936,6 +951,7 @@ function Configurator({ boot }) {
             saveNotice={saveMessage}
             onProjectNameChange={setProjectName}
             onSaveProject={saveProject}
+            onAddObject={addAnotherObject}
             onNewProject={startNewProject}
             onOpenProject={openProject}
             onDeleteProject={deleteProject}

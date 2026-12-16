@@ -43,6 +43,7 @@ import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSour
 import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights'
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
 import { buildEstimate, hingeCount } from '../estimate'
+import { MAX_EXTRA, useExtras } from '../basket'
 import { BASES, BRACINGS, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, baseOf, bracingOf, slabPriced, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
 import { accessLabel, formatDate, projectAccess } from '../billing/entitlements'
 import { useBilling } from '../billing/paymentService'
@@ -1737,7 +1738,8 @@ function OffersSection({ scene, estimate, partners, onSceneChange }) {
   )
 }
 
-function EstimateTab({ scene, estimate, quote, total, partners, billing, onSceneChange, onDimensionChange, onDoorChange, onSettle }) {
+function EstimateTab({ scene, estimate, quote, total, partners, billing, onSceneChange, onDimensionChange, onDoorChange, onSettle, onAddObject }) {
+  const extras = useExtras(scene)
   const full = billing.access.full
   const status = accessLabel(billing.access)
   const [copied, setCopied] = useState(false)
@@ -1820,6 +1822,12 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
         {full && <SoftButton icon={copied ? Check : ClipboardCopy} label={copied ? 'Kopirano' : 'Kopiraj spisak'} onClick={copyList} />}
         <SoftButton icon={Send} label="Pošalji upit majstoru" onClick={() => navigate('/majstori')} />
       </div>
+      {extras.length < MAX_EXTRA && (
+        <div className="grid">
+          <SoftButton icon={Plus} label="Dodaj još jedan objekat u upit" onClick={onAddObject} />
+        </div>
+      )}
+      {extras.length > 0 && <Hint>U upitu su još: {extras.map((entry) => entry.name).join(', ')}. Vidiš ih na strani Majstori.</Hint>}
       <button
         type="button"
         onClick={() => navigate('/ponuda')}
