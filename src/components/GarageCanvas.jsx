@@ -89,7 +89,7 @@ export function GarageCanvas({
   }, [])
   const three = useRef(null)
   const roofLabel =
-    roof.kind === 'mono' ? `Jedna voda ${roof.pitch}°` : roof.kind === 'duo' ? `Dve vode ${roof.pitch}°` : 'Ravan krov'
+    roof.kind === 'mono' ? `Jednovodni krov ${roof.pitch}°` : roof.kind === 'duo' ? `Dvovodni krov ${roof.pitch}°` : 'Ravan krov'
 
   function snapshot() {
     const state = three.current

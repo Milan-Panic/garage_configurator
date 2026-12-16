@@ -7,7 +7,7 @@ import { DIY, SUBSCRIPTIONS, YEARLY_PAID_MONTHS, diyPrice, footprintArea, subscr
 import { navigate } from '../nav'
 import { formatDin } from '../prices'
 
-const FREE_ITEMS = ['3D konfigurator bez ograničenja', 'Orijentaciona cena dok menjaš objekat', 'Zbir po poslovima', 'Upiti majstorima i firmama, bez naknade (uz besplatan nalog)', 'Sačuvani projekti i statusi upita na nalogu']
+const FREE_ITEMS = ['3D konfigurator bez ograničenja', 'Orijentaciona cena dok menjaš objekat', 'Zbir po poslovima', 'Upiti majstorima i firmama, besplatno i bez obaveze', 'Sačuvani projekti i statusi upita na nalogu']
 
 const DIY_ITEMS = [
   'Crteži sa kotama i brojevima pozicija: osnova, krov, sve fasade i presek',

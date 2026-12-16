@@ -757,7 +757,7 @@ export function ElevationSheet({ scene, wall: wallId, marks: positions = null })
       {geometry.rise > 0.05 && <LevelMark x={X(reach) + 10} y={Y(total)} value={total} />}
       {scene.roof.kind !== 'flat' && (
         <text x={cx} y={Y(total + ROOF_THICKNESS) - 10} textAnchor="middle" fontSize="10" fill={MID}>
-          {scene.roof.kind === 'mono' ? 'jedna voda' : 'dve vode'}, nagib {scene.roof.pitch}°
+          {scene.roof.kind === 'mono' ? 'jednovodni' : 'dvovodni'}, nagib {scene.roof.pitch}°
         </text>
       )}
       <Balloons items={balloons} />

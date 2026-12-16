@@ -102,7 +102,7 @@ export function OfferPage({ scene, projectName, estimate, catalog, billing }) {
     ['Visina do strehe', `${num(dimensions.height)} m`],
     ['Visina do slemena', `${num(dimensions.height + rise)} m`],
     ['Površina osnove', `${num(footprint)} m²`],
-    ['Krov', roof.kind === 'flat' ? 'ravan' : `${roof.kind === 'mono' ? 'jedna voda' : 'dve vode'}, nagib ${roof.pitch}°`],
+    ['Krov', roof.kind === 'flat' ? 'ravan' : `${roof.kind === 'mono' ? 'jednovodni' : 'dvovodni'}, nagib ${roof.pitch}°`],
     ['Sistem konstrukcije', `${systemOf(scene.structure).name}${sizing.framed ? `, ${sizing.portal ? 'ramovi' : 'okviri'} na ${num(sizing.frameSpacing)} m` : ''}`],
     ['Zaštita čelika', `${protectionOf(scene.structure).name}${scene.structure?.fabrication ? ', sa izradom i montažom' : ''}${scene.structure?.engineering ? ', sa projektom konstrukcije' : ''}`],
     ['Krovni nosač', `${estimate.profiles.rafter.name}${sizing.truss ? ' (rešetka)' : sizing.portal ? ' (rog rama)' : ''}`],
