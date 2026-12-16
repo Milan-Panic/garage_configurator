@@ -9,6 +9,13 @@ export const ROUTES = [
   { path: '/paketi', label: 'Paketi', main: true },
 ]
 
+// Put do ponude u tri koraka. Koraci su postojeće strane, pa može da se ide i napred i nazad.
+export const FLOW = [
+  { path: '/konfigurator', name: 'Objekat', hint: 'Mere, boje i oprema' },
+  { path: '/ponuda', name: 'Pregled', hint: 'Cena, crteži i PDF' },
+  { path: '/majstori', name: 'Podaci', hint: 'Upit, besplatno i bez obaveze' },
+]
+
 const listeners = new Set()
 
 export function usePath() {

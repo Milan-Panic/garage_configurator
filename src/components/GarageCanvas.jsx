@@ -2,7 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Box, Boxes, Camera, EyeOff, Hand, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Send, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
+import { Box, Boxes, Camera, EyeOff, Hand, ImagePlus, Lock, LockOpen, Maximize2, ScanEye, Share2, Smartphone, SquareDashed, Trees, X } from 'lucide-react'
 import { ArPanel } from './ArPanel'
 import { ShareDialog } from './ShareDialog'
 import { formatMeters } from '../config'
@@ -371,24 +371,6 @@ export function GarageCanvas({
             <Smartphone size={14} />
             Kamera
           </button>
-          <button
-            type="button"
-            onClick={snapshot}
-            title="Sačuvaj sliku ovog pogleda"
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 md:bg-white/85 md:shadow-sm md:backdrop-blur md:hover:bg-white"
-          >
-            <Camera size={14} />
-            Slika
-          </button>
-          <button
-            type="button"
-            onClick={() => setSharing(true)}
-            title="Pošalji crtež na Viber ili kopiraj link"
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 md:bg-white/85 md:shadow-sm md:backdrop-blur md:hover:bg-white"
-          >
-            <Send size={14} />
-            Pošalji
-          </button>
         </div>
       </div>
 
@@ -428,11 +410,33 @@ export function GarageCanvas({
           {TOUCH ? 'Prevuci prstom da okreneš objekat, a raširi dva prsta da ga približiš.' : 'Prevuci mišem da okreneš objekat, a točkićem ga približi ili udalji.'}
         </span>
       </div>
-      <div className="pointer-events-none absolute right-3 bottom-3 hidden items-center gap-2 rounded-xl border border-white/60 bg-white/85 px-3 py-2 text-xs text-stone-500 shadow-sm backdrop-blur lg:flex">
-        <Box size={14} aria-hidden="true" />
-        {locked ? 'Raspored je zaključan · prevuci da rotiraš' : 'Prevuci prazno da rotiraš · predmet da ga pomeriš · Del briše · Ctrl+Z vraća'}
+      <div className="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-2 md:right-3 md:bottom-3">
+        <div className={`hidden items-center gap-2 rounded-xl border border-white/60 bg-white/85 px-3 py-2 text-xs text-stone-500 shadow-sm backdrop-blur ${howTo ? '' : 'lg:flex'}`}>
+          <Box size={14} aria-hidden="true" />
+          {locked ? 'Raspored je zaključan · prevuci da rotiraš' : 'Prevuci prazno da rotiraš · predmet da ga pomeriš · Del briše · Ctrl+Z vraća'}
+        </div>
+        {/* Šta se radi sa gotovim crtežom: stoji ispod prikaza, odvojeno od opcija pogleda. */}
+        <div className="pointer-events-auto flex gap-1.5">
+          <CanvasAction icon={Camera} label="Preuzmi sliku" title="Preuzmi sliku ovog pogleda" onClick={snapshot} />
+          <CanvasAction icon={Share2} label="Podeli" title="Pošalji crtež porodici ili majstoru: link ili Viber" onClick={() => setSharing(true)} />
+        </div>
       </div>
     </div>
+  )
+}
+
+function CanvasAction({ icon: Icon, label, title, onClick }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={label}
+      onClick={onClick}
+      className="flex items-center gap-1.5 rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 md:px-3 md:py-2"
+    >
+      <Icon size={16} aria-hidden="true" />
+      <span className="hidden md:inline">{label}</span>
+    </button>
   )
 }
 
