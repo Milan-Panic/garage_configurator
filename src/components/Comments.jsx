@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MessageCircle } from 'lucide-react'
+import { LegalNote } from './LegalNote'
 
 const day = (value) => new Date(value).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -95,6 +96,7 @@ export function Comments({ topic, title = 'Pitanja i iskustva' }) {
             </button>
             {problem && <span className="text-red-700">{problem}</span>}
           </div>
+          <LegalNote className="text-xs text-stone-500 sm:col-span-2">Komentar se objavljuje sa imenom i mestom koje upišeš, posle odobrenja.</LegalNote>
         </form>
       )}
     </section>

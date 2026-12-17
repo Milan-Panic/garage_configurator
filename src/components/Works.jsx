@@ -116,7 +116,7 @@ export function WorksManager({ base, token }) {
           <button type="submit" disabled={busy} className="rounded-lg bg-stone-900 px-4 py-2 font-medium text-white disabled:opacity-50">
             {busy ? 'Šaljem…' : 'Dodaj u radove'}
           </button>
-          <span className="text-xs text-stone-500">Samo tvoji radovi. Admin može da skloni fotografiju koja nije objekat.</span>
+          <span className="text-xs text-stone-500">Samo tvoji radovi i fotografije na koje imaš pravo. Admin može da skloni fotografiju koja nije objekat.</span>
         </div>
         {problem && <p className="text-xs text-red-700 sm:col-span-2">{problem}</p>}
       </form>

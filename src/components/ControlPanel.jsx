@@ -710,7 +710,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
                 <span className="tabular-nums">≈ {Math.round(kg).toLocaleString('sr-RS')} kg čelika</span>
                 <span>{Math.round(kg / (scene.dimensions.width * scene.dimensions.length))} kg/m²</span>
                 {cost > 0 && kg > 0 && <span className="tabular-nums">≈ {(cost / kg / EUR_RSD).toFixed(1).replace('.', ',')} €/kg</span>}
-                <span className={ok ? (active ? 'text-emerald-300' : 'text-emerald-700') : active ? 'text-amber-300' : 'text-amber-700'}>{ok ? 'prolazi proveru' : failing.length ? `ne prolazi: ${failing.join(', ')}` : 'ne prolazi proveru'}</span>
+                <span className={ok ? (active ? 'text-emerald-300' : 'text-emerald-700') : active ? 'text-amber-300' : 'text-amber-700'}>{ok ? 'prolazi grubu proveru' : failing.length ? `ne prolazi: ${failing.join(', ')}` : 'ne prolazi grubu proveru'}</span>
                 {firms > 0 && <span>{firms === 1 ? '1 firma radi ovaj sistem' : `${firms} firme rade ovaj sistem`}</span>}
               </span>
               {mismatch && <span className={`mt-1 block text-xs ${active ? 'text-amber-200' : 'text-amber-700'}`}>{mismatch}</span>}
@@ -1545,7 +1545,7 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
             {!canopy.closed && <Segmented label="Bočne strane" value={canopy.sides} options={CANOPY_SIDES} onChange={(sides) => onCanopyChange({ sides })} columns={4} />}
             <Toggle
               label="Solarni paneli na nadstrešnici"
-              detail={canopyCalc?.solar ? `${canopyCalc.solar.count} panela, oko ${String(canopyCalc.solar.kw).replace('.', ',')} kW. Statika računa i njihovu težinu.` : 'Krov nadstrešnice je dobro mesto za elektranu. Statika računa i težinu panela.'}
+              detail={canopyCalc?.solar ? `${canopyCalc.solar.count} panela, oko ${String(canopyCalc.solar.kw).replace('.', ',')} kW. Gruba provera preseka uzima u obzir i njihovu težinu.` : 'Krov nadstrešnice je dobro mesto za elektranu. Gruba provera preseka uzima u obzir i težinu panela.'}
               checked={canopy.solar}
               onChange={(solar) => onCanopyChange({ solar })}
             />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Camera, Star, X } from 'lucide-react'
 import { formatRating, reviewsLabel } from '../badges'
 import { shrinkPhoto } from '../photo'
+import { LegalNote } from './LegalNote'
 
 const MIN_AVERAGE = 5
 
@@ -96,6 +97,7 @@ export function ReviewForm({ kind, jobId, who, onDone }) {
         </button>
         {problem && <span className="text-xs text-red-700">{problem}</span>}
       </div>
+      <LegalNote>Ocena se objavljuje sa imenom, mestom i fotografijom. Pošalji samo istinito iskustvo i svoju fotografiju.</LegalNote>
     </form>
   )
 }

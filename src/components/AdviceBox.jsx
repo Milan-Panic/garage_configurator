@@ -16,7 +16,7 @@ export function AdviceBox({ scene, onDimensionChange, onDoorChange, onSceneChang
     <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200">
       <p className="flex items-center gap-2 font-semibold text-amber-950">
         <AlertTriangle size={16} className="shrink-0 text-amber-600" />
-        Konstrukcija ne prolazi proveru
+        Konstrukcija ne prolazi grubu proveru
       </p>
       <ul className="space-y-1 text-xs leading-relaxed text-amber-950">
         {advice.reasons.map((reason) => (

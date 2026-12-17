@@ -96,7 +96,8 @@ export function ProfilePage({ kind, id }) {
 
         {partner && terms && (
           <section className="mt-4 rounded-xl border border-stone-300 bg-white p-4">
-            <h2 className="font-semibold text-stone-950">Uslovi</h2>
+            <h2 className="font-semibold text-stone-950">Uslovi firme</h2>
+            <p className="mt-1 text-xs text-stone-500">Garanciju, rokove i avans daje firma i za njih odgovara ona, ne Mera. Traži ih napisane u ponudi i ugovoru.</p>
             <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
               <Term label="Garancija na konstrukciju" value={yearsLabel(terms.warrantyStructure)} />
               <Term label="Garancija na pokrivač i panele" value={yearsLabel(terms.warrantyCover)} />

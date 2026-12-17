@@ -20,6 +20,7 @@ import { roofGeometry } from '../roof'
 import { roomKind } from '../rooms'
 import { WIND_OPTIONS, placeName } from '../site'
 import { protectionOf, systemOf } from '../systems'
+import { NOT_A_DESIGN } from '../legal'
 
 const SHOTS = [
   { id: 'hero', label: 'Objekat u dvorištu, pogled spreda', setting: 'yard', theta: 0.62, phi: 1.3, zoom: 0.82 },
@@ -188,7 +189,7 @@ export function OfferPage({ scene, projectName, estimate, catalog, billing }) {
             </div>
           </div>
           <div className="text-right text-xs leading-relaxed text-stone-600">
-            <p className="text-sm font-semibold text-stone-950">Orijentaciona ponuda {number}</p>
+            <p className="text-sm font-semibold text-stone-950">{brand ? 'Orijentaciona ponuda' : 'Orijentaciona procena'} {number}</p>
             <p>{today}</p>
             {customer && <p>Za: {customer}</p>}
             {place && <p>{place}</p>}
@@ -331,7 +332,7 @@ export function OfferPage({ scene, projectName, estimate, catalog, billing }) {
             </tr>
           </tfoot>
         </table>
-        <p className="mt-2 text-[10px] text-stone-500">Stavke sa crticom nemaju cenu u cenovniku i nisu u zbiru. Rad majstora, prevoz i PDV nisu uračunati.</p>
+        <p className="mt-2 text-[10px] text-stone-500">Stavke sa crticom nemaju cenu u cenovniku i nisu u zbiru. Cene su sa PDV-om; rad i prevoz su u zbiru samo kad su navedeni kao stavka.</p>
       </Page>
 
       <Page brand={brandName} number={7} code={number} title="Spisak profila po pozicijama">
@@ -388,16 +389,20 @@ export function OfferPage({ scene, projectName, estimate, catalog, billing }) {
           ))}
         </ul>
         <div className="avoid-break mt-6 rounded-lg border border-stone-300 p-3 text-xs leading-relaxed text-stone-600">
-          <p className="font-semibold text-stone-900">Šta ova ponuda jeste</p>
+          <p className="font-semibold text-stone-900">{brand ? 'Šta ova ponuda jeste' : 'Šta ova procena jeste'}</p>
           <p className="mt-1">
             Orijentacioni predmer i cena materijala iz konfiguratora, na dan {today}. Količine nisu statički proračun, a cene nisu obavezujuće dok ih firma ili majstor ne
-            potvrde svojom ponudom. Crteži služe za dogovor i upit, ne za izvođenje.
+            potvrde svojom ponudom. Crteži služe za dogovor i upit, ne za izvođenje. {NOT_A_DESIGN}
+            {!brand && ' Mera nije prodavac ni izvođač: ugovor o izradi i montaži sklapa se direktno sa firmom ili majstorom.'}
           </p>
         </div>
-        <div className="mt-10 grid grid-cols-2 gap-10 text-xs text-stone-500">
-          <div className="border-t border-stone-400 pt-1">Kupac</div>
-          <div className="border-t border-stone-400 pt-1">{brandName}</div>
-        </div>
+        {/* Potpis ima smisla samo na ponudi firme; Mera nije strana u ugovoru. */}
+        {brand && (
+          <div className="mt-10 grid grid-cols-2 gap-10 text-xs text-stone-500">
+            <div className="border-t border-stone-400 pt-1">Kupac</div>
+            <div className="border-t border-stone-400 pt-1">{brandName}</div>
+          </div>
+        )}
       </Page>
     </div>
   )
@@ -412,7 +417,8 @@ function Page({ number, code, title, children, brand = 'Mera' }) {
         <span>
           {brand} · {code}
         </span>
-        <span>strana {number}</span>
+        <span className="px-3 text-center">{NOT_A_DESIGN}</span>
+        <span className="shrink-0">strana {number}</span>
       </footer>
     </section>
   )
