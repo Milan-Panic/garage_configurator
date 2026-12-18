@@ -346,6 +346,13 @@ const RAW = [
     scene: { buildingType: 'magacin', dimensions: { width: 14, length: 30, height: 4 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'hala', frameSpacing: 6 }, door: { style: 'sectional', wall: 'front', along: -1.5, width: 4.5, height: 3, motor: true }, pedestrianDoors: [{ id: 'pesacka-1', wall: 'front', along: 5.8, width: 1, height: 2.1 }] },
   },
   {
+    id: 'hala-18x30-srednji-red',
+    category: 'magacini',
+    name: 'Dvobrodna hala 18 × 30 m',
+    description: '540 m² sa jednim redom stubova po sredini. Ramovi premošćuju dva polja od po 9 m, pa konstrukcija ima oko trećinu manje čelika nego sa ramovima preko celih 18 m. Stubovi stoje na 6 m i ne smetaju regalima uz njih.',
+    scene: { buildingType: 'magacin', dimensions: { width: 18, length: 30, height: 5 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-t55', doorMaterialId: 'sekcijska-rebro-srebro', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'hala', frameSpacing: 6, middleRow: true }, door: { style: 'sectional', wall: 'front', along: -4.5, width: 4.5, height: 4, motor: true }, extraDoors: [{ id: 'vrata-2', style: 'sectional', wall: 'front', along: 4.5, width: 4.5, height: 4, motor: true }], pedestrianDoors: [{ id: 'pesacka-1', wall: 'right', along: 12, width: 1, height: 2.1 }], furniture: [item('palletrack', -7.8, -6, RIGHT, { width: 2.4 }), item('palletrack', -7.8, 0, RIGHT, { width: 2.4 }), item('palletrack', 7.8, -6, LEFT, { width: 2.4 }), item('palletrack', 7.8, 0, LEFT, { width: 2.4 })], windows: windows(['strip', 'left', 0, 3.5, 8, 0.6], ['strip', 'right', 0, 3.5, 8, 0.6]), electric: { enabled: true, phase: 'three', sockets: 8, lights: 16 } },
+  },
+  {
     id: 'hangar-16x10',
     category: 'poljoprivreda',
     name: 'Poljoprivredni hangar 10 × 16 m',
