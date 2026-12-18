@@ -368,6 +368,13 @@ const RAW = [
     scene: { buildingType: 'nadstresnica', dimensions: { width: 10, length: 15, height: 4.5 }, wallMaterialId: 'trapez-t35-braon', roofMaterialId: 'krov-trapez-braon', roof: { kind: 'duo', pitch: 12, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 5 } },
   },
   {
+    id: 'hangar-16x24-srednji-red',
+    category: 'poljoprivreda',
+    name: 'Hangar za mehanizaciju 16 × 24 m',
+    description: 'Dva prolaza od po 8 m, sa redom stubova po sredini. Traktor i kombajn ulaze napred i izlaze pozadi kroz otvore od 5 m, a rešetke od kutija premošćuju po 8 m. Bez srednjeg reda one ne bi prešle 16 m, pa bi trebali teži i skuplji IPE ramovi.',
+    scene: { buildingType: 'magacin', dimensions: { width: 16, length: 24, height: 5 }, wallMaterialId: 'trapez-t35-braon', roofMaterialId: 'krov-trapez-braon', roof: { kind: 'duo', pitch: 10, ridge: 'length' }, structure: { system: 'radionica', frameSpacing: 4, middleRow: true }, door: { style: 'opening', wall: 'front', along: -4, width: 5, height: 4.2 }, extraDoors: [{ id: 'vrata-2', style: 'opening', wall: 'front', along: 4, width: 5, height: 4.2 }, { id: 'vrata-3', style: 'opening', wall: 'back', along: -4, width: 5, height: 4.2 }, { id: 'vrata-4', style: 'opening', wall: 'back', along: 4, width: 5, height: 4.2 }], pedestrianDoors: [{ id: 'pesacka-1', wall: 'right', along: 0, width: 1, height: 2.1 }], ventilation: 'grilles', furniture: [item('rack', -7.4, 6, RIGHT), item('barrels', 7.2, 6)] },
+  },
+  {
     id: 'nadstresnica-seno',
     category: 'poljoprivreda',
     name: 'Nadstrešnica za seno i drva 8 × 12 m',
