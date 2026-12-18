@@ -811,7 +811,7 @@ function origin(req) {
 // Mapa sajta: stalne strane i samo vodiči koje je vlasnik pregledao.
 function sitemap(req) {
   const base = origin(req)
-  const paths = ['/', '/modeli', '/konfigurator', '/dozvole', '/galerija', '/vodici', ...publishedGuidePaths()]
+  const paths = ['/', '/modeli', '/konfigurator', '/dozvole', '/galerija', '/vodici', '/zanimljivo', ...publishedGuidePaths()]
   const urls = paths.map((entry) => `  <url><loc>${base}${entry === '/' ? '' : entry}</loc></url>`).join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
