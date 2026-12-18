@@ -54,9 +54,14 @@ function Owner() {
         Vlasnik sajta: <Missing value={OWNER.name} label="ime i prezime" />
         {OWNER.city ? `, ${OWNER.city}` : ''}
       </p>
-      <p>
-        Kontakt: <Missing value={OWNER.email && <a href={`mailto:${OWNER.email}`} className="underline">{OWNER.email}</a>} label="imejl" />
-      </p>
+      {OWNER.email && (
+        <p>
+          Kontakt:{' '}
+          <a href={`mailto:${OWNER.email}`} className="underline">
+            {OWNER.email}
+          </a>
+        </p>
+      )}
     </div>
   )
 }
@@ -124,7 +129,7 @@ export function TermsPage() {
           'Za ono što objaviš (komentar, ocenu, fotografiju) odgovaraš ti. Objavi samo istinito i samo fotografije koje si sam napravio ili imaš pravo da ih objaviš.',
           'Nije dozvoljeno vređanje, lažne ocene, reklame, tuđi lični podaci ni sadržaj koji krši zakon.',
           'Mera komentare odobrava pre objave i može da ukloni ili sakrije sadržaj koji krši ova pravila, bez obrazloženja.',
-          'Objavom daješ Meri besplatno pravo da sadržaj prikazuje na sajtu, uz tvoje ime i mesto kako si ih upisao. Ako želiš da se nešto ukloni, piši na kontakt iznad.',
+          'Objavom daješ Meri besplatno pravo da sadržaj prikazuje na sajtu, uz tvoje ime i mesto kako si ih upisao. Ako želiš da se nešto ukloni, javi se vlasniku sajta.',
           'Firme i majstori koji objavljuju radove garantuju da imaju pravo na te fotografije.',
         ]}
       />
@@ -215,7 +220,7 @@ export function PrivacyPage() {
         items={[
           'da saznaš koje podatke o tebi imamo i dobiješ kopiju,',
           'da ispraviš netačne podatke,',
-          'da tražiš brisanje: nalog brišeš sam na strani Nalog, a za ostalo piši na kontakt iznad,',
+          'da tražiš brisanje: nalog brišeš sam na strani Nalog, a za ostalo se javi vlasniku sajta,',
           'da povučeš pristanak i uložiš prigovor na obradu,',
           <>da podneseš pritužbu Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti (<a href="https://www.poverenik.rs" target="_blank" rel="noopener" className="underline">poverenik.rs</a>).</>,
         ]}

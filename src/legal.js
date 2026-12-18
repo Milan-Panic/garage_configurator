@@ -1,9 +1,9 @@
 // Podaci o vlasniku sajta za Uslove korišćenja i Politiku privatnosti.
-// Vlasnik ih upisuje sam; dok su prazni, stranice to jasno pokazuju.
+// Vlasnik ih upisuje sam. Bez imejla red za kontakt se ne prikazuje.
 // Podaci o firmi (PIB, matični broj) dodaju se tek kad se uvede naplata.
 export const OWNER = {
   name: 'Milan Panić',
-  email: 'milanpanic88@gmail.com',
+  email: '',
   city: '',
 }
 
