@@ -145,6 +145,13 @@ const RAW = [
     scene: { buildingType: 'nadstresnica', dimensions: { width: 5.8, length: 5.5, height: 2.4 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', roof: { kind: 'mono', pitch: 5, fall: 'back' }, car: car('suv', -1.4, 0.1, CAR_COLORS[3]), electric: { enabled: true, sockets: 1, lights: 2, floods: 1 } },
   },
   {
+    id: 'carport-cetiri-auta',
+    category: 'nadstresnice',
+    name: 'Nadstrešnica za četiri auta 10,4 × 5,8 m',
+    description: 'Dva mesta levo i dva desno, a između njih jedan stub po sredini koji nosi gredu ispod krova. Nosači tako premošćuju po 5,2 m kutijastim profilom, bez rešetke koja bi visila skoro 90 cm ispod krova, pa ispod ostaje puna visina. Ulaz napred je otvoren celom širinom.',
+    scene: { buildingType: 'nadstresnica', dimensions: { width: 10.4, length: 5.8, height: 2.5 }, wallMaterialId: 'trapez-t18-antracit', roofMaterialId: 'krov-trapez-antracit', roof: { kind: 'mono', pitch: 5, fall: 'back' }, structure: { system: 'skelet', middleRow: true }, car: car('suv', -3.9, 0.1, CAR_COLORS[3]), electric: { enabled: true, sockets: 2, lights: 4, floods: 2 } },
+  },
+  {
     id: 'carport-solar',
     category: 'nadstresnice',
     name: 'Solarna nadstrešnica sa punjačem',
