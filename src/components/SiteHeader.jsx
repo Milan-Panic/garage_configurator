@@ -119,6 +119,7 @@ function AccountLink({ active }) {
 const EXTRA = [
   { path: '/vodici', label: 'Vodiči' },
   { path: '/galerija', label: 'Završeni objekti' },
+  { path: '/zanimljivo', label: 'Zanimljivo' },
 ]
 
 function MenuItem({ route, active, subtle = false }) {

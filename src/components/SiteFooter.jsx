@@ -6,6 +6,7 @@ const LINKS = [
   ['/vodici', 'Vodiči'],
   ['/galerija', 'Završeni objekti'],
   ['/dozvole', 'Dozvole'],
+  ['/zanimljivo', 'Zanimljivo'],
   ['/montazne-garaze/beograd', 'Garaže po gradovima'],
   [TERMS_PATH, 'Uslovi korišćenja'],
   [PRIVACY_PATH, 'Privatnost'],
