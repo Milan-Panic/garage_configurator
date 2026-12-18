@@ -1,11 +1,14 @@
 import { navigate } from '../nav'
 import { LogoMark } from './SiteHeader'
+import { PRIVACY_PATH, TERMS_PATH } from '../legal'
 
 const LINKS = [
   ['/vodici', 'Vodiči'],
   ['/galerija', 'Završeni objekti'],
   ['/dozvole', 'Dozvole'],
   ['/montazne-garaze/beograd', 'Garaže po gradovima'],
+  [TERMS_PATH, 'Uslovi korišćenja'],
+  [PRIVACY_PATH, 'Privatnost'],
 ]
 
 // Podnožje svih strana osim konfiguratora. Linkova ka portalima majstora i dobavljača nema.
@@ -26,7 +29,7 @@ export function SiteFooter() {
             </a>
           ))}
         </nav>
-        <span>Cene su okvirne, sa PDV-om. Količine nisu statički proračun.</span>
+        <span>Cene su okvirne, sa PDV-om. Preseci, crteži i količine nisu projekat ni statički proračun.</span>
       </div>
     </footer>
   )

@@ -20,6 +20,7 @@ import { readGuestKey, trackUrl, writeGuestKey } from '../guest'
 import { jobsFor, skillName } from './craftsmen'
 import { levelOf } from '../levels'
 import { briefText } from '../scene'
+import { LegalNote } from '../components/LegalNote'
 
 const SHOTS = [
   { id: 'ugao', label: 'Ugao', theta: 0.55 },
@@ -498,6 +499,7 @@ export function CraftsmenPage({ scene, projectName, billing, onSaveProject, onAd
             {pending ? 'Šaljem…' : 'Pošalji poseban upit za svaki uključen posao i ponudu'}
           </button>
           <p className="text-sm text-stone-600">Besplatno i bez obaveze: ponudu možeš da odbiješ, a radove i plaćanje dogovaraš direktno sa izvođačem.</p>
+          <LegalNote>Slanjem upita tvoje ime, kontakt, napomena i projekat idu izabranim firmama i majstorima da bi ti odgovorili. Mera nije strana u ugovoru sa izvođačem.</LegalNote>
         </form>
         {myLeads.length > 0 && (
           <section className="mt-8 space-y-3">

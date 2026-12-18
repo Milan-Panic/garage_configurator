@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PasswordInput } from './PasswordInput'
 import { X } from 'lucide-react'
 import { closeAccountPrompt, forgotPassword, login, loginWithGoogle, register, useAccount, useAccountPrompt } from '../account'
+import { LegalNote } from './LegalNote'
 
 export function AccountHost() {
   const prompt = useAccountPrompt()
@@ -110,6 +111,7 @@ function AccountModal({ prompt }) {
             <button type="submit" disabled={busy} className="btn-tape w-full px-4 py-3 text-base disabled:opacity-50">
               {busy ? 'Sačekaj…' : mode === 'login' ? 'Prijavi se' : mode === 'register' ? 'Napravi nalog' : 'Pošalji link'}
             </button>
+            {mode === 'register' && <LegalNote>Pravljenjem naloga prihvataš uslove korišćenja.</LegalNote>}
           </form>
 
           <div className="space-y-1.5 text-sm text-stone-600">

@@ -35,6 +35,8 @@ import { readDraft, writeDraft } from './draft'
 import { claimGuestInquiries } from './guest'
 import { GuidePage, GuidesIndex, CityPage } from './pages/GuidePage'
 import { TrackPage } from './pages/TrackPage'
+import { PrivacyPage, TermsPage } from './pages/LegalPage'
+import { PRIVACY_PATH, TERMS_PATH } from './legal'
 import { clampDimension } from './config'
 import { settleCar, settleFurniture } from './collide'
 import { DOOR_MATERIALS, doorMaterialsFor, sceneMaterials } from './materials'
@@ -854,7 +856,7 @@ function Configurator({ boot }) {
     onUnlock: unlockFromSubscription,
   }
 
-  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/ponuda', '/paketi', '/nalog', '/galerija', '/vodici']
+  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/ponuda', '/paketi', '/nalog', '/galerija', '/vodici', TERMS_PATH, PRIVACY_PATH]
   const routed = profileMatch || guideMatch || cityMatch || trackMatch || shareMatch || inviteMatch
 
   return (
@@ -878,6 +880,8 @@ function Configurator({ boot }) {
       {path === '/paketi' && <PlansPage scene={fullScene} projectName={projectNameOrDefault(projectName)} billing={billing} />}
       {path === '/dozvole' && <PermitsPage />}
       {path === '/galerija' && <GalleryPage />}
+      {path === TERMS_PATH && <TermsPage />}
+      {path === PRIVACY_PATH && <PrivacyPage />}
       {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} onQuick={() => setQuick(true)} />}
       {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} billing={billing} />}
       {path === '/radionica' && <WorkshopPage />}
