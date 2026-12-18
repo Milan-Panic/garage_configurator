@@ -43,6 +43,7 @@ import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSour
 import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights'
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
 import { buildEstimate, hingeCount } from '../estimate'
+import { middleRowFits } from '../structure'
 import { MAX_EXTRA, useExtras } from '../basket'
 import { BASES, BRACINGS, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, BOLTED_TEXT, baseOf, bracingOf, isBolted, slabPriced, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
 import { accessLabel, formatDate, projectAccess } from '../billing/entitlements'
@@ -629,11 +630,14 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
   const options = useMemo(
     () =>
       SYSTEMS.map((system) => {
-        const variant = buildEstimate({ ...scene, structure: { ...(system.id === structure.system ? structure : switchSystem(structure, system.id)), fabrication: true } })
+        const variantStructure = { ...(system.id === structure.system ? structure : switchSystem(structure, system.id)), fabrication: true }
+        const variant = buildEstimate({ ...scene, structure: variantStructure })
+        // Sa srednjim redom sistem premošćuje pola raspona.
+        const reach = variantStructure.middleRow && middleRowFits({ ...scene, structure: variantStructure }) ? span / 2 : span
         const firms = partners.filter((partner) => Number(partner.prices?.[system.fabricationId]) > 0).length
         const failing = variant.sizing.members.filter((member) => !member.check.ok).map((member) => member.name.toLowerCase())
         if (!variant.sizing.mainOk && !failing.length) failing.push('raspon krovnog nosača')
-        return { system, kg: steelKg(variant), cost: structureCost(variant, catalog), ok: variant.sizing.ok, failing, mismatch: systemMismatch(system, span, scene.dimensions.height), firms }
+        return { system, kg: steelKg(variant), cost: structureCost(variant, catalog), ok: variant.sizing.ok, failing, mismatch: systemMismatch(system, reach, scene.dimensions.height), firms }
       }),
     [scene, structure, catalog, partners, span],
   )
@@ -645,6 +649,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
   const limits = current.frameSpacing
   const protection = protectionOf(structure)
   const setStructure = (part) => onSceneChange({ structure: { ...structure, ...part } })
+  const middle = useMiddleRowCompare(scene, structure, catalog)
 
   return (
     <>
@@ -672,6 +677,9 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
           checked={slabPriced(structure)}
           onChange={(value) => setStructure({ slabPriced: value })}
         />
+      )}
+      {middle && (structure.middleRow || span >= 8) && (
+        <Toggle label="Srednji red stubova" detail={middle.text} checked={Boolean(structure.middleRow)} onChange={(middleRow) => setStructure({ middleRow })} />
       )}
       <Toggle
         label="Izrada i montaža konstrukcije"
@@ -754,6 +762,41 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
     </Expert>
     </>
   )
+}
+
+// Isti objekat sa srednjim redom i bez njega: kilogrami, cena konstrukcije sa stopama
+// i da li prolazi provera. Iz toga ide predlog ispod prekidača.
+const din = (value) => `${(Math.round(value / 1000) * 1000).toLocaleString('sr-RS')} din`
+
+function useMiddleRowCompare(scene, structure, catalog) {
+  const fits = middleRowFits(scene)
+  return useMemo(() => {
+    if (!fits) return null
+    const price = (id) => Number(catalog.find((entry) => entry.id === id)?.price) || 0
+    const measure = (middleRow) => {
+      const estimate = buildEstimate({ ...scene, structure: { ...structure, middleRow, fabrication: true } })
+      const footings = estimate.lines.filter((line) => line.detail?.includes('srednjih stubova') && line.priceId).reduce((sum, line) => sum + line.quantity * price(line.priceId), 0)
+      return { kg: steelKg(estimate), cost: structureCost(estimate, catalog) + footings, ok: estimate.sizing.ok, middle: estimate.sizing.middle }
+    }
+    const off = measure(false)
+    const on = measure(true)
+    const fmt = (value) => String(Math.round(value * 10) / 10).replace('.', ',')
+    const spot = on.middle ? `${on.middle.count} ${on.middle.count === 1 ? 'stub' : on.middle.count < 5 ? 'stuba' : 'stubova'} po sredini, na oko ${fmt(on.middle.spacing)} m` : 'Stubovi po sredini'
+    const kgLess = off.kg > 0 ? Math.round((1 - on.kg / off.kg) * 100) : 0
+    const cheaper = off.cost - on.cost
+    const gain = [kgLess > 0 ? `oko ${kgLess}% manje čelika` : '', cheaper >= 1000 ? `konstrukcija oko ${din(cheaper)} jeftinija` : ''].filter(Boolean).join(', ')
+    let text
+    if (structure.middleRow) {
+      text = `${spot}. Nosači premošćuju pola širine${gain ? `: ${gain}` : ''}. Stubovi stoje u prostoru, pa smetaju vozilima i mašinama.`
+    } else if (!off.ok && on.ok) {
+      text = `Bez njih konstrukcija ne prolazi grubu proveru, a sa njima prolazi. ${spot}; smetaju vozilima i mašinama.`
+    } else if (on.ok && gain) {
+      text = `Predlog za ovaj raspon: ${spot.toLowerCase()} prepolovljuje raspon nosača, ${gain}. Stubovi stoje u prostoru.`
+    } else {
+      text = `${spot}. Prepolovljuje raspon nosača, ali stubovi stoje u prostoru.`
+    }
+    return { text, off, on }
+  }, [fits, scene, structure, catalog])
 }
 
 function RoofIcon({ kind }) {

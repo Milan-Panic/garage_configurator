@@ -1,6 +1,7 @@
 // Sudari predmeta na podu. Sve stoji pod pravim uglom, pa je dovoljan
 // pravougaonik u tlocrtu.
 import { PARTITION, roomBox } from './rooms'
+import { structureFrame } from './structure'
 
 const GAP = 0.02
 const LIFTS = new Set(['lift2', 'lift4'])
@@ -45,6 +46,18 @@ export function partitionRects(scene) {
   return rects
 }
 
+// Stubovi srednjeg reda kao kvadrati u tlocrtu. Računa se jednom po sceni.
+const COLUMN = 0.12
+const columnCache = new WeakMap()
+function columnRects(scene) {
+  if (!scene.structure?.middleRow || !scene.dimensions) return []
+  if (!columnCache.has(scene)) {
+    const posts = structureFrame(scene).middle?.posts ?? []
+    columnCache.set(scene, posts.map((post) => ({ x0: post.x - COLUMN / 2, x1: post.x + COLUMN / 2, z0: post.z - COLUMN / 2, z1: post.z + COLUMN / 2 })))
+  }
+  return columnCache.get(scene)
+}
+
 function obstaclesFor(scene, skip) {
   const list = []
   ;(scene.furniture || []).forEach((item) => {
@@ -53,6 +66,7 @@ function obstaclesFor(scene, skip) {
   })
   if (scene.car && skip.kind !== 'car') list.push({ rect: carRect(scene.car), kind: 'car', id: 'car' })
   partitionRects(scene).forEach((rect) => list.push({ rect, kind: 'partition', id: rect.room }))
+  columnRects(scene).forEach((rect, index) => list.push({ rect, kind: 'partition', id: `stub-${index}` }))
   return list
 }
 

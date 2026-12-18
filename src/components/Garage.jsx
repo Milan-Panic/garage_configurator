@@ -112,6 +112,10 @@ export function Garage({
         </Drift>
       )}
       {(open || xray || exploded) && frame}
+      {/* Srednji red stoji u prostoru, pa se vidi i kad je objekat obložen. */}
+      {!(open || xray || exploded) && structure?.middleRow && (
+        <Structure dimensions={dimensions} roof={roof} door={door} extraDoors={extraDoors} pedestrianDoors={pedestrianDoors} windows={windows} site={site} structure={structure} buildingType={buildingType ?? scene?.buildingType} middleOnly />
+      )}
       {base}
     </group>
   )
@@ -170,7 +174,7 @@ function wallOpenings(id, windows, pedestrians, doors) {
 }
 
 // Čelični skelet iz računice: isti model koji estimate.js broji.
-function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType, painted = false }) {
+function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType, painted = false, middleOnly = false }) {
   const frame = useMemo(
     () => structureFrame({ dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType }),
     [dimensions, roof, door, extraDoors, pedestrianDoors, windows, site, structure, buildingType],
@@ -178,8 +182,18 @@ function Structure({ dimensions, roof, door, extraDoors, pedestrianDoors, window
   const steel = painted ? PAINTED : STEEL
   const lines = (segments, thickness, tone = steel) =>
     segments.map((segment, index) => <Bar key={index} from={segment.a} to={segment.b} thickness={thickness} {...tone} />)
+  const middle = frame.middle && (
+    <group>
+      {frame.middle.posts.map((post) => (
+        <Box key={`m${post.x}-${post.z}`} position={[post.x, FLOOR_LEVEL + post.height / 2, post.z]} size={[0.12, post.height, 0.12]} {...steel} />
+      ))}
+      {lines(frame.middle.beams, [0.08, 0.12])}
+    </group>
+  )
+  if (middleOnly) return middle || null
   return (
     <group>
+      {middle}
       {frame.posts.map((post) => (
         <Box key={`${post.x}-${post.z}`} position={[post.x, FLOOR_LEVEL + post.height / 2, post.z]} size={[0.08, post.height, 0.08]} {...steel} />
       ))}

@@ -126,6 +126,7 @@ export function buildEstimate(scene) {
   if (crossed) notes.push('Zidovi su ukrućeni krstom (X): u svakom ukrućenom polju dve dijagonale. Za vetar iz jednog smera radi samo ona koja je zategnuta, pa nijedna ne mora da nosi pritisak. Dijagonale se u preseku spajaju pločicom.')
   else if (scene.site?.wind === 'exposed') notes.push('Lokacija je izložena vetru. Ukrućenje u krst (X) je sigurnije od jedne dijagonale; bira se u delu Konstrukcija.')
   if (roofBraces.length) pushCuts(lines, 'Konstrukcija', `Krovni spregovi (dijagonale), ${profiles.brace.name}`, lengthsOf(roofBraces), profiles.brace.priceId, against(roofBraces, rafterOf))
+  if (frame.middle && sizing.middle) pushMiddleRow(lines, notes, warnings, scene, frame, sizing, lengthsOf)
   if (frame.sills.length) {
     pushCuts(lines, 'Konstrukcija', `Donji ram, grede na tlu, ${frame.sillProfile.name}`, lengthsOf(frame.sills), frame.sillProfile.priceId)
     notes.push(`Objekat stoji na čeličnom donjem ramu: obodne grede i ${frame.sills.length - 4} poprečne ispod stubova, zavarene u jedan ram (${frame.sillProfile.name}). Ram leži na ${frame.footings.length} betonskih stopa, pa nema betonske ploče. Presek grede i dubinu stope potvrđuje statičar.`)
@@ -229,6 +230,7 @@ export function buildEstimate(scene) {
     notes.push('Objekat na donjem ramu može da se rastavi i premesti. Da li to menja potrebu za rešenjem u opštini zavisi od opštine; vidi Vodič za dozvole.')
   } else {
     if (slabPriced(scene.structure)) pushFoundation(lines, dimensions)
+    if (frame.middle) pushMiddleFootings(lines, frame.middle.posts.length)
     else notes.push('Betonska ploča nije u ceni. Uključi je u delu Objekat ako hoćeš da se računa, ili u upitu majstoru.')
     pushFloor(lines, dimensions, scene.floor)
   }
@@ -253,7 +255,7 @@ export function buildEstimate(scene) {
   pushSkylights(lines, notes, warnings, scene)
   pushRooms(lines, notes, warnings, scene)
   pushLofts(lines, notes, warnings, scene, geometry)
-  pushFasteners(lines, wallNet + metrics.area, frame.posts.length)
+  pushFasteners(lines, wallNet + metrics.area, frame.posts.length + (frame.middle?.posts.length ?? 0))
   pushElectric(lines, notes, warnings, scene)
   pushSolar(lines, warnings, scene, metrics)
   pushCanopy(lines, warnings, scene)
@@ -292,7 +294,7 @@ function pushProtection(lines, notes, warnings, scene, sizing) {
   if (protection.id === 'paint') notes.push('Konstrukcija je zaštićena bojom. Ogrebotine posle montaže treba odmah popraviti, a boju obnavljati na 5–10 godina.')
   else if (protection.id === 'factory') notes.push('Profili su fabrički pocinkovani (Z275) i ne treba ih farbati. Na gradilištu se ne vare; rupe se buše pre cinkovanja ili se ivice posle bušenja premažu cink-sprejem.')
   else notes.push(`${protection.name}: delovi se cinkuju u radionici posle varenja, pa se na gradilištu spajaju zavrtnjima. Rešetke se cinkuju u komadu, ako staju u kadu cinkare.`)
-  if ((protection.id === 'hdg' || protection.id === 'duplex') && sizing.span > 12) warnings.push('Nosač duži od 12 m možda ne staje u kadu cinkare. Proveri dužinu kade ili podeli nosač na dva dela sa spojem na zavrtnje.')
+  if ((protection.id === 'hdg' || protection.id === 'duplex') && (sizing.memberSpan ?? sizing.span) > 12) warnings.push('Nosač duži od 12 m možda ne staje u kadu cinkare. Proveri dužinu kade ili podeli nosač na dva dela sa spojem na zavrtnje.')
   if (kg > 0 && structure.fabrication) {
     lines.push(line('Konstrukcija', `Izrada i montaža konstrukcije (${system.name})`, Math.round(kg), 'kg', `oko ${Math.round(kg)} kg profila`, { priceId: system.fabricationId }))
     notes.push('Izrada i montaža konstrukcije računa se po kilogramu čelika, a cena zavisi od sistema: zavarene rešetke traže najviše rada, a pocinkovani sistem na zavrtnje najmanje. Uključeni su spojna sredstva, transport i montaža, ne i autodizalica za hale.')
@@ -599,6 +601,32 @@ function pushFoundation(lines, dimensions) {
 }
 
 // Stope ispod donjeg rama i tucanik ispod objekta, umesto ploče.
+// Srednji red: stubovi, podvlaka ili spona, i napomene. Stub je ceo, bez kosog reza.
+function pushMiddleRow(lines, notes, warnings, scene, frame, sizing, lengthsOf) {
+  const middle = sizing.middle
+  const post = middle.post.profile
+  pushCuts(lines, 'Konstrukcija', `Srednji red stubova, ${post.name}`, frame.middle.posts.map((entry) => entry.height), post.priceId)
+  if (middle.beam) {
+    pushCuts(lines, 'Konstrukcija', `Podvlaka srednjeg reda, ${middle.beam.profile.name}`, lengthsOf(frame.middle.beams), middle.beam.profile.priceId)
+    notes.push(`Srednji red: ${middle.count} ${middle.count === 1 ? 'stub' : middle.count < 5 ? 'stuba' : 'stubova'} ${post.name} na oko ${fmt(Math.round(middle.spacing * 100) / 100)} m, a na njima podvlaka ${middle.beam.profile.name} od zabata do zabata. Nosači krova naležu na podvlaku, pa premošćuju samo pola širine (${fmt(Math.round(sizing.span * 100) / 100)} m). Stub je iskorišćen ${Math.round(middle.post.use * 100)}%, a podvlaka ${Math.round(middle.beam.use * 100)}%. Ovo nije statički proračun.`)
+    if (middle.gableDoor) warnings.push('Podvlaka srednjeg reda naleže na zabat tačno iznad vrata. Nadvratnik tu mora da primi i silu sa podvlake: pomeri vrata u stranu ili neka statičar odredi jači nadvratnik.')
+  } else if (frame.middle.beams.length) {
+    pushCuts(lines, 'Konstrukcija', `Spona srednjeg reda, ${middle.tie.name}`, lengthsOf(frame.middle.beams), middle.tie.priceId)
+    notes.push(`Srednji red: stub ${post.name} ispod svakog unutrašnjeg ${sizing.portal ? 'rama' : 'okvira'}, ${middle.count} komada, iskorišćen ${Math.round(middle.post.use * 100)}%. ${sizing.portal ? 'Rog rama' : 'Rešetka'} tako premošćuje dva polja od po ${fmt(Math.round(sizing.span * 100) / 100)} m, a spona ${middle.tie.name} drži vrhove stubova u liniji. Ovo nije statički proračun.`)
+  }
+  if (scene.buildingType === 'garaza') warnings.push('Stubovi po sredini garaže smetaju parkiranju i otvaranju vrata auta. Proveri raspored pre nego što ga zadržiš.')
+  notes.push('Srednji stub nosi skoro dva puta više krova od ivičnog, pa ispod njega ide posebna temeljna stopa i kad postoji ploča.')
+}
+
+// Stope ispod srednjih stubova na ploči: ploča od 15 cm ne nosi sama tu silu.
+function pushMiddleFootings(lines, count) {
+  const volume = Math.round(count * 0.6 * 0.6 * 0.6 * 100) / 100
+  lines.push(line('Temelj', 'Temeljne stope ispod srednjih stubova 60 × 60 × 60 cm', count, 'kom', `${fmt(volume)} m³ betona, sa ankerima za ploču stuba`))
+  lines.push(line('Temelj', 'Cement 50 kg', Math.ceil((volume * 300) / 50), 'vreća', 'za stope srednjih stubova, oko 300 kg po m³', { priceId: 'cement-bag' }))
+  lines.push(line('Temelj', 'Šljunak', Math.round(volume * 0.8 * 100) / 100, 'm³', 'za stope srednjih stubova', { priceId: 'gravel-m3' }))
+  lines.push(line('Temelj', 'Pesak', Math.round(volume * 0.45 * 100) / 100, 'm³', 'za stope srednjih stubova', { priceId: 'sand-m3' }))
+}
+
 function pushFootings(lines, count, dimensions) {
   const each = 0.4 * 0.4 * 0.8
   const volume = count * each

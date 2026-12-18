@@ -3,7 +3,7 @@
 // nagađanje nego mera koja stvarno prolazi.
 import { DIMENSION_LIMITS } from './config'
 import { clampDoor, clampWindow } from './layout'
-import { RAFTER_SPAN_LIMIT, TRUSS_SPAN_LIMIT, structureFrame } from './structure'
+import { RAFTER_SPAN_LIMIT, TRUSS_SPAN_LIMIT, middleRowFits, structureFrame } from './structure'
 import { SYSTEMS, frameSpacingOf, switchSystem, systemMismatch, systemOf } from './systems'
 
 const fmt = (value) => String(Math.round(value * 100) / 100).replace('.', ',')
@@ -56,7 +56,7 @@ function reasons(scene, sizing) {
           ? 'vetar na zid je jači nego što dijagonala nosi'
           : member.id === 'girt' || member.id === 'gable'
             ? 'vetar na zid ih savija više nego što profil nosi'
-            : member.id === 'post'
+            : member.id === 'post' || member.id === 'middlePost'
               ? 'krov i vetar ih pritiskaju i savijaju više nego što najjači stub nosi'
               : 'sneg i težina krova su veći nego što najjači profil iz kataloga nosi'
     list.push(`${member.name}: opterećeni ${pct(use)}, ${what}.`)
@@ -113,6 +113,13 @@ export function structureAdvice(scene) {
       if (doorBest !== null && doorBest < door.width) fixes.push({ id: 'door', label: `Suzi glavna vrata sa ${fmt(door.width)} na ${fmt(doorBest)} m`, door: { width: doorBest } })
     }
 
+    // Srednji red stubova prepolovljuje raspon. Nudi se kao predlog, jer stubovi stoje
+    // u prostoru i to kupac mora sam da odluči.
+    if (!scene.structure?.middleRow && middleRowFits(scene)) {
+      const structure = { ...scene.structure, middleRow: true }
+      if (passes({ ...scene, structure })) fixes.push({ id: 'middle', label: 'Dodaj srednji red stubova: prepolovljuje raspon, ali stubovi stoje u prostoru', patch: { structure } })
+    }
+
     // Vuna, parna brana i OSB ispod krova su dodatna težina. Ako bez njih prolazi, to se kaže otvoreno.
     const dead = sizing.loads.dead
     if (dead.lining > 0 && scene.insulation === 'full') {
@@ -121,7 +128,8 @@ export function structureAdvice(scene) {
       if (passes({ ...scene, insulation: 'walls' })) fixes.push({ id: 'lining', label: 'Izoluj samo zidove, bez OSB obloge ispod krova', patch: { insulation: 'walls' } })
     }
 
-    const span = Math.min(width, length)
+    // Sa srednjim redom sistem premošćuje pola raspona.
+    const span = Math.min(width, length) / (scene.structure?.middleRow ? 2 : 1)
     SYSTEMS.filter((entry) => entry.id !== system.id && !systemMismatch(entry, span, height)).forEach((entry) => {
       const structure = switchSystem(scene.structure, entry.id)
       if (passes({ ...scene, structure })) fixes.push({ id: `system-${entry.id}`, label: `Pređi na sistem „${entry.name}”`, patch: { structure } })

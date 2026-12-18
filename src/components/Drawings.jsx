@@ -365,6 +365,14 @@ export function PlanSheet({ scene }) {
         const size = Math.max(5, 0.08 * scale)
         return <rect key={`${post.x}-${post.z}`} x={X(post.x) - size / 2} y={Y(post.z) - size / 2} width={size} height={size} fill={INK} />
       })}
+      {/* Srednji red: podvlaka ili spona isprekidano, stubovi kao puni kvadrati. */}
+      {frame.middle?.beams.map((beam, index) => (
+        <line key={`mb${index}`} x1={X(beam.a[0])} y1={Y(beam.a[2])} x2={X(beam.b[0])} y2={Y(beam.b[2])} stroke={INK} strokeWidth="1.2" strokeDasharray="8 3" />
+      ))}
+      {frame.middle?.posts.map((post) => {
+        const size = Math.max(6, 0.12 * scale)
+        return <rect key={`m${post.x}-${post.z}`} x={X(post.x) - size / 2} y={Y(post.z) - size / 2} width={size} height={size} fill={INK} />
+      })}
 
       {/* Ose stubova */}
       {gridX.length <= 12 &&
@@ -559,6 +567,9 @@ export function RoofPlanSheet({ scene, marks: positions = null }) {
       )}
       {frame.posts.map((post) => (
         <rect key={`${post.x}-${post.z}`} x={X(post.x) - 3} y={Y(post.z) - 3} width="6" height="6" fill={PAPER} stroke={INK} strokeWidth="1" />
+      ))}
+      {frame.middle?.posts.map((post) => (
+        <rect key={`m${post.x}-${post.z}`} x={X(post.x) - 3.5} y={Y(post.z) - 3.5} width="7" height="7" fill={INK} />
       ))}
       {alongX ? (
         <>
@@ -845,6 +856,17 @@ export function SectionSheet({ scene, marks: positions = null }) {
           </g>
         )
       })}
+      {/* Srednji stub sa podvlakom ili sponom, u sredini raspona. */}
+      {frame.middle?.posts.length > 0 && (() => {
+        const post = frame.middle.posts[0]
+        const top = FLOOR_LEVEL + post.height
+        return (
+          <g>
+            <rect x={X(0) - 0.06 * scale} y={Y(top)} width={0.12 * scale} height={(top - floor) * scale} fill={INK} />
+            <rect x={X(0) - 0.08 * scale} y={Y(top + 0.12)} width={0.16 * scale} height={0.12 * scale} fill={PAPER} stroke={INK} strokeWidth="1" />
+          </g>
+        )
+      })()}
 
       {/* Krovni paket */}
       <polygon
@@ -899,7 +921,7 @@ export function SectionSheet({ scene, marks: positions = null }) {
           {frame.truss ? `Rešetkasti nosač visine ${dec(frame.trussDepth)} m, pojas ${profile}` : `Krovni nosač ${profile}`} · svetla visina {dec(lowPoint - floor)} m
         </text>
         <text x={16} y={36} fill={MID}>
-          Ploča 15 cm na tamponu · stubova {frame.posts.length} · zidni pojasevi u {frame.girtRows} {frame.girtRows === 1 ? 'redu' : 'reda'}
+          Ploča 15 cm na tamponu · stubova {frame.posts.length}{frame.middle ? ` + ${frame.middle.posts.length} u srednjem redu` : ''} · zidni pojasevi u {frame.girtRows} {frame.girtRows === 1 ? 'redu' : 'reda'}
         </text>
       </g>
       <Balloons items={balloons} />
