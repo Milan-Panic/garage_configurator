@@ -172,6 +172,8 @@ export function normalizeStructure(raw) {
     ...(source.slabPriced === true ? { slabPriced: true } : {}),
     // Samo konstrukcija: kupac kupuje kostur i sam ga oblaže (kako bravari i nude hale).
     ...(source.frameOnly === true ? { frameOnly: true } : {}),
+    // Srednji red stubova po sredini raspona; samo kad ga kupac uključi.
+    ...(source.middleRow === true ? { middleRow: true } : {}),
   }
 }
 

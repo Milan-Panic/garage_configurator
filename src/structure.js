@@ -22,6 +22,10 @@ export const TRUSS_SPAN_LIMIT = 12
 export const CANTILEVER_SPACING = 2.5
 export const CANTILEVER_LIMIT = 4
 const CANTILEVER_PURLINS = 1.2
+// Srednji red stubova: kod skeleta stubovi pod podvlakom na najviše ovoliko metara.
+export const MIDDLE_SPACING = 4
+// Kontinualni nosač na tri oslonca: srednji oslonac prima 1,25 · q · L1.
+const MIDDLE_SHARE = 1.25
 
 // Dva hemijska ankera M12 u betonu C25/30, okvirna nosivost na čupanje sa faktorima.
 const ANCHOR_CAPACITY = 16
@@ -468,21 +472,29 @@ export function structureFrame(scene) {
   const load = loads.roofService * spacing
   const designLoad = loads.roofDesign * spacing
   const fullSpan = roof.kind === 'duo' ? rafterSpan * 2 : rafterSpan
+  // Srednji red stubova deli raspon nosača na dva polja, pa se nosač proverava na pola raspona.
+  const middleOn = scene.structure?.middleRow === true && middleRowFits(scene)
+  const halfSpan = fullSpan / 2
   // Konzola nosi moment qL²/2, isto kao prosta greda dvostrukog raspona; ugib se
   // tako proverava do L/100, kako se i traži za konzole.
-  const rafter = cantilever ? checkBeam(rafterSpan * 2, designLoad, load, [...RAFTER_PROFILES, ...IPE]) : checkBeam(rafterSpan, designLoad, load, RAFTER_PROFILES)
+  const rafter = cantilever
+    ? checkBeam(rafterSpan * 2, designLoad, load, [...RAFTER_PROFILES, ...IPE])
+    : middleOn
+      ? checkBeam(rafterSpan / 2, designLoad, load, RAFTER_PROFILES, { continuous: true })
+      : checkBeam(rafterSpan, designLoad, load, RAFTER_PROFILES)
   const combos = columnCombinations(loads)
   // Portalni ram: rog i stub se biraju zajedno, jer kruti ugao deli moment između njih.
   const portalFrame = portal
-    ? checkPortal({ span: fullSpan, height, spacing, design: designLoad, service: load, combos, rafters: system.catalogs.rafter, columns: system.catalogs.column, haunch: Boolean(system.haunch) })
+    ? checkPortal({ span: middleOn ? halfSpan : fullSpan, height, spacing, design: designLoad, service: load, combos, rafters: system.catalogs.rafter, columns: system.catalogs.column, haunch: Boolean(system.haunch) })
     : null
   const chord = truss
-    ? sizeTruss({ span: fullSpan, load: designLoad, depth: Math.max(0.2, trussDepth), duo: roof.kind === 'duo', panel: Math.max(trussPanel, 0.3), brace: purlinGap || PURLIN_SPACING, bending: framed && nodes ? 0 : designLoad, endDepth: trussEnd })
+    ? sizeTruss({ span: middleOn ? halfSpan : fullSpan, load: designLoad, depth: Math.max(0.2, middleOn && roof.kind === 'duo' ? (trussDepth + trussEnd) / 2 : trussDepth), duo: !middleOn && roof.kind === 'duo', panel: Math.max(trussPanel, 0.3), brace: purlinGap || PURLIN_SPACING, bending: framed && nodes ? 0 : designLoad, endDepth: trussEnd })
     : null
 
   // Venac na zidu na koji naležu nosači je greda između stubova. Svaki nosač koji
   // ne stoji iznad stuba savija venac silom koju donosi sa svog dela krova.
-  const across = fullSpan / 2 + geometry.overhang
+  // Sa srednjim redom ivični zid nosi pola polja, a ne pola celog raspona.
+  const across = (middleOn ? halfSpan / 2 : fullSpan / 2) + geometry.overhang
   const plateDemand = bearing.reduce((worst, id) => {
     const bay = plateBending(wallFrame(id, dimensions), wallLength(id, dimensions), marksByWall[id] || [], rafters, geometry.overhang, across, spacing)
     return bay.moment > worst.moment ? bay : worst
@@ -586,8 +598,18 @@ export function structureFrame(scene) {
   anchor.ok = anchor.force <= anchor.capacity
   anchor.use = anchor.force / anchor.capacity
 
+  const middle = middleOn
+    ? middleRow({ scene, geometry, bearing, rafters, framed: trussFrames || portal, portal, truss, trussDepth, trussEnd, under, halfSpan, combos, loads })
+    : null
+  if (middle) {
+    anchor.force = (loads.anchorUplift * footprint) / Math.max(1, posts.length + middle.posts.length)
+    anchor.ok = anchor.force <= anchor.capacity
+    anchor.use = anchor.force / anchor.capacity
+  }
+
   const outOfRange = snowOutOfRange(scene.site)
-  const main = portal ? portalFrame.ok : truss ? chord.ok && fullSpan <= TRUSS_SPAN_LIMIT : rafter.ok && rafterSpan <= (cantilever ? CANTILEVER_LIMIT : RAFTER_SPAN_LIMIT)
+  const mainSpan = middleOn ? halfSpan : fullSpan
+  const main = portal ? portalFrame.ok : truss ? chord.ok && mainSpan <= TRUSS_SPAN_LIMIT : rafter.ok && (middleOn ? rafterSpan / 2 : rafterSpan) <= (cantilever ? CANTILEVER_LIMIT : RAFTER_SPAN_LIMIT)
   const members = [
     { id: 'main', name: portal ? 'Rog rama' : truss ? 'Pojas rešetke' : cantilever ? 'Konzolni nosač' : 'Krovni nosač', check: portal ? portalFrame.rafter : truss ? chord : rafter },
     { id: 'plate', name: 'Venac', check: plate },
@@ -596,6 +618,8 @@ export function structureFrame(scene) {
     ...(gablePost ? [{ id: 'gable', name: 'Zabatni stubovi', check: gablePost }] : []),
     { id: 'girt', name: 'Rigle', check: girt },
     ...(wallBraces.length ? [{ id: 'brace', name: 'Dijagonale', check: brace }] : []),
+    ...(middle ? [{ id: 'middlePost', name: 'Srednji stubovi', check: middle.post }] : []),
+    ...(middle?.beam ? [{ id: 'middleBeam', name: 'Podvlaka srednjeg reda', check: middle.beam }] : []),
     { id: 'anchor', name: 'Ankeri', check: anchor },
   ]
   const sizing = {
@@ -617,7 +641,10 @@ export function structureFrame(scene) {
     load,
     designLoad,
     areaLoad: loads.roofService,
-    span: truss || portal ? fullSpan : rafterSpan,
+    span: truss || portal ? mainSpan : middleOn ? rafterSpan / 2 : rafterSpan,
+    // Dužina nosača u komadu; sa srednjim redom je duža od raspona koji se proverava.
+    memberSpan: truss || portal ? fullSpan : rafterSpan,
+    middle: middle ? { post: middle.post, beam: middle.beam, tie: middle.tie, spacing: middle.spacing, count: middle.posts.length, load: middle.load, gableDoor: middle.gableDoor } : null,
     rafter: portal ? portalFrame.rafter : rafter,
     chord,
     plate,
@@ -633,8 +660,8 @@ export function structureFrame(scene) {
     ok: main && members.every((member) => member.check.ok) && !outOfRange,
   }
 
-  const base = baseFrame(scene, posts, width, length)
-  return { posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, stiffened, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, trussEnd, sizing, ...base }
+  const base = baseFrame(scene, middle ? [...posts, ...middle.posts] : posts, width, length, middle)
+  return { middle: middle ? { posts: middle.posts, beams: middle.beams, framed: middle.framed } : null, posts, plates, rafters, purlins, girts, braces, ties, kings, chords, webs, headers, unbraced, stiffened, rafterSpan, girtRows, pitched, bearing, truss, trussDepth, trussEnd, sizing, ...base }
 }
 
 export function structurePosts(dimensions, roof, door, pedestrianDoors = [], windows = []) {
@@ -679,7 +706,7 @@ function roundCut(value) {
 export const SILL_Y = 0.06
 export const FOOTING = { size: 0.4, depth: 0.8 }
 
-function baseFrame(scene, posts, width, length) {
+function baseFrame(scene, posts, width, length, middle = null) {
   if (baseOf(scene.structure) !== 'frame') return { sills: [], footings: [], sillProfile: null }
   const x = width / 2 - INSET
   const z = length / 2 - INSET
@@ -695,6 +722,8 @@ function baseFrame(scene, posts, width, length) {
   marks.forEach((value) => {
     sills.push(acrossX ? { a: [-x, SILL_Y, value], b: [x, SILL_Y, value] } : { a: [value, SILL_Y, -z], b: [value, SILL_Y, z] })
   })
+  // Greda na tlu i duž srednjeg reda, od zida do zida.
+  if (middle) middle.ground.forEach((segment) => sills.push(segment))
   const footings = posts.map((post) => ({ x: post.x, z: post.z }))
   const span = acrossX ? width : length
   return { sills, footings, sillProfile: span > 8 ? BEAM_PROFILES[6] : BEAM_PROFILES[5] }
@@ -746,4 +775,68 @@ function sizeCantileverPost({ marks, height, reach, combos }) {
   })
   const fit = checks.find((entry) => entry.use <= 1) ?? checks[checks.length - 1]
   return { ...fit, ok: fit.use <= 1, height, label: demand.label, force: demand.force, moment: demand.moment }
+}
+
+// Srednji red stubova ima smisla samo kad nosač premošćuje celu širinu: rešetka,
+// portalni ram ili ravan krov i jedna voda. Kod dve vode bez rešetke rog ide samo
+// do slemena, pa stub u sredini ne skraćuje raspon. Konzola nema drugu stranu.
+export function middleRowFits(scene) {
+  if (scene.buildingType === 'konzolna') return false
+  const system = systemOf(scene.structure)
+  if (system.family === 'portal' || system.family === 'frames') return true
+  if (scene.roof?.truss) return true
+  return (scene.roof?.kind ?? 'duo') !== 'duo'
+}
+
+// Položaj, geometrija i provera srednjeg reda. Red ide kroz sredinu, upravno na
+// raspon nosača. Kod okvira i ramova stub stoji ispod svakog unutrašnjeg okvira,
+// a spona povezuje vrhove. Kod skeleta nosači naležu na podvlaku, a podvlaka na
+// stubove na najviše MIDDLE_SPACING i na zabatne zidove.
+function middleRow({ scene, geometry, bearing, rafters, framed, portal, truss, trussDepth, trussEnd, under, halfSpan, combos, loads }) {
+  const { width, length } = scene.dimensions
+  // Nosači idu duž X kad naležu na levi i desni zid; tada red ide duž Z kroz x = 0.
+  const alongZ = bearing.includes('left')
+  const rowLength = alongZ ? length : width
+  const end = rowLength / 2 - INSET
+  const place = (u) => (alongZ ? [0, u] : [u, 0])
+  let spots
+  if (framed) {
+    spots = [...new Set(rafters.map((line) => Math.round((alongZ ? line.a[2] : line.a[0]) * 1000) / 1000))]
+      .filter((u) => Math.abs(u) < end - 0.3)
+      .sort((a, b) => a - b)
+  } else {
+    const bays = Math.max(2, Math.ceil(rowLength / MIDDLE_SPACING))
+    spots = Array.from({ length: bays - 1 }, (_, index) => -rowLength / 2 + (rowLength * (index + 1)) / bays)
+  }
+  if (spots.length === 0) spots = [0]
+  const gap = framed ? frameSpacingOf(scene.structure) || MIDDLE_SPACING : rowLength / (spots.length + 1)
+  // Vrh stuba je ispod donje ivice nosača: rešetke, rama ili roga.
+  const top = (x, z) => {
+    if (truss) return scene.roof?.kind === 'duo' ? geometry.y0 - 0.1 - trussEnd : under(x, z) - 0.09 - trussDepth
+    return under(x, z) - (portal ? 0.14 : 0.1)
+  }
+  const beamDepth = 0.12
+  const posts = spots.map((u) => {
+    const [x, z] = place(u)
+    return { x, z, height: roundCut(top(x, z) - beamDepth - FLOOR_LEVEL), role: 'srednji' }
+  })
+  const ends = framed ? [spots[0], spots[spots.length - 1]] : [-end, end]
+  const beamAt = (u) => {
+    const [x, z] = place(u)
+    return [x, top(x, z) - beamDepth / 2, z]
+  }
+  const beams = ends[1] - ends[0] > 0.1 ? [{ a: beamAt(ends[0]), b: beamAt(ends[1]) }] : []
+  const ground = [{ a: [place(-end)[0], SILL_Y, place(-end)[1]], b: [place(end)[0], SILL_Y, place(end)[1]] }]
+
+  // Srednji oslonac kontinualnog nosača prima 1,25 · q · L1 po metru reda.
+  const share = MIDDLE_SHARE * halfSpan
+  const height = Math.max(...posts.map((post) => post.height))
+  const post = checkColumn(height, combos.map((combo) => ({ label: combo.label, force: combo.roof * share * gap, wall: 0 })), [...POST_PROFILES, ...HEA])
+  const beam = framed ? null : checkBeam(gap, loads.roofDesign * share, loads.roofService * share, [...BEAM_PROFILES, ...IPE], { continuous: spots.length >= 2 })
+  const tie = framed ? from(BEAM_PROFILES, 'kutija 80×40×2')[0] : null
+  // Kod skeleta podvlaka naleže na zabat; ako su tu vrata, nadvratnik prima tu silu.
+  const gables = alongZ ? ['front', 'back'] : ['left', 'right']
+  const openings = openingsByWall(scene)
+  const gableDoor = !framed && gables.some((id) => openings[id].some((opening) => Math.abs(opening.along) < opening.width / 2 + 0.1))
+  return { posts, beams, ground, post, beam, tie, spacing: gap, load: share * loads.roofService, framed, gableDoor }
 }
