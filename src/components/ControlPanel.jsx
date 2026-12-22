@@ -44,11 +44,7 @@ import { DEFAULT_SKYLIGHTS, SKYLIGHT_KINDS, SKYLIGHT_LIMITS } from '../skylights
 import { DIMENSION_LIMITS, LIGHT_STRUCTURE, formatMeters } from '../config'
 import { buildEstimate, hingeCount } from '../estimate'
 import { middleRowFits } from '../structure'
-import { MAX_EXTRA, useExtras } from '../basket'
 import { BASES, BRACINGS, DEFAULT_STRUCTURE, PROTECTIONS, SYSTEMS, BOLTED_TEXT, baseOf, bracingOf, isBolted, slabPriced, frameSpacingOf, protectionOf, steelKg, structureCost, switchSystem, systemMismatch, systemOf } from '../systems'
-import { accessLabel, formatDate, projectAccess } from '../billing/entitlements'
-import { useBilling } from '../billing/paymentService'
-import { LockedPreview } from './LockedPreview'
 import {
   DOOR_MATERIALS,
   DOOR_STYLES,
@@ -354,9 +350,8 @@ export function ControlPanel(props) {
 
 /* ---------- Objekat ---------- */
 
-function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensionChange, onDoorChange, onSceneChange, onRoofChange, onPartChange, onSettle }) {
+function ShapeTab({ scene, estimate, catalog, partners = [], onDimensionChange, onDoorChange, onSceneChange, onRoofChange, onPartChange, onSettle }) {
   const { dimensions, roof } = scene
-  const lock = billing.access.lock
   const site = scene.site || DEFAULT_SITE
   const skylights = scene.skylights || DEFAULT_SKYLIGHTS
   const units = scene.units || 1
@@ -411,7 +406,6 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
                 key={size.id}
                 type="button"
                 aria-pressed={active}
-                disabled={Boolean(lock)}
                 onClick={() => applySize(size)}
                 className={`rounded-lg border px-2 py-1.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   active ? 'border-accent-500 bg-accent-50' : 'border-stone-200 bg-white hover:border-stone-400'
@@ -439,19 +433,9 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
               onChange={(value) => onDimensionChange(key, value)}
               onSettle={onSettle}
               showRange
-              disabled={Boolean(lock) && key !== 'height'}
             />
           )
         })}
-        {lock && (
-          <p className="flex gap-2 rounded-lg bg-tape-soft px-3 py-2 text-sm leading-snug text-stone-900 ring-1 ring-tape">
-            <Lock size={15} className="mt-0.5 shrink-0" />
-            <span>
-              Širina i dužina su zaključane kupovinom paketa Uradi sam, jer je cena paketa vezana za površinu. Visinu i sve ostalo menjaš slobodno.{' '}
-              <strong className="font-semibold">Paket važi do {formatDate(billing.access.expiresAt)}</strong>
-            </span>
-          </p>
-        )}
         <div className="grid grid-cols-2 gap-2">
           <Stat label="Površina" value={`${(footprint * units).toFixed(1).replace('.', ',')} m²`} />
           <Stat label={roof.kind === 'flat' ? 'Visina' : 'Do slemena'} value={formatMeters(dimensions.height + roofShape.rise)} />
@@ -469,7 +453,6 @@ function ShapeTab({ scene, estimate, catalog, partners = [], billing, onDimensio
           formatValue={(value) => (value > 1 ? `${value} jedinice` : 'Jedan objekat')}
           onChange={(next) => onPartChange('units', { units: next })}
           onSettle={onSettle}
-          disabled={Boolean(lock)}
         />
         {units > 1 && <Hint>Iste jedinice se ređaju bok uz bok, kao garaže u nizu. Mere iznad važe za jednu jedinicu.</Hint>}
       </Section>
@@ -1783,10 +1766,7 @@ function OffersSection({ scene, estimate, partners, onSceneChange }) {
   )
 }
 
-function EstimateTab({ scene, estimate, quote, total, partners, billing, onSceneChange, onDimensionChange, onDoorChange, onSettle, onAddObject }) {
-  const extras = useExtras(scene)
-  const full = billing.access.full
-  const status = accessLabel(billing.access)
+function EstimateTab({ scene, estimate, quote, total, partners, onSceneChange, onDimensionChange, onDoorChange, onSettle }) {
   const [copied, setCopied] = useState(false)
   const sections = []
   estimate.lines.forEach((entry) => {
@@ -1818,7 +1798,7 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
   return (
     <div className="space-y-6">
       <Section icon={Layers} title="Šta želiš da firma uradi?">
-        <LevelPicker scene={scene} quote={quote} total={total} billing={billing} onChange={(level) => onSceneChange({ level })} />
+        <LevelPicker scene={scene} quote={quote} total={total} onChange={(level) => onSceneChange({ level })} />
       </Section>
 
       <div className="rounded-xl bg-stone-900 p-4 text-white">
@@ -1856,46 +1836,26 @@ function EstimateTab({ scene, estimate, quote, total, partners, billing, onScene
         </p>
       ))}
 
-      {status && (
-        <p className="flex items-center gap-2 rounded-lg bg-tape-soft px-3 py-2 text-sm font-medium text-stone-900 ring-1 ring-tape">
-          <Check size={15} className="shrink-0" />
-          {status}
-        </p>
-      )}
-
-      <div className={`grid gap-2 ${full ? 'grid-cols-2' : ''}`}>
-        {full && <SoftButton icon={copied ? Check : ClipboardCopy} label={copied ? 'Kopirano' : 'Kopiraj spisak'} onClick={copyList} />}
+      <div className="grid grid-cols-2 gap-2">
+        <SoftButton icon={copied ? Check : ClipboardCopy} label={copied ? 'Kopirano' : 'Kopiraj spisak'} onClick={copyList} />
         <SoftButton icon={Send} label="Pošalji upit majstoru" onClick={() => navigate('/majstori')} />
       </div>
       <p className="-mt-3 text-center text-xs text-stone-500">Upit je besplatan i bez obaveze.</p>
-      {extras.length < MAX_EXTRA && (
-        <div className="grid">
-          <SoftButton icon={Plus} label="Dodaj još jedan objekat u upit" onClick={onAddObject} />
-        </div>
-      )}
-      {extras.length > 0 && <Hint>U upitu su još: {extras.map((entry) => entry.name).join(', ')}. Vidiš ih na strani Majstori.</Hint>}
       <button
         type="button"
         onClick={() => navigate('/ponuda')}
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
       >
         <FileText size={15} />
-        {full ? 'Dokumentacija za štampu i PDF' : 'Sažetak za štampu i PDF'}
+        Dokumentacija za štampu i PDF
       </button>
 
       <OffersSection scene={scene} estimate={estimate} partners={partners} onSceneChange={onSceneChange} />
       <OfferGuide />
 
       <Section icon={ScrollText} title="Spisak materijala">
-        {!full && (
-          <LockedPreview
-            title="Detaljan spisak je u paketu Uradi sam"
-            text="Svaki profil sa dužinom, table, okov i samorezi po komadu, raspored rezanja i crteži sa kotama. Zbir po poslovima iznad ostaje besplatan."
-            billing={billing}
-          />
-        )}
-        <div className={full ? 'space-y-2' : 'hidden'}>
-          {(full ? sections : []).map((section, index) => (
+        <div className="space-y-2">
+          {sections.map((section, index) => (
             <details key={section.label} open={index < 2} className="group rounded-lg bg-white ring-1 ring-stone-200">
               <summary className="flex cursor-pointer items-center justify-between px-3 py-2 text-sm font-medium text-stone-900">
                 {section.label}
@@ -2010,8 +1970,7 @@ function InsulationSection({ scene, onSceneChange }) {
 
 /* ---------- Projekti ---------- */
 
-function ProjectsTab({ projects, activeProjectId, projectDirty, billing, onSaveProject, onNewProject, onOpenProject, onDeleteProject }) {
-  const billingState = useBilling()
+function ProjectsTab({ projects, activeProjectId, projectDirty, onSaveProject, onNewProject, onOpenProject, onDeleteProject }) {
   const account = useAccount()
   const [pending, setPending] = useState(null)
   const [pendingDeleteId, setPendingDeleteId] = useState(null)
@@ -2064,7 +2023,7 @@ function ProjectsTab({ projects, activeProjectId, projectDirty, billing, onSaveP
       )}
       <Hint>
         {!account.user
-          ? 'Trenutni crtež se pamti u ovom pregledaču i bez naloga. Da sačuvaš više objekata, pošalješ upit ili kupiš paket, prijavi se.'
+          ? 'Trenutni crtež se pamti u ovom pregledaču i bez naloga. Da sačuvaš više objekata i pratiš upite na jednom mestu, prijavi se.'
           : active
             ? `Otvoren je „${active.name}”. Izmene se same čuvaju na nalogu posle pola sekunde.`
             : 'Sačuvaj objekat na nalog. Vidiš ga sa svakog uređaja na kom se prijaviš.'}
@@ -2080,8 +2039,6 @@ function ProjectsTab({ projects, activeProjectId, projectDirty, billing, onSaveP
           {projects.map((project) => {
             const open = project.id === activeProjectId
             const confirming = pendingDeleteId === project.id
-            const access = projectAccess(billingState, project.id)
-            const badge = accessLabel(access)
             return (
               <li key={project.id} className={`rounded-lg bg-white px-2 py-1.5 ring-1 ${open ? 'ring-accent-400' : 'ring-stone-200'}`}>
                 <div className="flex items-center gap-1">
@@ -2105,16 +2062,6 @@ function ProjectsTab({ projects, activeProjectId, projectDirty, billing, onSaveP
                     <Trash2 size={14} />
                   </button>
                 </div>
-                {badge && (
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1.5 text-xs text-stone-700">
-                    <span className={`rounded-sm px-1.5 py-0.5 ${access.full ? 'bg-tape-soft' : 'bg-stone-100'}`}>{badge}</span>
-                    {open && access.expired && !access.full && (
-                      <button type="button" onClick={billing.onBuyDiy} className="font-semibold text-stone-900 underline underline-offset-2">
-                        Obnovi paket
-                      </button>
-                    )}
-                  </p>
-                )}
                 {confirming && (
                   <div className="flex gap-2 px-2 pb-1">
                     <button

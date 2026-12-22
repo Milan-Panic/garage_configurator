@@ -131,12 +131,11 @@ const DOCS = [
 
 const QUESTIONS = [
   ['Da li je cena ponuda?', 'Ne. To je okvirna cena materijala sa PDV-om, data kao raspon. Pored nje piše šta nije uračunato (montaža, prevoz, ploča, dozvola) i koliko to okvirno košta. Ponuda je cena koju firma ili majstor da za tvoj objekat.'],
-  ['Da li treba nalog?', 'Ne treba za crtanje, računicu ni upit: crtež se pamti u pregledaču, a upit šalješ sa imenom, imejlom i telefonom i pratiš ga preko linka. Nalog treba kad čuvaš projekte na više uređaja ili kupuješ paket „Uradi sam“. Pravi se imejlom ili preko Google-a.'],
+  ['Da li treba nalog?', 'Ne treba za crtanje, računicu ni upit: crtež se pamti u pregledaču, a upit šalješ sa imenom, imejlom i telefonom i pratiš ga preko linka. Nalog treba samo kad čuvaš projekte na više uređaja. Pravi se imejlom ili preko Google-a.'],
   ['Kada majstor dobija moj broj?', 'Kad prihvati upit i unese svoju cenu. Tada i ti vidiš njegov telefon. Upit i kontakt ne plaćaš.'],
-  ['Šta se plaća?', 'Dokumentacija za izradu: crteži sa kotama, spisak profila, raspored rezanja i lista za nabavku. Konfigurator, orijentaciona cena i upiti su besplatni. Cene su na strani Paketi.'],
+  ['Šta se plaća?', 'Ništa. Konfigurator, orijentaciona cena, crteži sa kotama, spisak materijala, PDF i upiti su besplatni. Radove i cenu dogovaraš direktno sa majstorom ili firmom.'],
   ['Da li je ponuda firme konačna?', 'Ne. Računa se iz cenovnika firme za tvoje količine. Firma potvrđuje konačnu cenu i dostavu kad dobije upit.'],
   ['Ko vidi moje projekte?', 'Samo ti, kad se prijaviš na svoj nalog, sa bilo kog uređaja. Majstor ili firma dobija crteže i računicu samo za projekat uz koji pošalješ upit.'],
-  ['Mogu li da menjam objekat posle kupovine paketa?', 'Paket Uradi sam zaključava širinu i dužinu, jer je cena vezana za površinu. Visinu, krov, fasadu, vrata, prozore i dodatke menjaš 30 dana i štampaš dokumentaciju koliko god puta treba.'],
   ['Kako znam da je majstor pouzdan?', 'Uz svaku firmu i majstora piše koliko su poslova završili preko Mere. Posao se broji tek kad kupac potvrdi da je završen. Posle prvog posla dobijaju oznaku Proveren, a posle 10, 20, 50 i 100 poslova jače oznake.'],
   ['Da li je ovo statički proračun?', 'Ne. Preseci profila su uobičajeni za lake montažne objekte. Za velike raspone treba statičar, a sajt upozorava kad mere pređu tu granicu.'],
   ['Da li mi treba dozvola?', 'Zavisi od toga čemu objekat služi i gde stoji. Kratak pregled je u Vodiču za dozvole, a konačan odgovor daje opštinski urbanizam.'],
@@ -547,7 +546,7 @@ export function HomePage({ onStartFrom, onQuiz, onQuick }) {
               ))}
             </dl>
             <p className="text-sm text-stone-600">
-              U konfiguratoru: {WALL_MATERIALS.length} obloga zidova, {ROOF_MATERIALS.length} krovnih pokrivača i {RAL_COLORS.length} RAL boja. Crteže i spiskove dobijaš u paketu Uradi sam, a majstor uz upit.
+              U konfiguratoru: {WALL_MATERIALS.length} obloga zidova, {ROOF_MATERIALS.length} krovnih pokrivača i {RAL_COLORS.length} RAL boja. Crteže i spiskove dobijaš besplatno u Pregledu, a majstor ih dobija uz upit.
             </p>
           </div>
         </div>

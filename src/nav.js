@@ -6,7 +6,6 @@ export const ROUTES = [
   { path: '/konfigurator', label: 'Konfigurator', main: true },
   { path: '/majstori', label: 'Majstori', main: true },
   { path: '/dozvole', label: 'Dozvole', main: true },
-  { path: '/paketi', label: 'Paketi', main: true },
 ]
 
 // Put do ponude u tri koraka. Koraci su postojeće strane, pa može da se ide i napred i nazad.

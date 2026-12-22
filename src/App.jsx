@@ -7,7 +7,6 @@ import { SiteFooter } from './components/SiteFooter'
 import { FlowSteps } from './components/FlowSteps'
 import { FLOW, navigate, usePath } from './nav'
 import { buildingType } from './buildings'
-import { addToBasket, inBasket, swapInBasket } from './basket'
 import { HomePage } from './pages/HomePage'
 import { ModelsPage } from './pages/ModelsPage'
 import { StartQuiz } from './components/StartQuiz'
@@ -22,14 +21,8 @@ import { PartnerPage } from './pages/PartnerPage'
 import { PermitsPage } from './pages/PermitsPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { OfferPage } from './pages/OfferPage'
-import { PlansPage } from './pages/PlansPage'
 import { AccountPage, ResetPasswordPage } from './pages/AccountPage'
-import { CheckoutHost } from './components/CheckoutModal'
 import { AccountHost } from './components/AccountModal'
-import { openCheckout } from './billing/checkout'
-import { projectAccess } from './billing/entitlements'
-import { diyOrder, loadBilling, unlockProject, useBilling } from './billing/paymentService'
-import { diyPrice, footprintArea } from './billing/plans'
 import { loadAccount, readAccount, requireAccount, useAccount } from './account'
 import { readDraft, writeDraft } from './draft'
 import { claimGuestInquiries } from './guest'
@@ -103,7 +96,6 @@ export default function App() {
     let cancelled = false
     async function start() {
       const account = await loadAccount()
-      await loadBilling(Boolean(account.user))
       const library = account.user ? await loadLibrary() : emptyLibrary()
       const draft = readDraft()
       let scene = initialScene
@@ -161,7 +153,6 @@ function Shell({ children }) {
     <div className="app-shell flex h-dvh flex-col overflow-hidden bg-[var(--page)]">
       <SiteHeader />
       <div className="min-h-0 flex-1">{children}</div>
-      <CheckoutHost />
       <AccountHost />
     </div>
   )
@@ -201,10 +192,6 @@ function Configurator({ boot }) {
   const [saveNotice, setSaveNotice] = useState(null)
   const [prices, setPrices] = useState(() => mergePrices(null))
   const partners = useOfferPartners()
-  const billingState = useBilling()
-  const access = useMemo(() => projectAccess(billingState, library.activeId), [billingState, library.activeId])
-  const lockRef = useRef(access.lock)
-  lockRef.current = access.lock
   const saveSerial = useRef(0)
   const libraryRef = useRef(library)
   const sceneRef = useRef(scene)
@@ -271,12 +258,6 @@ function Configurator({ boot }) {
     saveNotice && scenesEqual(saveNotice.scene, scene) && saveNotice.name === projectName
       ? saveNotice.message
       : ''
-
-  // Kad se mere zaključaju kupovinom, istorija se prazni: „poništi” ne sme da vrati stare mere.
-  const lockedProject = access.lock ? library.activeId : null
-  useEffect(() => {
-    if (lockedProject) replace(sceneRef.current)
-  }, [lockedProject, replace])
 
   useEffect(() => {
     fetch('/api/prices')
@@ -350,11 +331,9 @@ function Configurator({ boot }) {
     if (libraryOwner.current === userId) return
     if (userId) {
       refreshLibrary(userId).catch(() => setSaveError('Projekti sa naloga se ne mogu učitati.'))
-      loadBilling(true)
       return
     }
     libraryOwner.current = null
-    loadBilling(false)
     // Posle odjave sačuvan projekat ne ostaje otvoren na ovom računaru.
     const hadProject = Boolean(libraryRef.current.activeId)
     libraryRef.current = emptyLibrary()
@@ -383,7 +362,7 @@ function Configurator({ boot }) {
     return next
   }
 
-  // Čuvanje, upit i kupovina traže nalog. Crtež ostaje isti dok se korisnik prijavljuje.
+  // Čuvanje traži nalog. Crtež ostaje isti dok se korisnik prijavljuje.
   async function ensureAccount(reason) {
     const user = readAccount().user ?? (await requireAccount(reason))
     if (!user) return false
@@ -466,8 +445,7 @@ function Configurator({ boot }) {
   const startFromRef = useRef(null)
   startFromRef.current = startFrom
   function startFrom(source, what = 'ovim primerom') {
-    // Objekat dodat u upit je već zapamćen, pa se ne pita za zamenu.
-    if (!libraryRef.current.activeId && !inBasket(sceneRef.current) && isSceneDirty(null, nameRef.current, sceneRef.current)) {
+    if (!libraryRef.current.activeId && isSceneDirty(null, nameRef.current, sceneRef.current)) {
       if (!window.confirm(`Trenutni projekat nije sačuvan. Da li da ga zamenim ${what}?`)) return false
     }
     const nextScene = normalizeScene(source)
@@ -478,17 +456,6 @@ function Configurator({ boot }) {
     setProjectName('')
     storeLibrary({ ...libraryRef.current, activeId: null })
     navigate('/konfigurator')
-  }
-
-  // Još jedan objekat u istom upitu: trenutni se pamti, a kupac bira sledeći.
-  function addAnotherObject() {
-    if (addToBasket(scene, projectName.trim())) navigate('/modeli')
-  }
-
-  function openFromInquiry(entry) {
-    swapInBasket(entry.id, scene, projectName.trim())
-    startFrom(entry.scene)
-    setProjectName(entry.name)
   }
 
   function closeQuiz() {
@@ -518,7 +485,6 @@ function Configurator({ boot }) {
 
   // Deo scene koji je sam objekat (lokacija, krovni prozori) ili prost broj (jedinice u nizu).
   function updatePart(key, patch) {
-    if (key === 'units' && lockRef.current) return
     apply(patch, (current) => ({ ...current, [key]: key === 'units' ? patch.units : { ...current[key], ...patch } }))
   }
 
@@ -531,8 +497,6 @@ function Configurator({ boot }) {
   }
 
   function updateDimension(key, value) {
-    // Paket „Uradi sam” zaključava osnovu. Visina ostaje slobodna.
-    if (lockRef.current && key !== 'height') return
     transient((current) => {
       const dimensions = { ...current.dimensions, [key]: clampDimension(key, value) }
       const nextDoor = clampDoor(current.door?.width ? current.door : { ...current.door, ...defaultDoorSize(dimensions) }, dimensions)
@@ -832,32 +796,12 @@ function Configurator({ boot }) {
     setSelected((current) => (current?.id === target.id ? null : current))
   }
 
-  // Kupovina se vezuje za sačuvan projekat na nalogu, pa se projekat prvo čuva.
-  async function buyDiy() {
-    const record = await saveProject('Paket se vezuje za projekat na tvom nalogu. Prijavi se ili napravi nalog da nastaviš.')
-    if (!record) return
-    openCheckout(diyOrder({ projectId: record.id, projectName: record.name, dimensions: record.scene.dimensions, units: record.scene.units }))
-  }
-
-  async function unlockFromSubscription() {
-    const record = await saveProject()
-    if (!record) return
-    unlockProject(record.id).catch((error) => setSaveError(error.message))
-  }
-
   function openFromAccount(id) {
     openProject(id)
     navigate('/konfigurator')
   }
 
-  const billing = {
-    access,
-    price: diyPrice(footprintArea(scene.dimensions, scene.units)),
-    onBuyDiy: buyDiy,
-    onUnlock: unlockFromSubscription,
-  }
-
-  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/ponuda', '/paketi', '/nalog', '/galerija', '/vodici', '/zanimljivo', TERMS_PATH, PRIVACY_PATH]
+  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/ponuda', '/nalog', '/galerija', '/vodici', '/zanimljivo', TERMS_PATH, PRIVACY_PATH]
   const routed = profileMatch || guideMatch || cityMatch || trackMatch || shareMatch || inviteMatch
 
   return (
@@ -870,22 +814,18 @@ function Configurator({ boot }) {
         <CraftsmenPage
           scene={fullScene}
           projectName={projectName.trim() || buildingType(scene.buildingType).name}
-          billing={billing}
-          onAddObject={addAnotherObject}
-          onOpenObject={openFromInquiry}
           onSaveProject={() => saveProject('Upit ide uz projekat sačuvan na tvom nalogu. Tamo pratiš i odgovor majstora. Prijavi se ili napravi nalog.')}
         />
       )}
       {path === '/nalog' && <AccountPage projects={library.projects} activeProjectId={library.activeId} onOpenProject={openFromAccount} onDeleteProject={deleteProject} />}
       {resetMatch && <ResetPasswordPage token={resetMatch[1]} />}
-      {path === '/paketi' && <PlansPage scene={fullScene} projectName={projectNameOrDefault(projectName)} billing={billing} />}
       {path === '/dozvole' && <PermitsPage />}
       {path === '/galerija' && <GalleryPage />}
       {path === TERMS_PATH && <TermsPage />}
       {path === '/zanimljivo' && <IdeasPage onStartFrom={startFrom} />}
       {path === PRIVACY_PATH && <PrivacyPage />}
       {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} onQuick={() => setQuick(true)} />}
-      {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} billing={billing} />}
+      {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} />}
       {path === '/radionica' && <WorkshopPage />}
       {path === '/partner' && <PartnerPage />}
       {path === '/admin-area' && <AdminPage />}
@@ -948,7 +888,6 @@ function Configurator({ boot }) {
             onCanopyChange={updateCanopy}
             onPartChange={updatePart}
             partners={partners}
-            billing={billing}
             selected={selected}
             canUndo={canUndo}
             canRedo={canRedo}
@@ -962,7 +901,6 @@ function Configurator({ boot }) {
             saveNotice={saveMessage}
             onProjectNameChange={setProjectName}
             onSaveProject={saveProject}
-            onAddObject={addAnotherObject}
             onNewProject={startNewProject}
             onOpenProject={openProject}
             onDeleteProject={deleteProject}
