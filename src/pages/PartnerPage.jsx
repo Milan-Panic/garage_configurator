@@ -268,7 +268,7 @@ function TermsForm({ terms = {}, onSave }) {
         <input value={values.deposit} onChange={set('deposit')} maxLength={200} placeholder="npr. 30% avans uz avansni račun, ostatak po montaži" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
       </label>
       <fieldset className="sm:col-span-2">
-        <legend className="mb-1 font-medium text-stone-800">Koje nivoe usluge nudiš</legend>
+        <legend className="mb-1 font-medium text-stone-800">Koje pakete posla preuzimaš</legend>
         <div className="grid gap-1.5 sm:grid-cols-3">
           {SERVICE_LEVELS.map((level) => (
             <label key={level.id} className="flex items-start gap-2 rounded-lg border border-stone-200 p-2">
@@ -285,7 +285,7 @@ function TermsForm({ terms = {}, onSave }) {
               />
               <span>
                 <span className="block font-medium text-stone-900">{level.name}</span>
-                <span className="block text-xs text-stone-600">{level.detail}</span>
+                <span className="block text-xs text-stone-600">{level.firm}</span>
               </span>
             </label>
           ))}

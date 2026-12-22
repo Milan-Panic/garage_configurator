@@ -1,8 +1,8 @@
-import { Check, CircleDashed } from 'lucide-react'
+import { Check, CircleDashed, Handshake } from 'lucide-react'
 import { levelQuotes, normalizeLevel } from '../levels'
 import { formatSpan } from '../pricing'
 
-// Tri nivoa usluge, od najkompletnijeg ka osnovnom.
+// Tri paketa posla, od najkompletnijeg do onog gde se sve dogovara.
 export function LevelPicker({ scene, quote, total, onChange }) {
   const levels = levelQuotes(scene, quote, total)
   const chosen = normalizeLevel(scene.level)
@@ -28,13 +28,20 @@ export function LevelPicker({ scene, quote, total, onChange }) {
               </span>
               <span className="text-right text-sm font-semibold text-stone-950 tabular-nums">{formatSpan(level.span)}</span>
             </span>
-            <span className="mt-0.5 block pl-6 text-xs text-stone-600">{level.detail}</span>
+            <span className="mt-0.5 block pl-6 text-xs text-stone-600">„{level.detail}”</span>
             {active && (
               <span className="mt-2 block space-y-0.5 pl-6 text-xs">
                 {level.includes.map((name) => (
                   <span key={name} className="flex gap-1.5 text-stone-800">
                     <Check size={13} className="mt-0.5 shrink-0 text-emerald-500" />
                     {name}
+                  </span>
+                ))}
+                {level.note && <span className="block pb-1 text-stone-600">{level.note}</span>}
+                {level.agree.map((name) => (
+                  <span key={name} className="flex gap-1.5 text-stone-700">
+                    <Handshake size={13} className="mt-0.5 shrink-0 text-sky-600" />
+                    Dogovarate se: {name}
                   </span>
                 ))}
                 {level.excludes.map((name) => (
@@ -48,7 +55,7 @@ export function LevelPicker({ scene, quote, total, onChange }) {
           </button>
         )
       })}
-      <p className="text-xs text-stone-500">Rasponi su okvirni, sa PDV-om. Tačnu cenu za izabrani nivo daje firma u ponudi.</p>
+      <p className="text-xs text-stone-500">Rasponi su okvirni, sa PDV-om. Tačnu cenu za izabrani paket daje firma u ponudi.</p>
     </div>
   )
 }

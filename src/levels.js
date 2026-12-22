@@ -3,10 +3,27 @@
 import { EXTRA_COSTS, priceRange } from './pricing.js'
 
 // Redosled je od najkompletnijeg ka osnovnom, tako se i prikazuju.
+// detail je rečenica kupca, firm je isto to rečeno firmi (strana partnera).
+// Id-jevi su stari (kljuc, standard, osnovni), jer ih čuvaju upiti i podaci firmi.
 export const SERVICE_LEVELS = [
-  { id: 'kljuc', name: 'Ključ u ruke', detail: 'Ploča, prevoz, montaža i pomoć oko papira preko partnera' },
-  { id: 'standard', name: 'Standard', detail: 'Materijal i montaža' },
-  { id: 'osnovni', name: 'Osnovni', detail: 'Materijal, montiraš sam ili sa svojim majstorom' },
+  {
+    id: 'kljuc',
+    name: 'Sve da se uradi',
+    detail: 'Računajte da mi treba sve: teren, temelj, prevoz, materijal i montaža.',
+    firm: 'Kupac traži sve: teren, temelj, prevoz, materijal i montažu',
+  },
+  {
+    id: 'standard',
+    name: 'Objekat i montaža',
+    detail: 'Treba mi objekat sa montažom. Ploču i teren radim sa svojim ljudima, a za ostalo ćemo se dogovoriti.',
+    firm: 'Materijal i montaža; ploču i teren kupac radi sam, ostalo po dogovoru',
+  },
+  {
+    id: 'osnovni',
+    name: 'Sve po dogovoru',
+    detail: 'Imam crtež i spisak materijala, a šta majstor radi i šta ulazi u cenu dogovaramo se.',
+    firm: 'Kupac ima crtež i spisak; posao i cenu dogovarate od nule',
+  },
 ]
 
 export const LEVEL_IDS = SERVICE_LEVELS.map((level) => level.id)
@@ -22,8 +39,8 @@ export function normalizeLevel(id) {
 
 const add = (left, right) => [left[0] + right[0], left[1] + right[1]]
 
-// Okvirni raspon za svaki nivo, sa PDV-om, i šta on obuhvata.
-// Osnovni je isti raspon kao zbir po stavkama, ostali dodaju procene iz EXTRA_COSTS.
+// Okvirni raspon za svaki nivo, sa PDV-om, šta on obuhvata, šta ne i oko čega se dogovara.
+// „Sve po dogovoru” ima samo materijal kao donju granicu, ostali dodaju procene iz EXTRA_COSTS.
 export function levelQuotes(scene, quote, total) {
   const { width, length, height } = scene.dimensions
   const area = width * length
@@ -44,29 +61,29 @@ export function levelQuotes(scene, quote, total) {
     { name: 'Prevoz materijala', span: EXTRA_COSTS.transport },
   ]
   if (width > 8 || height > 4.5 || structure.system === 'hala') turnkeyParts.push({ name: 'Autodizalica', span: EXTRA_COSTS.crane })
-  turnkeyParts.push(
-    structure.engineering
-      ? { name: 'Takse za rešenje u opštini', span: EXTRA_COSTS.permitFees }
-      : { name: 'Projekat i rešenje u opštini, preko partnera', span: EXTRA_COSTS.permit },
-  )
   const turnkey = turnkeyParts.reduce((sum, part) => add(sum, part.span), standard)
 
   const electric = scene.electric?.enabled
+  const crane = turnkeyParts.some((part) => part.name === 'Autodizalica')
   const spans = {
     osnovni: {
       span: base,
+      note: 'U cenu je uračunat samo materijal po crtežu. Sve ostalo dodaje majstor, po onome što se dogovorite.',
       includes: ['Sav materijal po crtežu'],
-      excludes: ['Montaža', 'Temelj i teren', 'Prevoz', 'Papiri u opštini'],
+      agree: ['Ko montira i za koliko', 'Temelj ili ploča i priprema terena', 'Prevoz materijala', 'Da li majstor nabavlja materijal ili ga kupuješ ti'],
+      excludes: ['Papiri u opštini'],
     },
     standard: {
       span: standard,
       includes: ['Sav materijal po crtežu', structure.fabrication ? 'Izrada konstrukcije i montaža omotača i vrata' : 'Montaža celog objekta'],
-      excludes: ['Temelj i teren', 'Prevoz', 'Papiri u opštini'],
+      agree: ['Prevoz materijala', ...(crane ? ['Autodizalica'] : []), 'Kada ploča mora da bude gotova i kakva'],
+      excludes: [structure.base === 'frame' ? 'Stope i priprema terena: tvoji ljudi' : 'Betonska ploča i priprema terena: tvoji ljudi', 'Papiri u opštini'],
     },
     kljuc: {
       span: turnkey,
       includes: ['Sav materijal po crtežu', 'Montaža celog objekta', ...turnkeyParts.map((part) => part.name)],
-      excludes: electric ? ['Priključak struje kod distributera'] : [],
+      agree: [],
+      excludes: ['Papiri u opštini', ...(electric ? ['Priključak struje kod distributera'] : [])],
     },
   }
   return SERVICE_LEVELS.map((level) => ({ ...level, ...spans[level.id] }))
