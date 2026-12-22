@@ -434,17 +434,6 @@ const OFFER = [
     ],
   },
   {
-    id: 'engineering',
-    short: 'Statičar',
-    title: 'Treba li ti projekat konstrukcije?',
-    help: 'Statičar potpisuje proračun. Traži ga opština za dozvolu i za veće objekte.',
-    options: () => [
-      { id: 'no', label: 'Ne treba', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, engineering: false } })), is: (scene) => !scene.structure.engineering },
-      { id: 'yes', label: 'Da, sa proračunom statičara', apply: edit((scene) => ({ ...scene, structure: { ...scene.structure, engineering: true } })), is: (scene) => scene.structure.engineering },
-      { id: 'unsure', label: 'Ne znam', hint: 'Pogledaj Vodič za dozvole posle', apply: (draft) => draft },
-    ],
-  },
-  {
     id: 'service',
     short: 'Ko radi',
     title: 'Koliko posla preuzima firma?',

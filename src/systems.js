@@ -163,7 +163,8 @@ export function normalizeStructure(raw) {
     system: system.id,
     frameSpacing: frameSpacingOf(source) ?? DEFAULT_STRUCTURE.frameSpacing,
     protection: protectionOf(source).id,
-    engineering: Boolean(source.engineering),
+    // Projekat konstrukcije još nije dostupan (u konfiguratoru stoji „Uskoro”).
+    engineering: false,
     fabrication: Boolean(source.fabrication),
     // Polje postoji samo za donji ram, da postojeće scene ostanu iste.
     ...(baseOf(source) === 'frame' ? { base: 'frame' } : {}),
