@@ -132,8 +132,9 @@ const DOCS = [
 const QUESTIONS = [
   ['Da li je cena ponuda?', 'Ne. To je okvirna cena materijala sa PDV-om, data kao raspon. Pored nje piše šta nije uračunato (montaža, prevoz, ploča, dozvola) i koliko to okvirno košta. Ponuda je cena koju firma ili majstor da za tvoj objekat.'],
   ['Da li treba nalog?', 'Ne treba za crtanje, računicu ni upit: crtež se pamti u pregledaču, a upit šalješ sa imenom, imejlom i telefonom i pratiš ga preko linka. Nalog treba samo kad čuvaš projekte na više uređaja. Pravi se imejlom ili preko Google-a.'],
-  ['Kada majstor dobija moj broj?', 'Kad prihvati upit i unese svoju cenu. Tada i ti vidiš njegov telefon. Upit i kontakt ne plaćaš.'],
-  ['Šta se plaća?', 'Ništa. Konfigurator, orijentaciona cena, crteži sa kotama, spisak materijala, PDF i upiti su besplatni. Radove i cenu dogovaraš direktno sa majstorom ili firmom.'],
+  ['Da li plaćam nešto Meri?', 'Ne. Za kupca je sve besplatno: konfigurator, okvirna cena, crteži sa kotama, spisak materijala, PDF, upiti i kontakt sa majstorom. Mera ništa ne prodaje i kupcu ništa ne naplaćuje.'],
+  ['Od čega onda Mera živi?', 'Od dogovora sa majstorima i firmama koji preko nje dobijaju posao. Taj dogovor je između njih i Mere. Cenu radova i način plaćanja dogovaraš direktno sa majstorom ili firmom, a Mera nije strana u tom ugovoru.'],
+  ['Kada majstor dobija moj broj?', 'Kad prihvati upit i unese svoju cenu. Tada i ti vidiš njegov telefon.'],
   ['Da li je ponuda firme konačna?', 'Ne. Računa se iz cenovnika firme za tvoje količine. Firma potvrđuje konačnu cenu i dostavu kad dobije upit.'],
   ['Ko vidi moje projekte?', 'Samo ti, kad se prijaviš na svoj nalog, sa bilo kog uređaja. Majstor ili firma dobija crteže i računicu samo za projekat uz koji pošalješ upit.'],
   ['Kako znam da je majstor pouzdan?', 'Uz svaku firmu i majstora piše koliko su poslova završili preko Mere. Posao se broji tek kad kupac potvrdi da je završen. Posle prvog posla dobijaju oznaku Proveren, a posle 10, 20, 50 i 100 poslova jače oznake.'],

@@ -140,10 +140,10 @@ export function TermsPage() {
         sam, na strani Nalog.
       </p>
 
-      <H2>Plaćeni delovi sajta</H2>
+      <H2>Naplata</H2>
       <p className="mt-2">
-        Sajt se trenutno koristi besplatno. Ako se uvede naplata, uslovi plaćanja, odustanka i reklamacija biće objavljeni ovde pre nego što se
-        bilo šta naplati.
+        Kupac sajt koristi besplatno i Meri ništa ne plaća: ni konfigurator, ni crteže i spisak materijala, ni upite i kontakt sa majstorom. Majstori i
+        firme imaju poseban dogovor sa Merom za poslove koje dobiju preko sajta. Cenu radova i plaćanje kupac dogovara direktno sa majstorom ili firmom.
       </p>
 
       <H2>Odgovornost</H2>
