@@ -26,7 +26,7 @@ const add = (left, right) => [left[0] + right[0], left[1] + right[1]]
 // Osnovni je isti raspon kao zbir po stavkama, ostali dodaju procene iz EXTRA_COSTS.
 export function levelQuotes(scene, quote, total) {
   const { width, length, height } = scene.dimensions
-  const area = width * length * (scene.units || 1)
+  const area = width * length
   const structure = scene.structure || {}
   const perArea = ([low, high]) => [low * area, high * area]
   const material = priceRange(total)

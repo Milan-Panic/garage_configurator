@@ -69,7 +69,7 @@ const SKILL_LABELS = {
 // Šta je u zbiru, a šta kupac treba da očekuje pored njega.
 export function costBreakdown(scene, quote = {}) {
   const { width, length, height } = scene.dimensions
-  const area = width * length * (scene.units || 1)
+  const area = width * length
   const structure = scene.structure || {}
   // Donji ram stoji na stopama, pa „temelj” nije ploča.
   const onFrame = structure.base === 'frame'

@@ -271,7 +271,7 @@ export function buildEstimate(scene) {
     lines.splice(0, lines.length, ...kept)
     notes.unshift('Ponuda je samo za konstrukciju: stubovi, venci, zidni pojasevi (blinderi), rešetke i rožnjače, sa zaštitom i ankerima. Lim ili paneli, vrata, oluk i oprema nisu u ceni; objekat oblažeš sam ili kod drugog majstora.')
   }
-  const tagged = applyUnits(lines, notes, scene).map((entry) => ({ ...entry, skill: entry.skill || skillFor(entry) }))
+  const tagged = lines.map((entry) => ({ ...entry, skill: entry.skill || skillFor(entry) }))
   const segments = {}
   tagged.forEach((entry) => {
     if (!segments[entry.skill]) segments[entry.skill] = []
@@ -300,7 +300,7 @@ function pushProtection(lines, notes, warnings, scene, sizing) {
     notes.push('Izrada i montaža konstrukcije računa se po kilogramu čelika, a cena zavisi od sistema: zavarene rešetke traže najviše rada, a pocinkovani sistem na zavrtnje najmanje. Uključeni su spojna sredstva, transport i montaža, ne i autodizalica za hale.')
   }
 
-  const area = scene.dimensions.width * scene.dimensions.length * (scene.units || 1)
+  const area = scene.dimensions.width * scene.dimensions.length
   if (structure.engineering) {
     const billed = Math.max(area, ENGINEERING_MIN_AREA)
     lines.push(
@@ -351,29 +351,6 @@ function pushLofts(lines, notes, warnings, scene, geometry) {
   lines.push(line('Galerija', 'Ograda galerije, visine 1,0 m', roundCut(railing), 'm', 'na otvorenim stranama', { priceId: 'railing-m', once: true, skill: 'konstrukcija' }))
   lines.push(line('Galerija', 'Stepenice za galeriju', lofts.length, 'kom', 'čelične, strme, sa rukohvatom', { priceId: 'loft-stairs', once: true, skill: 'konstrukcija' }))
   notes.push('Pod galerije je računat na oko 150 kg/m², što je odlaganje, a ne magacin. Za teret traži proračun.')
-}
-
-// Više jedinica u nizu: omotač i konstrukcija se množe, a zid između dve jedinice se oblaže jednom.
-function applyUnits(lines, notes, scene) {
-  const units = scene.units || 1
-  if (units <= 1) return lines
-  const SHELL = new Set(['Konstrukcija', 'Zidovi', 'Krov', 'Izolacija', 'Oluk', 'Temelj', 'Pod', 'Vrata', 'Stolarija', 'Spojni materijal'])
-  const { width, length, height } = scene.dimensions
-  const perimeter = (width + length) * 2 * height
-  const wallFactor = (units * perimeter - (units - 1) * length * height) / perimeter
-  notes.push(`Niz od ${units} jedinica: konstrukcija, krov, ploča i otvori su pomnoženi sa ${units}. Zid između dve jedinice oblaže se samo jednom. Struja, prostorije i dodaci važe za ceo niz.`)
-  return lines.map((entry) => {
-    if (!SHELL.has(entry.section) || entry.once) return entry
-    const factor = entry.section === 'Zidovi' && (entry.unit === 'm²' || entry.unit === 'tabla') ? wallFactor : units
-    const scale = (value) => (Number.isInteger(value) && factor === units ? value * units : Math.round(value * factor * 100) / 100)
-    return {
-      ...entry,
-      quantity: entry.unit === 'tabla' ? Math.ceil(entry.quantity * factor) : scale(entry.quantity),
-      meters: entry.meters == null ? entry.meters : Math.round(entry.meters * factor * 100) / 100,
-      cuts: entry.cuts ? entry.cuts.map((cut) => ({ ...cut, count: cut.count * units })) : entry.cuts,
-      detail: entry.detail ? `${units} jedinice · po jedinici: ${entry.detail}` : `${units} jedinice`,
-    }
-  })
 }
 
 function pushRooms(lines, notes, warnings, scene) {

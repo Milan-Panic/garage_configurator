@@ -51,12 +51,10 @@ export function GarageView({
   buildingType,
 }) {
   const { width, length, height } = dimensions
-  const units = scene?.units || 1
-  const offsetX = ((units - 1) * width) / 2
   const rise = roofGeometry(dimensions, roof).rise
   const yard = setting === 'yard'
   const aimHeight = height + rise * 0.5
-  const center = useMemo(() => new THREE.Vector3(offsetX, Math.max(1.05, aimHeight * 0.42), 0), [offsetX, aimHeight])
+  const center = useMemo(() => new THREE.Vector3(0, Math.max(1.05, aimHeight * 0.42), 0), [aimHeight])
   return (
     <div className={className}>
       <Canvas
@@ -73,7 +71,7 @@ export function GarageView({
         <hemisphereLight args={yard ? ['#dcebff', '#8a9670', 0.75] : ['#e7eef6', '#b7ad9c', 0.55]} />
         <ambientLight intensity={yard ? 0.18 : 0.3} />
         <directionalLight
-          position={[offsetX + 16, 22, 12]}
+          position={[16, 22, 12]}
           intensity={yard ? 1.9 : 1.4}
           castShadow
           shadow-mapSize={PHONE && !onShot ? [1024, 1024] : [2048, 2048]}
@@ -86,13 +84,13 @@ export function GarageView({
           shadow-bias={-0.00025}
           shadow-normalBias={0.04}
         />
-        <Aim width={width * units} length={length} height={height + rise * 0.5} theta={theta} phi={phi} zoom={zoom} offsetX={offsetX} />
-        {yard && <Yard width={width * units} length={length} offsetX={offsetX} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
-        <group position={[offsetX, 0, 0]}>
-          <Ground width={width * units} length={length} plain={yard || bare} gravel={scene?.structure?.base === 'frame'} />
+        <Aim width={width} length={length} height={height + rise * 0.5} theta={theta} phi={phi} zoom={zoom} />
+        {yard && <Yard width={width} length={length} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
+        <group>
+          <Ground width={width} length={length} plain={yard || bare} gravel={scene?.structure?.base === 'frame'} />
         </group>
         <ExplodeProvider on={Boolean(exploded)} instant={STILL}>
-        {exploded !== undefined && <CameraPull key={`${width}-${length}-${height}-${units}`} target={center} />}
+        {exploded !== undefined && <CameraPull key={`${width}-${length}-${height}`} target={center} />}
         <Garage
           width={width}
           length={length}
@@ -137,11 +135,11 @@ export function GarageView({
   )
 }
 
-function Aim({ width, length, height, theta, phi, zoom, offsetX }) {
+function Aim({ width, length, height, theta, phi, zoom }) {
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
   useLayoutEffect(() => {
-    const target = new THREE.Vector3(offsetX, Math.max(1.05, height * 0.42), 0)
+    const target = new THREE.Vector3(0, Math.max(1.05, height * 0.42), 0)
     const distance = (Math.hypot(width, length) * 1.15 + 4.4) / zoom
     camera.position.copy(target).add(new THREE.Vector3().setFromSphericalCoords(distance, phi, theta))
     camera.updateProjectionMatrix()
@@ -151,7 +149,7 @@ function Aim({ width, length, height, theta, phi, zoom, offsetX }) {
     } else {
       camera.lookAt(target)
     }
-  }, [width, length, height, theta, phi, zoom, offsetX, camera, controls])
+  }, [width, length, height, theta, phi, zoom, camera, controls])
   return null
 }
 

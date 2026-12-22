@@ -74,7 +74,7 @@ function adoptIds(scene) {
 }
 
 // Klizači šalju mnogo malih izmena; to je jedan korak u istoriji.
-const CONTINUOUS = new Set(['along', 'sill', 'width', 'height', 'depth', 'length', 'x', 'z', 'open', 'pitch', 'sockets', 'lights', 'distance', 'solar', 'elevation', 'doorOffset', 'altitude', 'count', 'offset', 'units'])
+const CONTINUOUS = new Set(['along', 'sill', 'width', 'height', 'depth', 'length', 'x', 'z', 'open', 'pitch', 'sockets', 'lights', 'distance', 'solar', 'elevation', 'doorOffset', 'altitude', 'count', 'offset'])
 
 function isContinuous(patch) {
   const keys = Object.keys(patch)
@@ -483,9 +483,9 @@ function Configurator({ boot }) {
     commit((current) => ({ ...current, ...patch }))
   }
 
-  // Deo scene koji je sam objekat (lokacija, krovni prozori) ili prost broj (jedinice u nizu).
+  // Deo scene koji je sam objekat (lokacija, krovni prozori).
   function updatePart(key, patch) {
-    apply(patch, (current) => ({ ...current, [key]: key === 'units' ? patch.units : { ...current[key], ...patch } }))
+    apply(patch, (current) => ({ ...current, [key]: { ...current[key], ...patch } }))
   }
 
   function updateCanopy(patch) {

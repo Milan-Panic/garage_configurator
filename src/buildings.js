@@ -198,13 +198,6 @@ export function canopyShift(canopy, dimensions) {
   return ((canopy.offset || 0) * (wall - canopySpan(canopy, dimensions))) / 2
 }
 
-export const UNIT_LIMITS = { min: 1, max: 6, step: 1 }
-
-export function normalizeUnits(raw) {
-  const number = Math.round(Number(raw))
-  return Number.isFinite(number) ? Math.min(UNIT_LIMITS.max, Math.max(UNIT_LIMITS.min, number)) : 1
-}
-
 export function normalizeCanopy(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const limited = (key) => {

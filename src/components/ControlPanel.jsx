@@ -36,7 +36,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react'
-import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_PLACEMENTS, CANOPY_SIDES, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, UNIT_LIMITS, VENTILATION_OPTIONS, buildingType, canopySpan, isOpenType, recommendedLights } from '../buildings'
+import { BUILDING_TYPES, CANOPY_COVERS, CANOPY_FREE_AREA, CANOPY_LIMITS, CANOPY_PLACEMENTS, CANOPY_SIDES, CANOPY_SUPPORTS, CANTILEVER_MAX_DEPTH, CHARGER_OPTIONS, ELECTRIC_LIMITS, LIGHT_FIXTURES, VENTILATION_OPTIONS, buildingType, canopySpan, isOpenType, recommendedLights } from '../buildings'
 import { canopyFrame } from '../canopy'
 import { taskSpots } from '../electric'
 import { ALTITUDE_LIMITS, DEFAULT_SITE, PLACES, WIND_OPTIONS, snowLoad, snowSource } from '../site'
@@ -354,7 +354,6 @@ function ShapeTab({ scene, estimate, catalog, partners = [], onDimensionChange, 
   const { dimensions, roof } = scene
   const site = scene.site || DEFAULT_SITE
   const skylights = scene.skylights || DEFAULT_SKYLIGHTS
-  const units = scene.units || 1
   const roofShape = roofGeometry(dimensions, roof)
   const footprint = dimensions.width * dimensions.length
   const { sizes } = buildingType(scene.buildingType)
@@ -437,7 +436,7 @@ function ShapeTab({ scene, estimate, catalog, partners = [], onDimensionChange, 
           )
         })}
         <div className="grid grid-cols-2 gap-2">
-          <Stat label="Površina" value={`${(footprint * units).toFixed(1).replace('.', ',')} m²`} />
+          <Stat label="Površina" value={`${footprint.toFixed(1).replace('.', ',')} m²`} />
           <Stat label={roof.kind === 'flat' ? 'Visina' : 'Do slemena'} value={formatMeters(dimensions.height + roofShape.rise)} />
         </div>
         {oversized && (
@@ -446,15 +445,6 @@ function ShapeTab({ scene, estimate, catalog, partners = [], onDimensionChange, 
             Za ove mere statičar treba da odredi konstrukciju.
           </p>
         )}
-        <Slider
-          label="Objekata u nizu"
-          value={units}
-          {...UNIT_LIMITS}
-          formatValue={(value) => (value > 1 ? `${value} jedinice` : 'Jedan objekat')}
-          onChange={(next) => onPartChange('units', { units: next })}
-          onSettle={onSettle}
-        />
-        {units > 1 && <Hint>Iste jedinice se ređaju bok uz bok, kao garaže u nizu. Mere iznad važe za jednu jedinicu.</Hint>}
       </Section>
 
       <Section icon={MapPin} title="Lokacija">

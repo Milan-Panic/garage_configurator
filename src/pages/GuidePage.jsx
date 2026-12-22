@@ -60,11 +60,10 @@ function Draft({ reviewed }) {
 
 const garages = MODELS.filter((model) => model.category === 'garaze')
 
-// „6 × 6,5 m“, a za objekte u nizu „3 × (3,2 × 6 m)“.
+// „6 × 6,5 m“.
 function sizeLabel(scene) {
   const { width, length } = scene.dimensions
-  const one = `${String(width).replace('.', ',')} × ${String(length).replace('.', ',')} m`
-  return (scene.units || 1) > 1 ? `${scene.units} × (${one})` : one
+  return `${String(width).replace('.', ',')} × ${String(length).replace('.', ',')} m`
 }
 
 /* ---------- Spisak vodiča ---------- */

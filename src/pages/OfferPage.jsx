@@ -39,9 +39,8 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
   const quote = useMemo(() => orientationQuote(scene, estimate, catalog), [scene, estimate, catalog])
   const total = quoteTotal(quote)
   const { dimensions, roof } = scene
-  const units = scene.units || 1
   const rise = roofGeometry(dimensions, roof).rise
-  const footprint = dimensions.width * dimensions.length * units
+  const footprint = dimensions.width * dimensions.length
   const type = buildingType(scene.buildingType)
   const [issued] = useState(() => new Date())
   const today = issued.toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -89,8 +88,8 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
   const wind = WIND_OPTIONS.find((entry) => entry.id === scene.site?.wind) ?? WIND_OPTIONS[0]
   const ral = (id) => (findRal(id) ? `RAL ${id} ${findRal(id).name}` : 'fabrička boja')
   const facts = [
-    ['Vrsta objekta', `${type.name}${units > 1 ? `, ${units} jedinice u nizu` : ''}`],
-    ['Spoljne mere', `${num(dimensions.width * units)} × ${num(dimensions.length)} m`],
+    ['Vrsta objekta', type.name],
+    ['Spoljne mere', `${num(dimensions.width)} × ${num(dimensions.length)} m`],
     ['Visina do strehe', `${num(dimensions.height)} m`],
     ['Visina do slemena', `${num(dimensions.height + rise)} m`],
     ['Površina osnove', `${num(footprint)} m²`],
@@ -102,7 +101,7 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
     ...((scene.extraDoors || []).length
       ? [['Dodatna vrata', scene.extraDoors.map((item) => `${DOOR_STYLES.find((entry) => entry.id === item.style)?.name.toLowerCase() ?? 'vrata'} ${num(item.width)} × ${num(item.height)} m, ${wallFrame(item.wall, dimensions).label.toLowerCase()}`).join('; ')]]
       : []),
-    ['Prozori i bočna vrata', `${scene.windows.length * units} prozora, ${(scene.pedestrianDoors || []).length * units} vrata`],
+    ['Prozori i bočna vrata', `${scene.windows.length} prozora, ${(scene.pedestrianDoors || []).length} vrata`],
     ['Izolacija', INSULATION_OPTIONS.find((entry) => entry.id === scene.insulation)?.name ?? 'bez'],
     ['Prostorije', (scene.rooms || []).length ? scene.rooms.map((room) => roomKind(room.kind).name).join(', ') : 'nema'],
     ['Lokacija', `${placeName(scene.site)}, ${scene.site?.altitude ?? 117} m n.v., ${wind.name.toLowerCase()}`],
@@ -187,7 +186,7 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
         </header>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight text-stone-950">{projectName}</h1>
         <p className="mt-1 text-sm text-stone-600">
-          {type.name} {num(dimensions.width * units)} × {num(dimensions.length)} × {num(dimensions.height)} m · {num(footprint)} m²
+          {type.name} {num(dimensions.width)} × {num(dimensions.length)} × {num(dimensions.height)} m · {num(footprint)} m²
         </p>
         <Shot shot={SHOTS[0]} image={shots.hero} viewProps={viewProps} onShot={(image) => setShots((current) => ({ ...current, hero: image }))} className="mt-4 aspect-[16/9] w-full" />
         <div className="mt-5 grid grid-cols-[1fr_auto] items-end gap-6">

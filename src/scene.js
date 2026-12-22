@@ -3,7 +3,7 @@ import { DEFAULT_MATERIALS, DOOR_MATERIALS, FLOOR_FINISHES, FRAME_COLORS, INSULA
 import { CAR_COLORS, CAR_PRESETS, FURNITURE_TYPES, WINDOW_TYPES, WALL_IDS, clampCar, clampDoor, clampFurniture, clampPedestrian, clampWindow, defaultDoorSize } from './layout'
 import { initialRoof, normalizeRoof } from './roof'
 import { normalizeRooms } from './rooms'
-import { BUILDING_TYPES, DEFAULT_CANOPY, isOpenType, DEFAULT_ELECTRIC, VENTILATION_OPTIONS, normalizeCanopy, normalizeElectric, normalizeUnits } from './buildings'
+import { BUILDING_TYPES, DEFAULT_CANOPY, isOpenType, DEFAULT_ELECTRIC, VENTILATION_OPTIONS, normalizeCanopy, normalizeElectric } from './buildings'
 import { DEFAULT_SITE, normalizeSite } from './site'
 import { DEFAULT_SKYLIGHTS, normalizeSkylights } from './skylights'
 import { DEFAULT_STRUCTURE, normalizeStructure } from './systems'
@@ -41,7 +41,6 @@ export const initialScene = {
   rooms: [],
   site: DEFAULT_SITE,
   skylights: DEFAULT_SKYLIGHTS,
-  units: 1,
   structure: DEFAULT_STRUCTURE,
   level: DEFAULT_LEVEL,
 }
@@ -193,7 +192,6 @@ export function normalizeScene(raw) {
     rooms: normalizeRooms(source.rooms, dimensions),
     site: normalizeSite(source.site),
     skylights: normalizeSkylights(source.skylights),
-    units: normalizeUnits(source.units),
     structure: normalizeStructure(source.structure),
     level: normalizeLevel(source.level),
     // Odgovori iz čarobnjaka; polje postoji samo kad ih ima, da prazne scene ostanu iste.
