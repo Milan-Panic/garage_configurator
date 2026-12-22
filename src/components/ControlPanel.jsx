@@ -7,13 +7,11 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ClipboardCopy,
   Copy,
   DoorClosed,
   DoorOpen,
   FolderOpen,
   Home,
-  FileText,
   Layers,
   Lock,
   MapPin,
@@ -25,11 +23,8 @@ import {
   RotateCw,
   Ruler,
   Save,
-  ScrollText,
-  Send,
   Sofa,
   Sparkles,
-  Store,
   Trash2,
   Undo2,
   WandSparkles,
@@ -59,15 +54,10 @@ import {
   tinted,
 } from '../materials'
 import { navigate } from '../nav'
-import { packageOffers } from '../partners'
-import { formatDin, mergePrices, quoteItems } from '../prices'
-import { EUR_RSD, MARKET_EUR_KG, VAT_LABEL, formatRange, formatSpan } from '../pricing'
-import { CostBox } from './CostBox'
-import { LevelPicker } from './LevelPicker'
+import { EUR_RSD, VAT_LABEL, formatRange, formatSpan } from '../pricing'
 import { AdviceBox } from './AdviceBox'
 import { insulationState } from '../insulation'
 import { levelOf, levelSpan } from '../levels'
-import { OfferGuide, OfferTerms } from './OfferCompare'
 import { formatSavedAt } from '../projects'
 import { openAccountPrompt, useAccount } from '../account'
 import { PITCH_LIMITS, ROOF_FALLS, ROOF_KINDS, ROOF_RIDGES, roofGeometry } from '../roof'
@@ -87,7 +77,6 @@ import {
   wallFrame,
   windowSliderLimits,
 } from '../layout'
-import { skillName } from '../pages/craftsmen'
 import { PatternSwatch } from './PatternSwatch'
 
 const TABS = [
@@ -96,7 +85,6 @@ const TABS = [
   { id: 'openings', label: 'Otvori', icon: DoorOpen },
   { id: 'interior', label: 'Unutra', icon: Sofa },
   { id: 'extras', label: 'Dodaci', icon: PackagePlus },
-  { id: 'estimate', label: 'Računica', icon: ScrollText },
   { id: 'projects', label: 'Projekti', icon: FolderOpen },
 ]
 
@@ -168,7 +156,6 @@ function stylePresetDoor(preset, style) {
 
 export function ControlPanel(props) {
   const {
-    estimate,
     total,
     selected,
     canUndo,
@@ -256,11 +243,10 @@ export function ControlPanel(props) {
             Sačuvaj
           </button>
         </div>
-        <nav className="-mx-3 grid grid-cols-7 border-t border-stone-200 px-1 md:-mx-4 md:px-2" aria-label="Delovi konfiguratora">
+        <nav className="-mx-3 grid grid-cols-6 border-t border-stone-200 px-1 md:-mx-4 md:px-2" aria-label="Delovi konfiguratora">
           {TABS.map((entry) => {
             const Icon = entry.icon
             const active = tab === entry.id
-            const alert = entry.id === 'estimate' && estimate.warnings.length > 0
             return (
               <button
                 key={entry.id}
@@ -278,7 +264,6 @@ export function ControlPanel(props) {
               >
                 <Icon size={16} />
                 {entry.label}
-                {alert && <span className="absolute top-1 right-2 size-1.5 rounded-full bg-amber-500" />}
               </button>
             )
           })}
@@ -291,7 +276,6 @@ export function ControlPanel(props) {
         {tab === 'openings' && <OpeningsTab {...props} />}
         {tab === 'interior' && <InteriorTab {...props} />}
         {tab === 'extras' && <ExtrasTab {...props} />}
-        {tab === 'estimate' && <EstimateTab {...props} />}
         {tab === 'projects' && <ProjectsTab {...props} />}
       </div>
 
@@ -309,10 +293,8 @@ export function ControlPanel(props) {
         )}
         <button
           type="button"
-          onClick={() => {
-            setTab('estimate')
-            onMobileOpenChange(true)
-          }}
+          onClick={() => navigate('/racunica')}
+          title="Otvori računicu: posao, materijal i cene"
           className="min-w-0 flex-1 text-left"
         >
           <span className="block truncate text-[11px] leading-tight text-stone-500 md:text-xs">
@@ -337,11 +319,11 @@ export function ControlPanel(props) {
         )}
         <button
           type="button"
-          onClick={() => navigate('/majstori')}
+          onClick={() => navigate('/racunica')}
           className={`btn-tape h-12 px-3 text-sm md:h-auto md:px-4 md:py-2.5 ${next ? 'max-md:hidden!' : ''}`}
         >
-          <Send size={15} />
-          Pošalji upit
+          Računica
+          <ChevronRight size={16} />
         </button>
       </footer>
     </aside>
@@ -1689,194 +1671,6 @@ function ExtrasTab({ scene, onSceneChange, onElectricChange, onCanopyChange, onS
   )
 }
 
-/* ---------- Računica ---------- */
-
-function OffersSection({ scene, estimate, partners, onSceneChange }) {
-  // Bez dobavljača računica ide po okvirnim cenama Mere; to se kaže, da kupac zna da izbor postoji.
-  const packs = partners.length ? packageOffers(partners, quoteItems(scene, estimate)).filter((entry) => entry.offers.length > 0) : []
-  if (packs.length === 0) {
-    return (
-      <Section icon={Store} title="Cene dobavljača materijala">
-        <Hint>
-          Računica sada ide po okvirnim cenama Mere. Kad dobavljači materijala unesu cenovnik, ovde biraš dobavljača za svaki paket i računica se preračuna po njegovim cenama.
-        </Hint>
-      </Section>
-    )
-  }
-
-  function choose(pack, id) {
-    const offers = { ...scene.offers }
-    if (offers[pack] === id) delete offers[pack]
-    else offers[pack] = id
-    onSceneChange({ offers })
-  }
-
-  return (
-    <Section icon={Store} title="Cene dobavljača materijala">
-      <Hint>
-        Izaberi dobavljača za paket i računica se preračuna po njegovim cenama. Bez izbora važe okvirne cene Mere. Sve ponude su u istim kolonama i sa PDV-om, a upit šalješ na strani
-        Majstori.
-      </Hint>
-      {packs.map(({ pack, offers }) => (
-        <div key={pack.id} className="space-y-1.5">
-          <p className="text-sm font-medium text-stone-900">{pack.name}</p>
-          {offers.map((offer) => {
-            const active = scene.offers[pack.id] === offer.partner.id
-            return (
-              <button
-                key={offer.partner.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => choose(pack.id, offer.partner.id)}
-                className={`w-full rounded-lg border px-3 py-2 text-left transition ${active ? 'border-accent-500 bg-accent-50' : 'border-stone-200 bg-white hover:border-stone-400'}`}
-              >
-                <span className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="min-w-0 truncate font-medium text-stone-900">{offer.partner.name}</span>
-                  <span className="shrink-0 font-semibold text-stone-900 tabular-nums">{formatDin(offer.total)}</span>
-                </span>
-                <span className="block text-xs text-stone-500">
-                  {offer.partner.city}
-                  {offer.partner.pricesValidUntil ? ` · važi do ${offer.partner.pricesValidUntil}` : ''}
-                  {offer.partner.sponsored ? ' · Sponzorisano' : ''}
-                </span>
-                {offer.partner.delivery && <span className="block text-xs text-stone-500">{offer.partner.delivery}</span>}
-                <OfferTerms offer={offer} />
-                {!offer.complete && (
-                  <span className="mt-0.5 block text-xs text-amber-800">
-                    Nepotpuno: {offer.covered} od {offer.articles} artikala. Nema: {offer.missing.join(', ')}.
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      ))}
-    </Section>
-  )
-}
-
-function EstimateTab({ scene, estimate, quote, total, partners, onSceneChange, onDimensionChange, onDoorChange, onSettle }) {
-  const [copied, setCopied] = useState(false)
-  const sections = []
-  estimate.lines.forEach((entry) => {
-    const last = sections[sections.length - 1]
-    if (!last || last.label !== entry.section) sections.push({ label: entry.section, items: [entry] })
-    else last.items.push(entry)
-  })
-  const skills = Object.entries(quote).sort((left, right) => right[1].total - left[1].total)
-  const peak = Math.max(1, ...skills.map(([, group]) => group.total))
-  const area = scene.dimensions.width * scene.dimensions.length
-
-  function copyList() {
-    const text = [
-      `${buildingType(scene.buildingType).name} ${scene.dimensions.width} × ${scene.dimensions.length} × ${scene.dimensions.height} m`,
-      '',
-      ...sections.flatMap((section) => [
-        section.label.toUpperCase(),
-        ...section.items.map((entry) => `- ${entry.item}: ${formatQuantity(entry.quantity)} ${entry.unit}${entry.detail ? ` (${entry.detail})` : ''}`),
-        '',
-      ]),
-      `Okvirno, ${VAT_LABEL}: ${formatRange(total)}`,
-    ].join('\n')
-    navigator.clipboard?.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
-    })
-  }
-
-  return (
-    <div className="space-y-6">
-      <Section icon={Layers} title="Šta želiš da firma uradi?">
-        <LevelPicker scene={scene} quote={quote} total={total} onChange={(level) => onSceneChange({ level })} />
-      </Section>
-
-      <div className="rounded-xl bg-stone-900 p-4 text-white">
-        <p className="text-xs text-stone-400">Materijal po poslovima, {VAT_LABEL}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{formatRange(total)}</p>
-        <p className="mt-1 text-xs text-stone-400">
-          okvirno {formatRange(total / Math.max(1, area))} po m² · nije ponuda firme
-        </p>
-        <SteelLine scene={scene} estimate={estimate} area={area} />
-        <div className="mt-4 space-y-2">
-          {skills.map(([skill, group]) => (
-            <div key={skill}>
-              <p className="flex justify-between text-xs">
-                <span className="text-stone-300">{skillName(skill)}</span>
-                <span className="tabular-nums">{formatRange(group.total)}</span>
-              </p>
-              <div className="mt-1 h-1.5 rounded-full bg-white/10">
-                <div className="h-1.5 rounded-full bg-accent-400" style={{ width: `${(group.total / peak) * 100}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200">
-        <CostBox scene={scene} quote={quote} compact />
-      </div>
-
-      <AdviceBox scene={scene} onDimensionChange={onDimensionChange} onDoorChange={onDoorChange} onSceneChange={onSceneChange} onSettle={onSettle} />
-
-      {estimate.warnings.map((warning) => (
-        <p key={warning} className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
-          {warning}
-        </p>
-      ))}
-
-      <div className="grid grid-cols-2 gap-2">
-        <SoftButton icon={copied ? Check : ClipboardCopy} label={copied ? 'Kopirano' : 'Kopiraj spisak'} onClick={copyList} />
-        <SoftButton icon={Send} label="Pošalji upit majstoru" onClick={() => navigate('/majstori')} />
-      </div>
-      <p className="-mt-3 text-center text-xs text-stone-500">Upit je besplatan i bez obaveze.</p>
-      <button
-        type="button"
-        onClick={() => navigate('/ponuda')}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
-      >
-        <FileText size={15} />
-        Dokumentacija za štampu i PDF
-      </button>
-
-      <OffersSection scene={scene} estimate={estimate} partners={partners} onSceneChange={onSceneChange} />
-      <OfferGuide />
-
-      <Section icon={ScrollText} title="Spisak materijala">
-        <div className="space-y-2">
-          {sections.map((section, index) => (
-            <details key={section.label} open={index < 2} className="group rounded-lg bg-white ring-1 ring-stone-200">
-              <summary className="flex cursor-pointer items-center justify-between px-3 py-2 text-sm font-medium text-stone-900">
-                {section.label}
-                <span className="text-xs font-normal text-stone-400">{section.items.length} stavki</span>
-              </summary>
-              <ul className="divide-y divide-stone-100 border-t border-stone-100">
-                {section.items.map((entry) => (
-                  <li key={`${entry.item}-${entry.detail}`} className="px-3 py-2">
-                    <span className="flex items-baseline justify-between gap-3 text-sm text-stone-800">
-                      <span>{entry.item}</span>
-                      <span className="shrink-0 font-medium tabular-nums">
-                        {formatQuantity(entry.quantity)} {entry.unit}
-                      </span>
-                    </span>
-                    {entry.detail && <span className="mt-0.5 block text-xs leading-relaxed text-stone-500">{entry.detail}</span>}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))}
-        </div>
-      </Section>
-
-      <ul className="space-y-1.5 text-xs leading-relaxed text-stone-500">
-        {estimate.notes.map((note) => (
-          <li key={note}>· {note}</li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /* ---------- Izolacija ---------- */
 
 // Prvo kaže šta već izoluje panel, pa tek onda nudi vunu i OSB tamo gde treba.
@@ -2284,30 +2078,4 @@ function ItemList({ items, selectedId, onSelect, onRemove, labelFor }) {
 
 function fmtSize(a, b) {
   return `${a.toFixed(2).replace('.', ',')}×${b.toFixed(2).replace('.', ',')}`
-}
-
-function formatQuantity(value) {
-  if (Number.isInteger(value)) return String(value)
-  return value.toFixed(2).replace(/0$/, '').replace('.', ',')
-}
-
-// Hale se u ponudama porede po kilogramu čelika, pa to stoji odmah ispod cene.
-const STEEL_PRICES = mergePrices(null)
-
-function SteelLine({ scene, estimate, area }) {
-  const kg = steelKg(estimate)
-  // Samo čelik, zaštita, izrada i projekat; lim i spojni materijal nisu u ceni po kg.
-  const steel = structureCost(estimate, STEEL_PRICES)
-  if (kg < 50 || !steel) return null
-  const perKg = steel / kg / EUR_RSD
-  const fabrication = Boolean(scene.structure?.fabrication)
-  return (
-    <p className="mt-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-stone-300">
-      Čelik: <span className="font-semibold text-white tabular-nums">{Math.round(kg).toLocaleString('sr-RS')} kg</span> · {Math.round(kg / Math.max(1, area))} kg/m² · ≈{' '}
-      <span className="font-semibold text-white tabular-nums">{perKg.toFixed(1).replace('.', ',')} €/kg</span> {fabrication ? 'sa izradom i montažom' : 'samo materijal'}
-      <span className="block text-stone-400">
-        Firme gotovu konstrukciju sa montažom obično računaju {MARKET_EUR_KG[0]}–{MARKET_EUR_KG[1]} €/kg. Uporedi kilograme i cenu po kg iz njihovih ponuda.
-      </span>
-    </p>
-  )
 }

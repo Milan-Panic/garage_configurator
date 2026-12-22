@@ -8,10 +8,11 @@ export const ROUTES = [
   { path: '/dozvole', label: 'Dozvole', main: true },
 ]
 
-// Put do ponude u tri koraka. Koraci su postojeće strane, pa može da se ide i napred i nazad.
+// Put do ponude u četiri koraka. Koraci su postojeće strane, pa može da se ide i napred i nazad.
 export const FLOW = [
   { path: '/konfigurator', name: 'Objekat', hint: 'Mere, boje i oprema' },
-  { path: '/ponuda', name: 'Pregled', hint: 'Cena, crteži i PDF' },
+  { path: '/racunica', name: 'Računica', hint: 'Posao, materijal i cena' },
+  { path: '/ponuda', name: 'Pregled', hint: 'Crteži i PDF' },
   { path: '/majstori', name: 'Podaci', hint: 'Upit, besplatno i bez obaveze' },
 ]
 

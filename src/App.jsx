@@ -21,6 +21,7 @@ import { PartnerPage } from './pages/PartnerPage'
 import { PermitsPage } from './pages/PermitsPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { OfferPage } from './pages/OfferPage'
+import { EstimatePage } from './pages/EstimatePage'
 import { AccountPage, ResetPasswordPage } from './pages/AccountPage'
 import { AccountHost } from './components/AccountModal'
 import { loadAccount, readAccount, requireAccount, useAccount } from './account'
@@ -801,7 +802,7 @@ function Configurator({ boot }) {
     navigate('/konfigurator')
   }
 
-  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/ponuda', '/nalog', '/galerija', '/vodici', '/zanimljivo', TERMS_PATH, PRIVACY_PATH]
+  const pages = ['/konfigurator', '/modeli', '/majstori', '/dozvole', '/radionica', '/partner', '/admin-area', '/racunica', '/ponuda', '/nalog', '/galerija', '/vodici', '/zanimljivo', TERMS_PATH, PRIVACY_PATH]
   const routed = profileMatch || guideMatch || cityMatch || trackMatch || shareMatch || inviteMatch
 
   return (
@@ -825,6 +826,20 @@ function Configurator({ boot }) {
       {path === '/zanimljivo' && <IdeasPage onStartFrom={startFrom} />}
       {path === PRIVACY_PATH && <PrivacyPage />}
       {path === '/modeli' && <ModelsPage onStartFrom={startFrom} onQuiz={(start) => setQuiz(start || {})} onQuick={() => setQuick(true)} />}
+      {path === '/racunica' && (
+        <EstimatePage
+          scene={fullScene}
+          projectName={projectNameOrDefault(projectName)}
+          estimate={estimate}
+          quote={quote}
+          total={total}
+          partners={partners}
+          onSceneChange={updateScene}
+          onDimensionChange={updateDimension}
+          onDoorChange={updateDoor}
+          onSettle={endGesture}
+        />
+      )}
       {path === '/ponuda' && <OfferPage scene={fullScene} projectName={projectNameOrDefault(projectName)} estimate={estimate} catalog={catalog} />}
       {path === '/radionica' && <WorkshopPage />}
       {path === '/partner' && <PartnerPage />}
