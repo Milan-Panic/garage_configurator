@@ -88,14 +88,9 @@ import {
   googleUser,
   loginUser,
   ownsProject,
-  payOrder,
-  readBilling,
   readLibrary,
   registerUser,
   resetPassword,
-  saveCompany,
-  testBilling,
-  unlockProject,
   updateProfile,
   userFromToken,
   writeLibrary,
@@ -589,7 +584,7 @@ function createMiddleware(root) {
       })
       return
     }
-    if (url?.startsWith('/api/account/') || url?.startsWith('/api/billing/')) {
+    if (url?.startsWith('/api/account/')) {
       handleAccount(url, req, res)
       return
     }
@@ -764,8 +759,7 @@ async function handleInquiry(root, req, res) {
   const directory = path.resolve(root, 'data/inquiries')
   await fs.mkdir(directory, { recursive: true })
   const views = []
-  // Tri pogleda na glavni objekat i po jedan na svaki dodatni.
-  const incoming = Array.isArray(raw.views) ? raw.views.slice(0, 6) : []
+  const incoming = Array.isArray(raw.views) ? raw.views.slice(0, 4) : []
   for (let index = 0; index < incoming.length; index += 1) {
     const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=\s]+)$/.exec(String(incoming[index] || ''))
     if (!match) continue
@@ -1143,21 +1137,6 @@ function handleAccount(url, req, res) {
       clearSessionCookie(res)
       sendJson(res, 200, { ok: true })
     })
-  }
-  if (url === '/api/billing/state' && req.method === 'GET') {
-    return sendJson(res, 200, { state: readBilling(user.id) })
-  }
-  if (url === '/api/billing/pay' && req.method === 'POST') {
-    return handleJson(req, res, (raw) => reply(payOrder(user.id, raw.order, raw.method)))
-  }
-  if (url === '/api/billing/unlock' && req.method === 'POST') {
-    return handleJson(req, res, (raw) => reply(unlockProject(user.id, raw.projectId)))
-  }
-  if (url === '/api/billing/company' && req.method === 'PUT') {
-    return handleJson(req, res, (raw) => reply(saveCompany(user.id, raw)))
-  }
-  if (url === '/api/billing/test' && req.method === 'POST') {
-    return handleJson(req, res, (raw) => reply(testBilling(user.id, raw.action, raw.days)))
   }
   sendJson(res, 404, { error: 'Nepoznat zahtev.' })
 }

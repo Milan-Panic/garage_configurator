@@ -1,16 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { DIY, PAYMENT_METHODS, diyPrice, footprintArea, subscriptionPlan, subscriptionPrice } from '../src/billing/plans.js'
 
-// Nalozi kupaca: prijava, sesije, reset lozinke, projekti i paketi.
+// Nalozi kupaca: prijava, sesije, reset lozinke i projekti.
 // Sesija je nasumičan token u httpOnly kolačiću; u bazi stoji samo njegov heš.
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PROJECT_ID = /^project-[a-z0-9-]{4,80}$/
 const DAY = 24 * 60 * 60 * 1000
-const MONTH = 30 * DAY
 const SESSION_MS = 60 * DAY
 const RESET_MS = 60 * 60 * 1000
-const EMPTY_BILLING = { purchases: [], subscription: null, unlocks: [], company: { name: '', details: '', logo: '' }, clockOffsetDays: 0 }
 
 let database
 let hashPassword
@@ -57,6 +54,7 @@ export function openAccounts(db, passwords) {
       user_id TEXT PRIMARY KEY,
       active_id TEXT
     );
+    -- Ostatak probne naplate paketa; ne koristi se, ali briše se sa nalogom.
     CREATE TABLE IF NOT EXISTS user_billing (
       user_id TEXT PRIMARY KEY,
       state_json TEXT NOT NULL
@@ -265,11 +263,6 @@ export function ownsProject(userId, projectId) {
   return Boolean(database.prepare('SELECT 1 AS ok FROM user_projects WHERE user_id = ? AND id = ?').get(userId, clean(projectId, 90)))
 }
 
-function projectScene(userId, projectId) {
-  const row = database.prepare('SELECT scene_json FROM user_projects WHERE user_id = ? AND id = ?').get(userId, clean(projectId, 90))
-  return row ? parseJson(row.scene_json) : null
-}
-
 function sanitizeLibrary(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const projects = []
@@ -287,96 +280,6 @@ function sanitizeLibrary(raw) {
   projects.sort((left, right) => right.updatedAt - left.updatedAt)
   const activeId = projects.some((project) => project.id === source.activeId) ? source.activeId : null
   return { activeId, projects }
-}
-
-// ---------- Paketi (probna naplata, ali stanje živi na serveru) ----------
-
-export function readBilling(userId) {
-  const row = database.prepare('SELECT state_json FROM user_billing WHERE user_id = ?').get(userId)
-  const raw = row ? parseJson(row.state_json) : null
-  if (!raw || typeof raw !== 'object') return structuredClone(EMPTY_BILLING)
-  return {
-    purchases: Array.isArray(raw.purchases) ? raw.purchases : [],
-    subscription: raw.subscription && typeof raw.subscription === 'object' ? raw.subscription : null,
-    unlocks: Array.isArray(raw.unlocks) ? raw.unlocks : [],
-    company: { ...EMPTY_BILLING.company, ...(raw.company && typeof raw.company === 'object' ? raw.company : {}) },
-    clockOffsetDays: Number.isFinite(raw.clockOffsetDays) ? raw.clockOffsetDays : 0,
-  }
-}
-
-function writeBilling(userId, state) {
-  database.prepare(`
-    INSERT INTO user_billing (user_id, state_json) VALUES (?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET state_json = excluded.state_json
-  `).run(userId, JSON.stringify(state))
-  return state
-}
-
-function billingNow(state) {
-  return Date.now() + (state.clockOffsetDays || 0) * DAY
-}
-
-// Cenu i mere računa server iz sačuvanog projekta, ne iz onoga što pošalje pregledač.
-export function payOrder(userId, order, method) {
-  if (!PAYMENT_METHODS.some((entry) => entry.id === method)) return { error: 'Način plaćanja nije poznat.' }
-  const state = readBilling(userId)
-  const now = billingNow(state)
-  const receipt = { id: `demo-${now.toString(36)}${randomBytes(2).toString('hex')}`, paidAt: now, method }
-  if (order?.kind === 'diy') {
-    const scene = projectScene(userId, order.projectId)
-    const dimensions = scene?.dimensions
-    if (!dimensions || !Number.isFinite(dimensions.width) || !Number.isFinite(dimensions.length)) return { error: 'Projekat nije sačuvan na nalogu.' }
-    const units = Math.max(1, Math.round(Number(scene.units) || 1))
-    const area = footprintArea(dimensions, units)
-    state.purchases.push({
-      ...receipt,
-      price: diyPrice(area),
-      projectId: order.projectId,
-      expiresAt: now + DIY.days * DAY,
-      width: dimensions.width,
-      length: dimensions.length,
-      units,
-      area,
-    })
-  } else if (order?.kind === 'subscription') {
-    const plan = subscriptionPlan(order.plan)
-    const period = order.period === 'year' ? 'year' : 'month'
-    if (!plan) return { error: 'Paket nije poznat.' }
-    state.subscription = { ...receipt, price: subscriptionPrice(plan.id, period), plan: plan.id, period, paidUntil: now + (period === 'year' ? 365 : 30) * DAY }
-  } else {
-    return { error: 'Porudžbina nije ispravna.' }
-  }
-  return { state: writeBilling(userId, state), receipt }
-}
-
-export function unlockProject(userId, projectId) {
-  if (!ownsProject(userId, projectId)) return { error: 'Projekat nije sačuvan na nalogu.' }
-  const state = readBilling(userId)
-  const now = billingNow(state)
-  const subscription = state.subscription && state.subscription.paidUntil > now ? state.subscription : null
-  const plan = subscription && subscriptionPlan(subscription.plan)
-  if (!plan) return { error: 'Nema aktivne pretplate.' }
-  if (state.unlocks.some((entry) => entry.projectId === projectId && entry.subscriptionId === subscription.id)) return { state }
-  const used = state.unlocks.filter((entry) => entry.subscriptionId === subscription.id && now - entry.at < MONTH).length
-  if (used >= plan.projects) return { error: `Paket ${plan.name} je ovog meseca otvorio svih ${plan.projects} projekata.` }
-  state.unlocks.push({ projectId, at: now, subscriptionId: subscription.id })
-  return { state: writeBilling(userId, state) }
-}
-
-export function saveCompany(userId, company) {
-  const state = readBilling(userId)
-  const logo = typeof company?.logo === 'string' && company.logo.length < 600_000 && company.logo.startsWith('data:image/') ? company.logo : company?.logo === '' ? '' : state.company.logo
-  state.company = { name: clean(company?.name ?? state.company.name, 120), details: clean(company?.details ?? state.company.details, 400), logo }
-  return { state: writeBilling(userId, state) }
-}
-
-// Alat za probu iz /admin: briše kupovine ili pomera sat naloga.
-export function testBilling(userId, action, days) {
-  if (action === 'reset') return { state: writeBilling(userId, structuredClone(EMPTY_BILLING)) }
-  const state = readBilling(userId)
-  const step = Math.round(Number(days) || 0)
-  state.clockOffsetDays = step === 0 ? 0 : (state.clockOffsetDays || 0) + step
-  return { state: writeBilling(userId, state) }
 }
 
 // ---------- Pomoćno ----------

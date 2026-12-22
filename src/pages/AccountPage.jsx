@@ -11,8 +11,6 @@ import {
   updateProfile,
   useAccount,
 } from '../account'
-import { accessLabel, activeSubscription, formatDate, projectAccess } from '../billing/entitlements'
-import { useBilling } from '../billing/paymentService'
 import { navigate } from '../nav'
 import { formatDin, packageName } from '../prices'
 import { formatRange } from '../pricing'
@@ -39,7 +37,6 @@ const LEAD_STATUS = {
 
 export function AccountPage({ projects, activeProjectId, onOpenProject, onDeleteProject }) {
   const account = useAccount()
-  const billingState = useBilling()
   const [inquiries, setInquiries] = useState([])
   const [leads, setLeads] = useState([])
   const userId = account.user?.id ?? null
@@ -70,7 +67,7 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
       <Page>
         <h1 className="text-4xl leading-none font-bold text-stone-950 md:text-5xl">Moj nalog</h1>
         <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-700">
-          Na nalogu su tvoji sačuvani projekti, upiti majstorima i firmama i kupljeni paketi. Crtanje u konfiguratoru ne traži nalog, a trenutni crtež se pamti u ovom pregledaču.
+          Na nalogu su tvoji sačuvani projekti i upiti majstorima i firmama. Crtanje u konfiguratoru ne traži nalog, a trenutni crtež se pamti u ovom pregledaču.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <button type="button" onClick={() => openAccountPrompt('', 'login')} className="btn-tape px-5 py-2.5 text-base">
@@ -84,7 +81,6 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
     )
   }
 
-  const subscription = activeSubscription(billingState)
   const known = new Set(projects.map((project) => project.id))
   const looseInquiries = inquiries.filter((item) => !known.has(item.projectId))
   const looseLeads = leads.filter((item) => !known.has(item.projectId))
@@ -130,7 +126,6 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
                 key={project.id}
                 project={project}
                 open={project.id === activeProjectId}
-                access={projectAccess(billingState, project.id)}
                 inquiries={inquiries.filter((item) => item.projectId === project.id)}
                 leads={leads.filter((item) => item.projectId === project.id)}
                 onOpen={() => onOpenProject(project.id)}
@@ -156,18 +151,6 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
       </section>
 
       <section className="mt-12 grid gap-6 lg:grid-cols-2">
-        <Card title="Paketi">
-          {subscription ? (
-            <p className="text-[15px] text-stone-800">
-              Pretplata <strong>{subscription.plan.name}</strong> važi do {formatDate(subscription.paidUntil)}.
-            </p>
-          ) : (
-            <p className="text-[15px] text-stone-700">Nemaš pretplatu. Paket Uradi sam se kupuje za jedan projekat i vidi se uz taj projekat gore.</p>
-          )}
-          <button type="button" onClick={() => navigate('/paketi')} className="mt-3 text-sm font-medium text-stone-900 underline underline-offset-2">
-            Pogledaj pakete
-          </button>
-        </Card>
         <ProfileForm user={account.user} />
         <PasswordForm user={account.user} />
         <SecurityCard user={account.user} />
@@ -176,9 +159,8 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
   )
 }
 
-function ProjectCard({ project, open, access, inquiries, leads, onOpen, onDelete, onWithdraw }) {
+function ProjectCard({ project, open, inquiries, leads, onOpen, onDelete, onWithdraw }) {
   const [confirming, setConfirming] = useState(false)
-  const badge = accessLabel(access)
   const { width, length } = project.scene.dimensions
   return (
     <li className={`rounded-xl bg-white p-4 ring-1 ${open ? 'ring-accent-400' : 'ring-stone-200'}`}>
@@ -190,7 +172,6 @@ function ProjectCard({ project, open, access, inquiries, leads, onOpen, onDelete
             {open ? ' · otvoren u konfiguratoru' : ''}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <Chip tone={badge ? (access.full ? 'bg-tape-soft text-stone-950' : 'bg-stone-100 text-stone-700') : 'bg-stone-100 text-stone-700'}>{badge || 'Besplatno: orijentaciona cena'}</Chip>
             {inquiries.length === 0 && leads.length === 0 && <Chip tone="bg-stone-100 text-stone-700">Nacrt, bez upita</Chip>}
           </div>
         </div>
@@ -408,7 +389,7 @@ function SecurityCard({ user }) {
             }}
           >
             <p className="text-sm leading-relaxed text-red-950">
-              Brišu se svi sačuvani projekti i kupljeni paketi. Poslati upiti ostaju kod majstora i firmi. Ovo se ne može vratiti. Za potvrdu upiši imejl naloga.
+              Brišu se svi sačuvani projekti. Poslati upiti ostaju kod majstora i firmi. Ovo se ne može vratiti. Za potvrdu upiši imejl naloga.
             </p>
             <input value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder={user.email} className="w-full rounded-lg border border-red-300 px-3 py-2 text-sm" />
             {problem && <p className="text-sm text-red-700">{problem}</p>}
@@ -509,4 +490,10 @@ function Status({ message, error }) {
 
 function meters(value) {
   return Number(value).toFixed(2).replace(/\.?0+$/, '').replace('.', ',')
+}
+
+function formatDate(timestamp) {
+  const date = new Date(timestamp)
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}.`
 }
