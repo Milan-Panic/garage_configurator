@@ -663,8 +663,7 @@ function SystemSection({ scene, catalog = [], partners = [], onSceneChange }) {
       <Toggle
         label="Projekat konstrukcije"
         detail="Inženjer proverava i potpisuje konstrukciju. Treba za rešenje u opštini i za dozvolu."
-        checked={Boolean(structure.engineering)}
-        onChange={(engineering) => setStructure({ engineering })}
+        soon
       />
       <Hint>Zaštita: {protection.name.toLowerCase()}. {current.protections.length > 1 ? 'Druga zaštita se bira u delu za stručnjake.' : protection.detail}</Hint>
     </Section>
@@ -2149,14 +2148,18 @@ function SoftButton({ icon: Icon, label, onClick }) {
   )
 }
 
-function Toggle({ label, detail, checked, onChange }) {
+// soon: opcija se vidi, ali je siva i ne može da se uključi dok ne bude spremna.
+function Toggle({ label, detail, checked = false, onChange, soon = false }) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-stone-200">
+    <label className={`flex items-start justify-between gap-3 rounded-lg px-3 py-2 ring-1 ring-stone-200 ${soon ? 'cursor-not-allowed bg-stone-100 opacity-60' : 'cursor-pointer bg-white'}`}>
       <span>
-        <span className="block text-sm font-medium text-stone-800">{label}</span>
+        <span className="flex items-center gap-2 text-sm font-medium text-stone-800">
+          {label}
+          {soon && <span className="rounded bg-stone-300 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-stone-700 uppercase">Uskoro</span>}
+        </span>
         {detail && <span className="block text-xs text-stone-500">{detail}</span>}
       </span>
-      <input type="checkbox" className="peer sr-only" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" className="peer sr-only" disabled={soon} checked={soon ? false : checked} onChange={(event) => onChange(event.target.checked)} />
       <span
         aria-hidden="true"
         className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-stone-300 transition peer-checked:bg-accent-500 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-300 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"

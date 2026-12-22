@@ -255,7 +255,7 @@ export function GarageCanvas({
       </Canvas>
 
       {/* Na računaru opcije idu jedna za drugom preko vrha prikaza i prelamaju se u sledeći red; na telefonu je to traka koja se prevlači. */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-2 md:inset-x-3 md:top-3 md:gap-1.5">
+      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-2 md:inset-x-3 md:top-3 md:gap-1">
         <div
           className="pointer-events-auto flex max-w-full touch-pan-x md:contents items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-xl border border-white/60 bg-white/85 p-0.5 shadow-sm backdrop-blur [scrollbar-width:none] md:gap-1 md:p-1"
           onPointerDown={(event) => event.stopPropagation()}
@@ -265,7 +265,7 @@ export function GarageCanvas({
             aria-pressed={xray}
             onClick={() => setXray((value) => !value)}
             title="Providni zidovi i čelični skelet iz računice"
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               xray ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -277,7 +277,7 @@ export function GarageCanvas({
             aria-pressed={openTop}
             onClick={() => setOpenTop((value) => !value)}
             title="Skini krov da vidiš raspored unutra"
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               openTop ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -289,7 +289,7 @@ export function GarageCanvas({
             aria-pressed={apart}
             onClick={() => setApart((value) => !value)}
             title="Rastavi objekat na delove: krov, zidove sa vratima i prozorima, i čelični skelet"
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               apart ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -301,7 +301,7 @@ export function GarageCanvas({
             aria-pressed={bare}
             onClick={() => setBare((value) => !value)}
             title="Sakrij nameštaj, opremu i auto, da se vidi samo objekat"
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               bare ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -313,7 +313,7 @@ export function GarageCanvas({
             aria-pressed={locked}
             onClick={() => setLocked((value) => !value)}
             title={locked ? 'Otključaj raspored: predmeti, prozori i vrata ponovo mogu da se prevlače' : 'Zaključaj raspored da slučajno ne pomeriš prozor, vrata, auto ili nameštaj'}
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               locked ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -328,7 +328,7 @@ export function GarageCanvas({
               setYard((value) => !value || Boolean(photo))
             }}
             title="Prikaži objekat u dvorištu, sa nebom, drvećem i čovekom za razmeru"
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               yard && !photo ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -337,7 +337,7 @@ export function GarageCanvas({
           </button>
           <label
             title="Stavi svoju fotografiju placa u pozadinu, pa okreni objekat da legne na mesto"
-            className={`flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1.5 md:px-2.5 md:py-1.5 md:text-xs ${
+            className={`flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 md:shadow-sm md:backdrop-blur text-[11px] font-medium transition md:gap-1 md:px-1.5 md:py-1.5 md:text-xs ${
               photo ? 'bg-accent-500 text-white' : 'text-stone-700 hover:bg-stone-100 md:bg-white/85 md:hover:bg-white'
             }`}
           >
@@ -363,10 +363,29 @@ export function GarageCanvas({
             type="button"
             onClick={() => setCamera(true)}
             title="Postavi objekat u dvorište kroz kameru telefona, u pravoj veličini"
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 md:bg-white/85 md:shadow-sm md:backdrop-blur md:hover:bg-white"
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 md:bg-white/85 md:px-1.5 md:py-1.5 md:text-xs md:shadow-sm md:backdrop-blur md:hover:bg-white"
           >
             <Smartphone size={14} />
             Kamera
+          </button>
+          {/* Na računaru i slika i deljenje stoje u istom redu sa opcijama; na telefonu su ikonice dole desno. */}
+          <button
+            type="button"
+            onClick={snapshot}
+            title="Preuzmi sliku ovog pogleda"
+            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-stone-900 px-1.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-700 md:flex"
+          >
+            <Camera size={14} />
+            Preuzmi sliku
+          </button>
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            title="Pošalji crtež porodici ili majstoru: link ili Viber"
+            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-stone-900 px-1.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-700 md:flex"
+          >
+            <Share2 size={14} />
+            Podeli
           </button>
         </div>
       </div>
@@ -411,8 +430,8 @@ export function GarageCanvas({
           <Box size={14} aria-hidden="true" />
           {locked ? 'Raspored je zaključan · prevuci da rotiraš' : 'Prevuci prazno da rotiraš · predmet da ga pomeriš · Del briše · Ctrl+Z vraća'}
         </div>
-        {/* Šta se radi sa gotovim crtežom: stoji ispod prikaza, odvojeno od opcija pogleda. */}
-        <div className="pointer-events-auto flex gap-1.5">
+        {/* Na telefonu slika i deljenje ostaju ikonice ispod prikaza; na računaru su u gornjoj traci. */}
+        <div className="pointer-events-auto flex gap-1.5 md:hidden">
           <CanvasAction icon={Camera} label="Preuzmi sliku" title="Preuzmi sliku ovog pogleda" onClick={snapshot} />
           <CanvasAction icon={Share2} label="Podeli" title="Pošalji crtež porodici ili majstoru: link ili Viber" onClick={() => setSharing(true)} />
         </div>
@@ -428,10 +447,9 @@ function CanvasAction({ icon: Icon, label, title, onClick }) {
       title={title}
       aria-label={label}
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 md:px-3 md:py-2"
+      className="flex items-center rounded-xl bg-stone-900 p-2.5 text-white shadow-sm transition hover:bg-stone-700"
     >
       <Icon size={16} aria-hidden="true" />
-      <span className="hidden md:inline">{label}</span>
     </button>
   )
 }
