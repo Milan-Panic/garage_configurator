@@ -38,7 +38,6 @@ export function ModelInfo({ model, onClose, onOpen }) {
           <div className="min-w-0 flex-1">
             <h2 id="model-info-title" className="font-display text-2xl leading-tight font-bold text-stone-950">{model.name}</h2>
             <p className="mt-1 text-sm text-stone-600">
-              {scene.units > 1 ? `${scene.units} × ` : ''}
               {fmt(width)} × {fmt(length)} m, visina {fmt(height)} m
             </p>
             <p className="mt-1 font-semibold text-stone-950 tabular-nums">

@@ -20,8 +20,8 @@ function topOf(roof, width, length, height) {
   }
 }
 
-export function GarageSketch({ dimensions, roof, door, units = 1, className = '' }) {
-  const width = (dimensions?.width || 6) * Math.max(1, units || 1)
+export function GarageSketch({ dimensions, roof, door, className = '' }) {
+  const width = dimensions?.width || 6
   const length = dimensions?.length || 6
   const height = dimensions?.height || 2.6
   const top = topOf(roof, width, length, height)

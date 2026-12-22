@@ -2,18 +2,14 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { FLOOR_LEVEL } from '../config'
 import { wallFrame } from '../layout'
-import { frameColor, sceneMaterials } from '../materials'
+import { frameColor } from '../materials'
 import { skylightLayout } from '../skylights'
 import { CarModel } from './Car'
 import { Electrics, SolarPanels } from './Electrics'
 import { FurnitureModel } from './Furniture'
-import { Garage } from './Garage'
-import { PedestrianDoor } from './PedestrianDoor'
 import { Rooms } from './Rooms'
 import { WindowModel } from './WindowUnit'
 import { Box } from './parts'
-
-const noop = () => {}
 
 export function StaticWindow({ item, dimensions }) {
   const wall = wallFrame(item.wall, dimensions)
@@ -60,47 +56,8 @@ export function Skylights({ dimensions, roof, skylights }) {
   )
 }
 
-// Ostale jedinice u nizu: iste ljuske, pomerene za širinu objekta.
-export function UnitCopies({ scene, xray = false, hideRoof = false }) {
-  const units = scene.units || 1
-  const materials = useMemo(() => sceneMaterials(scene), [scene])
-  if (units <= 1) return null
-  const { width, length, height } = scene.dimensions
-  return (
-    <group>
-      {Array.from({ length: units - 1 }, (_, index) => (
-        <group key={index} position={[(index + 1) * width, 0, 0]}>
-          <Garage
-            width={width}
-            length={length}
-            height={height}
-            {...materials}
-            windows={scene.windows}
-            door={scene.door}
-            roof={scene.roof}
-            gutters={scene.gutters !== false}
-            pedestrianDoors={scene.pedestrianDoors || []}
-            extraDoors={scene.extraDoors || []}
-            site={scene.site}
-            structure={scene.structure}
-            xray={xray}
-            hideRoof={hideRoof}
-          />
-          {(scene.pedestrianDoors || []).map((item) => (
-            <PedestrianDoor key={item.id} item={item} dimensions={scene.dimensions} selected={false} onSelect={noop} onChange={noop} />
-          ))}
-          {scene.windows.map((item) => (
-            <StaticWindow key={item.id} item={item} dimensions={scene.dimensions} />
-          ))}
-          {!hideRoof && scene.skylights?.count > 0 && <Skylights dimensions={scene.dimensions} roof={scene.roof} skylights={scene.skylights} />}
-        </group>
-      ))}
-    </group>
-  )
-}
-
-// Sve što nije sama ljuska objekta: struja, paneli, krovni prozori, prostorije i niz.
-export function SceneExtras({ scene, openTop = false, xray = false, selectedRoomId = null, onSelectRoom, interior = false }) {
+// Sve što nije sama ljuska objekta: struja, paneli, krovni prozori, i prostorije.
+export function SceneExtras({ scene, openTop = false, selectedRoomId = null, onSelectRoom, interior = false }) {
   if (!scene) return null
   const { dimensions, roof } = scene
   return (
@@ -109,7 +66,6 @@ export function SceneExtras({ scene, openTop = false, xray = false, selectedRoom
       {!openTop && scene.electric?.solar > 0 && <SolarPanels dimensions={dimensions} roof={roof} kilowatts={scene.electric.solar} />}
       {!openTop && scene.skylights?.count > 0 && <Skylights dimensions={dimensions} roof={roof} skylights={scene.skylights} />}
       <Rooms rooms={scene.rooms} dimensions={dimensions} selectedId={selectedRoomId} showCeiling={!openTop} onSelect={onSelectRoom} />
-      <UnitCopies scene={scene} xray={xray} hideRoof={openTop} />
       {interior && (
         <group>
           {(scene.furniture || []).map((item) => (

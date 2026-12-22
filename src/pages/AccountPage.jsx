@@ -168,7 +168,7 @@ function ProjectCard({ project, open, inquiries, leads, onOpen, onDelete, onWith
         <div className="min-w-0">
           <h3 className="truncate text-lg font-semibold text-stone-950">{project.name}</h3>
           <p className="text-sm text-stone-500">
-            {meters(width)} × {meters(length)} m{(project.scene.units || 1) > 1 ? `, ${project.scene.units} u nizu` : ''} · izmenjen {formatSavedAt(project.updatedAt)}
+            {meters(width)} × {meters(length)} m · izmenjen {formatSavedAt(project.updatedAt)}
             {open ? ' · otvoren u konfiguratoru' : ''}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">

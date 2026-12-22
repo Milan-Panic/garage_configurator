@@ -72,8 +72,6 @@ export function GarageCanvas({
   // Kupčeva fotografija placa kao pozadina. Ostaje samo u ovom pregledaču.
   const [photo, setPhoto] = useState(null)
   useEffect(() => () => photo && URL.revokeObjectURL(photo), [photo])
-  const units = scene?.units || 1
-  const offsetX = ((units - 1) * width) / 2
   const clashes = useMemo(() => (scene ? findCollisions(scene) : new Set()), [scene])
   // Dizalica ispod auta prati visinu na koju je auto podignut.
   const liftUnderCar = car
@@ -144,12 +142,12 @@ export function GarageCanvas({
         <DragLock.Provider value={locked || apart}>
         {!photo && !yard && <color attach="background" args={['#dbe4ec']} />}
         {!photo && !yard && <fog attach="fog" args={['#dbe4ec', 34, 90]} />}
-        {!photo && yard && <Yard width={width * units} length={length} offsetX={offsetX} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
+        {!photo && yard && <Yard width={width} length={length} doorWall={door?.style === 'none' ? 'front' : door?.wall} />}
         <hemisphereLight args={['#eef3f8', '#9a9c84', 0.65]} />
         <ambientLight intensity={0.22} />
         <directionalLight position={[2, 4, 12]} intensity={0.6} />
         <directionalLight
-          position={[offsetX + 16, 24, 10]}
+          position={[16, 24, 10]}
           intensity={1.75}
           castShadow
           shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]}
@@ -162,9 +160,9 @@ export function GarageCanvas({
           shadow-bias={-0.00025}
           shadow-normalBias={0.04}
         />
-        <FrameCamera width={width * units} length={length} height={height + rise} view={view} offsetX={offsetX} />
-        <group position={[offsetX, 0, 0]}>
-          <Ground width={width * units} length={length} plain={yard || Boolean(photo)} gravel={scene?.structure?.base === 'frame'} onClear={() => onSelect(null)} />
+        <FrameCamera width={width} length={length} height={height + rise} view={view} />
+        <group>
+          <Ground width={width} length={length} plain={yard || Boolean(photo)} gravel={scene?.structure?.base === 'frame'} onClear={() => onSelect(null)} />
           {photo && (
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
               <planeGeometry args={[80, 80]} />
@@ -201,7 +199,6 @@ export function GarageCanvas({
         {!skeleton && <SceneExtras
           scene={scene}
           openTop={openTop}
-          xray={xray}
           selectedRoomId={selected?.kind === 'room' ? selected.id : null}
           onSelectRoom={(id) => onSelect({ kind: 'room', id })}
         />}
@@ -396,8 +393,7 @@ export function GarageCanvas({
             {formatMeters(width).replace(' m', '')} × {formatMeters(length).replace(' m', '')} × {formatMeters(height)}
           </span>
           <span className="block text-xs text-stone-500">
-            {units > 1 ? `${units} u nizu · ` : ''}
-            {roofLabel} · {(width * length * units).toFixed(1).replace('.', ',')} m²
+            {roofLabel} · {(width * length).toFixed(1).replace('.', ',')} m²
           </span>
         </span>
       </div>
@@ -440,7 +436,7 @@ function CanvasAction({ icon: Icon, label, title, onClick }) {
   )
 }
 
-function FrameCamera({ width, length, height, view, offsetX = 0 }) {
+function FrameCamera({ width, length, height, view }) {
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
   const current = useRef({ phi: view.phi, theta: view.theta })
@@ -451,7 +447,7 @@ function FrameCamera({ width, length, height, view, offsetX = 0 }) {
       nonce.current = view.nonce
       current.current = { phi: view.phi, theta: view.theta }
     }
-    const target = new THREE.Vector3(offsetX, Math.max(1.05, height * 0.42), 0)
+    const target = new THREE.Vector3(0, Math.max(1.05, height * 0.42), 0)
     const distance = Math.hypot(width, length) * 1.15 + 4.4
     const { phi, theta } = current.current
 
@@ -464,7 +460,7 @@ function FrameCamera({ width, length, height, view, offsetX = 0 }) {
     } else {
       camera.lookAt(target)
     }
-  }, [width, length, height, offsetX, camera, controls, view])
+  }, [width, length, height, camera, controls, view])
 
   return (
     <OrbitControls

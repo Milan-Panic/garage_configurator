@@ -197,7 +197,6 @@ export function PlanSheet({ scene }) {
   const right = X(width / 2)
   const front = Y(length / 2)
   const back = Y(-length / 2)
-  const units = scene.units || 1
 
   const wallPieces = []
   const symbols = []
@@ -245,7 +244,7 @@ export function PlanSheet({ scene }) {
   const gridZ = unique(frame.posts.filter((post) => Math.abs(post.x + width / 2 - 0.05) < 0.01).map((post) => post.z))
 
   return (
-    <Sheet title="Osnova" note={`Pogled odozgo, prednja strana je dole${units > 1 ? ` · jedna od ${units} jedinica u nizu` : ''}`} width={view.w} height={view.h} scale={scale}>
+    <Sheet title="Osnova" note={`Pogled odozgo, prednja strana je dole`} width={view.w} height={view.h} scale={scale}>
       <defs>
         <Hatch id={`wall${uid}`} color={MID} gap={4} />
       </defs>

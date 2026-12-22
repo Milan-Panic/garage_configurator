@@ -78,7 +78,6 @@ export function ModelCard({ model, views, onOpen, onGuide, onInfo, compact = fal
   const price = useMemo(() => modelPrice(model.scene), [model])
   const label = viewsLabel(views)
   const { width, length } = model.scene.dimensions
-  const units = model.scene.units || 1
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-stone-300 bg-white">
       <div className="relative">
@@ -126,7 +125,6 @@ export function ModelCard({ model, views, onOpen, onGuide, onInfo, compact = fal
         <p className="mt-2 flex items-baseline justify-between gap-2 border-t border-stone-200 pt-2 text-sm">
           <span className="flex items-center gap-1 text-stone-600">
             <Ruler size={13} />
-            {units > 1 ? `${units} × ` : ''}
             {fmt(width)} × {fmt(length)} m
           </span>
           <span className="font-semibold text-stone-950 tabular-nums">{formatRange(price)}</span>

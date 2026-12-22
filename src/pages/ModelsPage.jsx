@@ -30,8 +30,8 @@ export function ModelsPage({ onStartFrom, onQuiz, onQuick }) {
 
   const shown = useMemo(() => {
     const test = SIZES.find((entry) => entry.id === size).test
-    const list = MODELS.filter((model) => (category === 'all' || model.category === category) && test(model.scene.dimensions.width * model.scene.dimensions.length * (model.scene.units || 1)))
-    const area = (model) => model.scene.dimensions.width * model.scene.dimensions.length * (model.scene.units || 1)
+    const list = MODELS.filter((model) => (category === 'all' || model.category === category) && test(model.scene.dimensions.width * model.scene.dimensions.length))
+    const area = (model) => model.scene.dimensions.width * model.scene.dimensions.length
     if (sort === 'cheap') return [...list].sort((a, b) => prices[a.id] - prices[b.id])
     if (sort === 'size') return [...list].sort((a, b) => area(a) - area(b))
     return [...list].sort((a, b) => (views[b.id] || 0) - (views[a.id] || 0))

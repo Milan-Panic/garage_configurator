@@ -289,7 +289,6 @@ function WallLayout({ wall, width }) {
 export function PanelSheet({ scene }) {
   const walls = useMemo(() => wallSheets(scene), [scene])
   const roof = useMemo(() => roofSheets(scene), [scene])
-  const units = scene.units || 1
   return (
     <div className="space-y-4">
       {walls ? (
@@ -321,7 +320,7 @@ export function PanelSheet({ scene }) {
       <p className="text-[10px] leading-relaxed text-stone-500">
         Table se poručuju sečene na dužinu, pa je otpad ono što se odseče na mestu: otvori, kosina uz krov i višak širine poslednje table. Žuto
         polje je poručena tabla, isprekidano je otvor. Tabla koja cela pada u otvor poručuje se samo kao komad iznad ili ispod njega. Preklop
-        po širini je već u korisnoj širini table.{units > 1 ? ` Raspored važi za jednu od ${units} jedinica u nizu; zid između jedinica oblaže se jednom.` : ''} Pre
+        po širini je već u korisnoj širini table. Pre
         poručivanja premeri izveden skelet.
       </p>
     </div>

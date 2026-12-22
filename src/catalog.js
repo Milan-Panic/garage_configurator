@@ -90,9 +90,9 @@ const RAW = [
   {
     id: 'garaze-u-nizu',
     category: 'garaze',
-    name: 'Tri garaže u nizu',
-    description: 'Niz garaža za zgradu, komšije ili izdavanje. Svaka ima svoja vrata.',
-    scene: { buildingType: 'garaza', units: 3, dimensions: { width: 3.2, length: 6, height: 2.5 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-antracit', doorMaterialId: 'krilna-lim', roof: { kind: 'mono', pitch: 5, fall: 'back' }, door: { style: 'tilt', wall: 'front', along: 0, width: 2.4, height: 2.1 } },
+    name: 'Garaža za tri auta, troja vrata',
+    description: 'Za zgradu, komšije ili izdavanje: jedan objekat 6 × 9,6 m, troja vrata na dugoj strani, svako mesto ima svoja.',
+    scene: { buildingType: 'garaza', dimensions: { width: 6, length: 9.6, height: 2.5 }, wallMaterialId: 'trapez-t18-srebro', roofMaterialId: 'krov-trapez-antracit', doorMaterialId: 'krilna-lim', roof: { kind: 'mono', pitch: 5, fall: 'left' }, door: { style: 'tilt', wall: 'right', along: 0, width: 2.4, height: 2.1 }, extraDoors: [{ id: 'vrata-2', style: 'tilt', wall: 'right', along: -3.2, width: 2.4, height: 2.1 }, { id: 'vrata-3', style: 'tilt', wall: 'right', along: 3.2, width: 2.4, height: 2.1 }] },
   },
   {
     id: 'garaza-punjac',

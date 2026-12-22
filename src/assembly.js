@@ -9,17 +9,16 @@ const fmt = (value, digits = 2) => value.toFixed(digits).replace('.', ',')
 
 export function slabSpec(scene, estimate) {
   const { width, length } = scene.dimensions
-  const units = scene.units || 1
-  const area = width * length * units
+  const area = width * length
   const find = (name) => estimate.lines.find((line) => line.section === 'Temelj' && line.item.startsWith(name))
   const anchors = estimate.lines.find((line) => line.item.startsWith('Anker vijci'))
   return {
-    width: width * units,
+    width,
     length,
     thickness: SLAB_THICKNESS,
     area,
     volume: area * SLAB_THICKNESS,
-    diagonal: Math.hypot(width * units, length),
+    diagonal: Math.hypot(width, length),
     cement: find('Cement'),
     gravel: find('Šljunak'),
     sand: find('Pesak'),
@@ -30,7 +29,6 @@ export function slabSpec(scene, estimate) {
 
 export function assemblySteps(scene, estimate) {
   const { width, length, height } = scene.dimensions
-  const units = scene.units || 1
   const { wallMaterial, roofMaterial } = sceneMaterials(scene)
   const slab = slabSpec(scene, estimate)
   const posts = estimate.lines.find((line) => line.item.startsWith('Stubovi'))?.quantity ?? 0
@@ -81,7 +79,6 @@ export function assemblySteps(scene, estimate) {
   }
 
   const notes = []
-  if (units > 1) notes.push(`Niz od ${units} jedinica se montira jedna po jedna, od jednog kraja, a zajednički zid se oblaže jednom.`)
   if (width > 8 || length > 12 || height > 3.5) notes.push('Za ove mere konstrukciju mora da potvrdi statičar pre poručivanja materijala.')
   return { steps, notes }
 }

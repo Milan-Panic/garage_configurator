@@ -22,7 +22,6 @@ function grouped(entries) {
 }
 
 export function includedPieces(scene, estimate = buildEstimate(scene)) {
-  const units = scene.units || 1
   const structure = scene.structure || {}
   const lines = estimate.lines
   const sum = (test) => lines.filter(test).reduce((total, entry) => total + (entry.meters ?? entry.quantity), 0)
@@ -44,10 +43,10 @@ export function includedPieces(scene, estimate = buildEstimate(scene)) {
     if (roof) pieces.push(`Krovni pokrivač${roof}`)
 
     const doors = sceneDoors(scene).filter((door) => DOOR_NAMES[door.style])
-    grouped(doors.map((door) => `${DOOR_NAMES[door.style]} ${size(door)}${door.motor ? ' sa motorom' : ''}`)).forEach(([name, count]) => pieces.push(`${count * units} × ${name}`))
+    grouped(doors.map((door) => `${DOOR_NAMES[door.style]} ${size(door)}${door.motor ? ' sa motorom' : ''}`)).forEach(([name, count]) => pieces.push(`${count} × ${name}`))
     const side = (scene.pedestrianDoors || []).map((door) => `pešačka vrata ${size(door)}`)
-    grouped(side).forEach(([name, count]) => pieces.push(`${count * units} × ${name}`))
-    grouped((scene.windows || []).map((item) => `${WINDOW_NAMES[item.type] || 'prozor'} ${size(item)}`)).forEach(([name, count]) => pieces.push(`${count * units} × ${name}`))
+    grouped(side).forEach(([name, count]) => pieces.push(`${count} × ${name}`))
+    grouped((scene.windows || []).map((item) => `${WINDOW_NAMES[item.type] || 'prozor'} ${size(item)}`)).forEach(([name, count]) => pieces.push(`${count} × ${name}`))
 
     const gutter = sum((entry) => entry.priceId === 'gutter-m')
     const pipes = sum((entry) => entry.priceId === 'downpipe')

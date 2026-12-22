@@ -7,7 +7,7 @@ import { BOLTED_TEXT, baseOf, isBolted, systemOf } from './systems'
 const fmt = (value) => String(Math.round(value * 10) / 10).replace('.', ',')
 
 function permitAnswer(scene, category) {
-  const area = scene.dimensions.width * scene.dimensions.length * (scene.units || 1)
+  const area = scene.dimensions.width * scene.dimensions.length
   const open = isOpenType(scene.buildingType)
   if (category === 'poljoprivreda') {
     return area <= 50

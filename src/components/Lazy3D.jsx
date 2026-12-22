@@ -14,7 +14,6 @@ function Loading({ className, scene, dimensions, roof, door }) {
         dimensions={dimensions ?? scene?.dimensions}
         roof={roof ?? scene?.roof}
         door={door ?? scene?.door}
-        units={scene?.units}
         className="h-[62%] max-h-80 w-[80%] max-w-xl animate-pulse"
       />
       <span className="flex items-center gap-2 text-sm text-stone-600">
