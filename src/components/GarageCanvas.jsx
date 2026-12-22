@@ -373,7 +373,7 @@ export function GarageCanvas({
             type="button"
             onClick={snapshot}
             title="Preuzmi sliku ovog pogleda"
-            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-stone-900 px-1.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-700 md:flex"
+            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white/85 px-1.5 py-1.5 text-xs font-medium text-stone-700 shadow-sm backdrop-blur transition hover:bg-white md:flex"
           >
             <Camera size={14} />
             Preuzmi sliku
@@ -382,7 +382,7 @@ export function GarageCanvas({
             type="button"
             onClick={() => setSharing(true)}
             title="Pošalji crtež porodici ili majstoru: link ili Viber"
-            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-stone-900 px-1.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-700 md:flex"
+            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white/85 px-1.5 py-1.5 text-xs font-medium text-stone-700 shadow-sm backdrop-blur transition hover:bg-white md:flex"
           >
             <Share2 size={14} />
             Podeli
