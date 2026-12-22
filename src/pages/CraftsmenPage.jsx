@@ -169,7 +169,7 @@ export function CraftsmenPage({ scene, projectName, onSaveProject }) {
       writeGuestKey(guestKey)
     }
     // Firma i majstor odmah vide koji nivo usluge kupac želi.
-    const withLevel = (text) => [`Nivo usluge: ${levelOf(scene.level).name}.`, briefText(scene), text.trim()].filter(Boolean).join('\n')
+    const withLevel = (text) => [`Paket posla: ${levelOf(scene.level).name} (${levelOf(scene.level).firm.toLowerCase()}).`, briefText(scene), text.trim()].filter(Boolean).join('\n')
     // Na sporom uređaju slike kasne: sačekaju se do 6 sekundi, da upit ne ode bez njih.
     for (let wait = 0; wait < 30 && SHOTS.some((shot) => !shotsRef.current[shot.id]); wait += 1) {
       await new Promise((resolve) => setTimeout(resolve, 200))
@@ -379,7 +379,7 @@ export function CraftsmenPage({ scene, projectName, onSaveProject }) {
           </label>
           <SketchPicker value={sketches} onChange={setSketches} onProblem={setError} />
           <p className="text-sm text-stone-700">
-            Nivo usluge: <span className="font-semibold text-stone-950">{levelOf(scene.level).name}</span>. Ide uz poruku, a menjaš ga u Računici.
+            Paket posla: <span className="font-semibold text-stone-950">{levelOf(scene.level).name}</span>. Ide uz poruku, a menjaš ga u Računici.
           </p>
           {scene.brief?.length > 0 && (
             <details className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
