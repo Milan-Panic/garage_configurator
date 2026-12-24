@@ -11,7 +11,8 @@ import { DOOR_STYLES, INSULATION_OPTIONS, findRal, sceneMaterials } from '../mat
 import { wallFrame } from '../layout'
 import { navigate } from '../nav'
 import { formatDin, orientationQuote, quoteItems, quoteTotal } from '../prices'
-import { VAT_LABEL, formatRange } from '../pricing'
+import { VAT_LABEL, formatRange, formatSpan } from '../pricing'
+import { levelOf, levelSpan } from '../levels'
 import { CostBox } from '../components/CostBox'
 import { roofGeometry } from '../roof'
 import { roomKind } from '../rooms'
@@ -89,6 +90,7 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
   const ral = (id) => (findRal(id) ? `RAL ${id} ${findRal(id).name}` : 'fabrička boja')
   const facts = [
     ['Vrsta objekta', type.name],
+    ['Paket posla', levelOf(scene.level).name],
     ['Spoljne mere', `${num(dimensions.width)} × ${num(dimensions.length)} m`],
     ['Visina do strehe', `${num(dimensions.height)} m`],
     ['Visina do slemena', `${num(dimensions.height + rise)} m`],
@@ -189,8 +191,8 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
           {type.name} {num(dimensions.width)} × {num(dimensions.length)} × {num(dimensions.height)} m · {num(footprint)} m²
         </p>
         <Shot shot={SHOTS[0]} image={shots.hero} viewProps={viewProps} onShot={(image) => setShots((current) => ({ ...current, hero: image }))} className="mt-4 aspect-[16/9] w-full" />
-        <div className="mt-5 grid grid-cols-[1fr_auto] items-end gap-6">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+        <div className="mt-5 grid items-end gap-6 sm:grid-cols-[1fr_auto]">
+          <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 border-b border-stone-200 pb-1">
                 <dt className="text-stone-500">{label}</dt>
@@ -201,7 +203,10 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
           <div className="rounded-xl bg-stone-900 px-5 py-4 text-right text-white">
             <p className="text-[11px] tracking-wide text-stone-400 uppercase">Okvirno, {VAT_LABEL}</p>
             <p className="text-2xl font-semibold tabular-nums">{formatRange(total)}</p>
-            <p className="text-xs text-stone-400">okvirno {formatRange(total / Math.max(1, footprint))} po m²</p>
+            <p className="text-xs text-stone-400">okvirno {formatRange(total / Math.max(1, footprint))} po m², materijal</p>
+            <p className="mt-2 border-t border-white/15 pt-2 text-xs text-stone-300">
+              Paket „{levelOf(scene.level).name}”: <span className="font-semibold text-white tabular-nums">{formatSpan(levelSpan(scene, quote, total, scene.level))}</span>
+            </p>
           </div>
         </div>
         <div className="mt-4 rounded-xl border border-stone-200 p-3">
@@ -220,7 +225,7 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
           ))}
         </div>
         <h3 className="mt-6 text-sm font-semibold tracking-wide text-stone-500 uppercase">Materijali</h3>
-        <div className="mt-2 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {swatches.map((entry) => (
             <div key={entry.label} className="avoid-break flex gap-3 rounded-lg border border-stone-200 p-2">
               <PatternSwatch spec={entry.spec} width={180} height={120} className="h-20 w-28 shrink-0 rounded-md border border-black/10" />
@@ -377,7 +382,7 @@ export function OfferPage({ scene, projectName, estimate, catalog }) {
 
 function Page({ number, code, title, children, brand = 'Mera' }) {
   return (
-    <section className="offer-page relative mx-auto my-6 flex min-h-[297mm] w-[210mm] max-w-full flex-col bg-white p-[14mm] shadow-xl">
+    <section className="offer-page relative mx-auto my-3 flex w-[210mm] max-w-full flex-col bg-white p-4 shadow-xl sm:my-6 sm:min-h-[297mm] sm:p-[14mm]">
       {title && <h2 className="mb-4 border-b border-stone-300 pb-2 text-lg font-semibold text-stone-950">{title}</h2>}
       <div className="flex-1">{children}</div>
       <footer className="mt-4 flex justify-between border-t border-stone-200 pt-2 text-[10px] text-stone-400">

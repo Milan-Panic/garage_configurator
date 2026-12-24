@@ -809,7 +809,7 @@ function Configurator({ boot }) {
     <>
       {path !== '/konfigurator' && (
       // Strane se skroluju zajedno sa podnožjem; unutrašnji skrol strana gasi pravilo .page-scroll u CSS-u.
-      <div className="page-scroll flex h-full flex-col overflow-y-auto">
+      <div className="page-scroll relative flex h-full flex-col overflow-y-auto">
       {FLOW.some((step) => step.path === path) && <FlowSteps path={path} />}
       {path === '/majstori' && (
         <CraftsmenPage
