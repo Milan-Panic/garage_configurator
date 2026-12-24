@@ -71,7 +71,7 @@ export function TrackPage({ guestKey }) {
                     {item.orientationTotal > 0 ? ` · okvirno ${formatRange(item.orientationTotal)}` : ''}
                   </p>
                   {item.craftsman?.phone && <p className="mt-1 text-stone-800">Telefon majstora: {item.craftsman.phone}</p>}
-                  <TrackSteps track={item.track} who="majstor" protectedBy={item.craftsman?.protected} />
+                  <TrackSteps track={item.track} who="majstor" />
                 </article>
               ))}
               {data.leads.map((lead) => (
@@ -83,7 +83,7 @@ export function TrackPage({ guestKey }) {
                     {lead.projectName || 'Objekat'} · kod {lead.code}
                   </p>
                   {lead.partner?.phone && <p className="mt-1 text-stone-800">Telefon firme: {lead.partner.phone}</p>}
-                  <TrackSteps track={lead.track} who="firma" protectedBy={lead.partner?.protected} />
+                  <TrackSteps track={lead.track} who="firma" />
                 </article>
               ))}
             </div>

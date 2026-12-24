@@ -15,7 +15,7 @@ export function TrustBadge({ jobs = 0, verified = false, protectedBy = false, re
         </span>
       )}
       {protectedBy && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-950 ring-1 ring-amber-400" title="Avans po fazama, avansni račun, povraćaj avansa, pisana ponuda i javljanje istog dana">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-950 ring-1 ring-amber-400" title="Avans po fazama, avansni račun, povraćaj avansa i pisana ponuda">
           <Shield size={12} />
           Mera zaštita
         </span>

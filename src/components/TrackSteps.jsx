@@ -4,7 +4,7 @@ const when = (value) =>
   new Date(value).toLocaleString('sr-Latn-RS', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 // Praćenje upita: poslat, prosleđen, pročitan, odgovoren. Kupac vidi gde mu je upit.
-export function TrackSteps({ track, who = 'firma', protectedBy = false }) {
+export function TrackSteps({ track, who = 'firma' }) {
   if (!track) return null
   if (track.rejectedAt) {
     return <p className="mt-2 text-xs text-stone-600">Mera nije prosledila ovaj upit ({when(track.rejectedAt)}). Pogledaj poruku na imejlu ili izaberi drugog izvođača.</p>
@@ -15,7 +15,6 @@ export function TrackSteps({ track, who = 'firma', protectedBy = false }) {
     ['Pročitan', track.readAt],
     [who === 'firma' ? 'Firma se javila' : 'Majstor odgovorio', track.answeredAt],
   ]
-  const waiting = track.forwardedAt && !track.answeredAt
   return (
     <div className="mt-2">
       <ol className="grid grid-cols-4 gap-1 text-[11px]">
@@ -32,7 +31,6 @@ export function TrackSteps({ track, who = 'firma', protectedBy = false }) {
           </li>
         ))}
       </ol>
-      {waiting && protectedBy && <p className="mt-1 text-[11px] text-amber-900">Uz Mera zaštitu {who === 'firma' ? 'firma se obavezala' : 'majstor se obavezao'} da se javi istog radnog dana.</p>}
     </div>
   )
 }

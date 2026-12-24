@@ -433,7 +433,7 @@ export function CraftsmenPage({ scene, projectName, onSaveProject }) {
                 <p className="mt-1 text-stone-600">Kod ponude {lead.code} · {formatDin(lead.offerTotal)} po cenovniku firme</p>
                 <p className="mt-1 text-stone-600">{leadLabel(lead.status)}</p>
                 {lead.partner?.phone && <p className="mt-1 text-stone-800">Telefon firme: {lead.partner.phone}</p>}
-                <TrackSteps track={lead.track} who="firma" protectedBy={lead.partner?.protected} />
+                <TrackSteps track={lead.track} who="firma" />
 
                 <ConfirmDone kind="lead" item={lead} />
               </article>
@@ -496,7 +496,7 @@ function InquiryBoard({ inquiries, onWithdraw }) {
               Kontakt je otvoren. {item.craftsman?.profession} iz {item.craftsman?.shop}: {item.craftsman.phone}. Cena se plaća direktno majstoru.
             </p>
           )}
-          <TrackSteps track={item.track} who="majstor" protectedBy={item.craftsman?.protected} />
+          <TrackSteps track={item.track} who="majstor" />
 
           <ConfirmDone kind="inquiry" item={item} />
         </article>
