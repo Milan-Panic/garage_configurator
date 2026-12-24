@@ -19,7 +19,8 @@ export function FlowSteps({ path }) {
                 className={`flex items-center gap-1.5 rounded-md px-1 py-1.5 text-sm md:px-2 md:py-2 ${active ? 'font-semibold text-stone-950' : 'text-stone-600 hover:text-stone-950'}`}
               >
                 <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-tape text-stone-950' : index < at ? 'bg-stone-900 text-white' : 'bg-stone-200 text-stone-700'}`}>{index + 1}</span>
-                {step.name}
+                {/* Na uskom telefonu ime stoji samo uz trenutni korak, ostali su brojevi. */}
+                <span className={active ? '' : 'max-[430px]:sr-only'}>{step.name}</span>
                 <span className="hidden font-normal text-stone-500 lg:inline">{step.hint}</span>
               </button>
             </li>
