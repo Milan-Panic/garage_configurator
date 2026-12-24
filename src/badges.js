@@ -48,7 +48,6 @@ export const PROTECTION_TERMS = [
   ['Avansni račun', 'Za svaku uplatu avansa kupac dobija avansni fiskalni račun.'],
   ['Povraćaj avansa', 'Ako lokacija ne bude odobrena za gradnju, avans se vraća umanjen samo za već urađen posao.'],
   ['Pisana ponuda', 'Ponuda sa stavkama, rokom i garancijom ide kroz Meru, pa ostaje zapisana.'],
-  ['Javljanje istog dana', 'Na prosleđen upit javlja se kupcu istog radnog dana.'],
 ]
 
 // „Obično se javi za …“ iz stvarnih upita; null dok nema bar 3 odgovora.
