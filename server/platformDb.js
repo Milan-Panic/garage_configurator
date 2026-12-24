@@ -122,7 +122,7 @@ export function openPlatform(root) {
   ensureColumn('craftsmen', 'pib', "TEXT NOT NULL DEFAULT ''")
   ensureColumn('craftsmen', 'verified_at', 'TEXT')
   ensureColumn('craftsmen', 'joined_at', 'TEXT')
-  // Mera zaštita i praćenje upita kod majstora.
+  // Pisani uslovi i praćenje upita kod majstora.
   ensureColumn('craftsmen', 'protection_at', 'TEXT')
   ensureColumn('craftsmen', 'features', "TEXT NOT NULL DEFAULT ''")
   ensureColumn('inquiries', 'read_at', 'TEXT')
@@ -204,7 +204,7 @@ export function inquiryJob(customerKey, id) {
   return { id: row.id, kind: 'craftsman', targetId: row.craftsman_id, customerKey: row.customer_key, firstName: row.first_name || row.customer_name?.split(' ')[0], completedAt: row.completed_at }
 }
 
-// Majstor prihvata ili odbija uslove Mera zaštite.
+// Majstor izjavljuje ili povlači pisane uslove.
 export function setCraftsmanProtection(id, accepted) {
   const row = database.prepare('SELECT protection_at FROM craftsmen WHERE id = ?').get(id)
   if (!row) return { error: 'Majstor nije pronađen.' }

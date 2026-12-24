@@ -302,7 +302,7 @@ function TermsForm({ terms = {}, onSave }) {
         <ProtectionInfo accepted={values.protection} />
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-1" checked={values.protection} onChange={(event) => setValues((current) => ({ ...current, protection: event.target.checked }))} />
-          <span>Prihvatam uslove Mera zaštite za svaki posao preko Mere. Kupci vide oznaku „Mera zaštita“ pored mog bedža.</span>
+          <span>Izjavljujem da ovako radim na svakom poslu preko Mere. Kupci vide oznaku „Pisani uslovi“ pored mog bedža. Ako se uslovi ne poštuju, Mera skida oznaku.</span>
         </label>
       </div>
       <div className="flex items-center gap-3 sm:col-span-2">
