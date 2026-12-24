@@ -39,6 +39,7 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
   const account = useAccount()
   const [inquiries, setInquiries] = useState([])
   const [leads, setLeads] = useState([])
+  const [loaded, setLoaded] = useState(false)
   const userId = account.user?.id ?? null
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
       if (stop) return
       setInquiries(mine.inquiries || [])
       setLeads(partnerLeads.leads || [])
+      setLoaded(true)
     }
     load().catch(() => {})
     const timer = setInterval(() => load().catch(() => {}), 15000)
@@ -128,6 +130,7 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
                 open={project.id === activeProjectId}
                 inquiries={inquiries.filter((item) => item.projectId === project.id)}
                 leads={leads.filter((item) => item.projectId === project.id)}
+                loaded={loaded}
                 onOpen={() => onOpenProject(project.id)}
                 onDelete={() => onDeleteProject(project.id)}
                 onWithdraw={withdraw}
@@ -159,7 +162,7 @@ export function AccountPage({ projects, activeProjectId, onOpenProject, onDelete
   )
 }
 
-function ProjectCard({ project, open, inquiries, leads, onOpen, onDelete, onWithdraw }) {
+function ProjectCard({ project, open, inquiries, leads, loaded, onOpen, onDelete, onWithdraw }) {
   const [confirming, setConfirming] = useState(false)
   const { width, length } = project.scene.dimensions
   return (
@@ -172,7 +175,7 @@ function ProjectCard({ project, open, inquiries, leads, onOpen, onDelete, onWith
             {open ? ' · otvoren u konfiguratoru' : ''}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            {inquiries.length === 0 && leads.length === 0 && <Chip tone="bg-stone-100 text-stone-700">Nacrt, bez upita</Chip>}
+            {loaded && inquiries.length === 0 && leads.length === 0 && <Chip tone="bg-stone-100 text-stone-700">Nacrt, bez upita</Chip>}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
