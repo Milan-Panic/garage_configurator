@@ -103,7 +103,7 @@ export function openPartners(db, passwords) {
   ensureColumn('partners', 'install_days', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('partners', 'deposit_terms', "TEXT NOT NULL DEFAULT ''")
   ensureColumn('partners', 'prices_with_vat', 'INTEGER NOT NULL DEFAULT 1')
-  // Mera zaštita: firma prihvata avans po fazama, avansni račun, povraćaj i pisanu ponudu.
+  // Pisani uslovi: firma izjavljuje avans po fazama, avansni račun, povraćaj i pisanu ponudu.
   ensureColumn('partners', 'protection_at', 'TEXT')
   // Nivoi usluge koje firma nudi (osnovni, standard, kljuc), odvojeni zarezom.
   ensureColumn('partners', 'service_levels', "TEXT NOT NULL DEFAULT ''")

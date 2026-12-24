@@ -187,7 +187,7 @@ export function WorkshopPage({ invite = null }) {
               <ProtectionInfo accepted={Boolean(craftsman.protected)} />
               <label className="flex items-start gap-2 text-sm text-stone-800">
                 <input type="checkbox" className="mt-1" checked={Boolean(craftsman.protected)} onChange={(event) => saveProtection(event.target.checked)} />
-                <span>Prihvatam uslove Mera zaštite. Kupci vide oznaku „Mera zaštita“ na mom profilu i pri izboru majstora.</span>
+                <span>Izjavljujem da ovako radim na svakom poslu preko Mere. Kupci vide oznaku „Pisani uslovi“ na mom profilu i pri izboru majstora. Ako se uslovi ne poštuju, Mera skida oznaku.</span>
               </label>
             </div>
             <div className="space-y-2">

@@ -131,6 +131,7 @@ export function TermsPage() {
           'Mera komentare odobrava pre objave i može da ukloni ili sakrije sadržaj koji krši ova pravila, bez obrazloženja.',
           'Objavom daješ Meri besplatno pravo da sadržaj prikazuje na sajtu, uz tvoje ime i mesto kako si ih upisao. Ako želiš da se nešto ukloni, javi se vlasniku sajta.',
           'Firme i majstori koji objavljuju radove garantuju da imaju pravo na te fotografije.',
+          'Oznaka „Pisani uslovi“ je izjava firme ili majstora o tome kako radi. Mera je ne proverava i ne garantuje za nju; ako se izjava ne poštuje, Mera skida oznaku.',
         ]}
       />
 

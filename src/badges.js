@@ -42,12 +42,12 @@ export function vatFactor(partner) {
   return partner?.terms?.pricesWithVat === false ? 1 + VAT_RATE : 1
 }
 
-// Mera zaštita: uslovi koje firma ili majstor prihvata da bi kupac bio siguran sa avansom.
+// „Pisani uslovi“: firma ili majstor izjavljuje da radi ovako. Mera ih ne proverava i ne garantuje za njih.
 export const PROTECTION_TERMS = [
   ['Avans po fazama', 'Ne ceo iznos unapred, nego deo pri porudžbini i ostatak po isporuci ili montaži.'],
   ['Avansni račun', 'Za svaku uplatu avansa kupac dobija avansni fiskalni račun.'],
   ['Povraćaj avansa', 'Ako lokacija ne bude odobrena za gradnju, avans se vraća umanjen samo za već urađen posao.'],
-  ['Pisana ponuda', 'Ponuda sa stavkama, rokom i garancijom ide kroz Meru, pa ostaje zapisana.'],
+  ['Pisana ponuda', 'Ponuda sa stavkama, rokom i garancijom, u pisanom obliku.'],
 ]
 
 // „Obično se javi za …“ iz stvarnih upita; null dok nema bar 3 odgovora.
