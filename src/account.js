@@ -127,10 +127,17 @@ export function useAccountPrompt() {
   )
 }
 
-export function requireAccount(reason = '') {
+export function requireAccount(reason = '', mode = 'login') {
   if (state.user) return Promise.resolve(state.user)
-  return openAccountPrompt(reason)
+  return openAccountPrompt(reason, mode)
 }
+
+// Šta kupac dobija uz nalog: isti spisak u prozoru za nalog, kod dugmeta Sačuvaj i u podsetniku.
+export const ACCOUNT_PERKS = [
+  'Više sačuvanih objekata, na svakom uređaju',
+  'Upiti i odgovori majstora na jednom mestu',
+  'Ocena majstora posle završenog posla',
+]
 
 export function openAccountPrompt(reason = '', mode = 'login') {
   if (prompt) prompt.resolve(null)
