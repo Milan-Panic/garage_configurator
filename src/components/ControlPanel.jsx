@@ -1,5 +1,5 @@
 import { EXTRA_DOOR_STYLES, MAX_EXTRA_DOORS } from '../doors'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   AppWindow,
@@ -12,6 +12,7 @@ import {
   DoorOpen,
   FolderOpen,
   Home,
+  Info,
   Layers,
   Lock,
   MapPin,
@@ -59,7 +60,7 @@ import { AdviceBox } from './AdviceBox'
 import { insulationState } from '../insulation'
 import { levelOf, levelSpan } from '../levels'
 import { formatSavedAt } from '../projects'
-import { openAccountPrompt, useAccount } from '../account'
+import { ACCOUNT_PERKS, openAccountPrompt, useAccount } from '../account'
 import { PITCH_LIMITS, ROOF_FALLS, ROOF_KINDS, ROOF_RIDGES, roofGeometry } from '../roof'
 import { MAX_ROOMS, ROOM_CORNERS, ROOM_KINDS, roomKind, roomLimits } from '../rooms'
 import {
@@ -173,6 +174,7 @@ export function ControlPanel(props) {
     onMobileOpenChange = () => {},
     onGuide,
   } = props
+  const guest = !useAccount().user
   const [tab, setTab] = useState('shape')
   // Kad se u 3D izabere predmet, otvori tab u kome se on podešava.
   const selectionKey = selected ? `${selected.kind}:${selected.id ?? ''}` : ''
@@ -189,7 +191,7 @@ export function ControlPanel(props) {
     : saveNotice
       ? { tone: 'bg-emerald-500', text: saveNotice }
       : !activeProjectId
-        ? { tone: 'bg-stone-300', text: projectDirty ? 'Nije sačuvano na nalogu' : 'Nov projekat' }
+        ? { tone: 'bg-stone-300', text: guest ? 'Samo u pregledaču' : projectDirty ? 'Nije sačuvano na nalogu' : 'Nov projekat' }
         : projectDirty
           ? { tone: 'bg-amber-400', text: 'Čuvam…' }
           : { tone: 'bg-emerald-500', text: 'Sačuvano' }
@@ -234,6 +236,7 @@ export function ControlPanel(props) {
           )}
           <IconButton label="Poništi (Ctrl+Z)" disabled={!canUndo} onClick={onUndo} icon={Undo2} />
           <IconButton label="Ponovi (Ctrl+Y)" disabled={!canRedo} onClick={onRedo} icon={Redo2} />
+          {guest && <SaveInfo onCreate={() => onSaveProject('Napravi besplatan nalog i ovaj objekat se čuva na njemu. Crtež ostaje kakav jeste.', 'register')} />}
           <button
             type="button"
             onClick={() => onSaveProject()}
@@ -1900,6 +1903,57 @@ function Section({ icon: Icon, title, children }) {
 
 function Editor({ children }) {
   return <div className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-accent-200">{children}</div>
+}
+
+// Kratko objašnjenje čuvanja za kupca bez naloga: otvara se na dodir, ne zauzima mesto.
+function SaveInfo({ onCreate }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const close = (event) => {
+      if (!box.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label="Kako se čuva objekat"
+        title="Kako se čuva objekat"
+        onClick={() => setOpen((value) => !value)}
+        className="rounded-lg p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+      >
+        <Info size={16} />
+      </button>
+      {open && (
+        <div className="absolute right-0 bottom-full z-30 mb-1 w-72 rounded-xl md:top-full md:bottom-auto md:mt-1 md:mb-0 bg-white p-3 text-xs leading-relaxed text-stone-600 shadow-xl ring-1 ring-stone-200">
+          <p>Bez naloga se pamti samo trenutni crtež, i to samo u ovom pregledaču. Uz besplatan nalog:</p>
+          <ul className="mt-1.5 space-y-1 text-stone-800">
+            {ACCOUNT_PERKS.map((perk) => (
+              <li key={perk} className="flex gap-1.5">
+                <Check size={13} className="mt-0.5 shrink-0 text-emerald-600" />
+                {perk}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              onCreate()
+            }}
+            className="mt-2.5 w-full rounded-lg bg-stone-900 px-3 py-2 text-xs font-medium text-white hover:bg-stone-700"
+          >
+            Napravi nalog i sačuvaj
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Hint({ children }) {

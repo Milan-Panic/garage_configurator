@@ -27,6 +27,7 @@ import { AccountHost } from './components/AccountModal'
 import { loadAccount, readAccount, requireAccount, useAccount } from './account'
 import { readDraft, writeDraft } from './draft'
 import { claimGuestInquiries } from './guest'
+import { SaveNudge } from './components/SaveNudge'
 import { GuidePage, GuidesIndex, CityPage } from './pages/GuidePage'
 import { TrackPage } from './pages/TrackPage'
 import { PrivacyPage, TermsPage } from './pages/LegalPage'
@@ -364,8 +365,8 @@ function Configurator({ boot }) {
   }
 
   // Čuvanje traži nalog. Crtež ostaje isti dok se korisnik prijavljuje.
-  async function ensureAccount(reason) {
-    const user = readAccount().user ?? (await requireAccount(reason))
+  async function ensureAccount(reason, mode) {
+    const user = readAccount().user ?? (await requireAccount(reason, mode))
     if (!user) return false
     if (libraryOwner.current !== user.id) await refreshLibrary(user.id)
     return true
@@ -407,8 +408,8 @@ function Configurator({ boot }) {
   }
 
   // Vraća sačuvan zapis, ili null ako korisnik nije hteo da se prijavi ili čuvanje nije uspelo.
-  async function saveProject(reason = 'Projekti se čuvaju na nalogu. Prijavi se ili napravi nalog, a crtež ostaje kakav jeste.') {
-    if (!(await ensureAccount(reason))) return null
+  async function saveProject(reason = 'Projekti se čuvaju na nalogu. Prijavi se ili napravi nalog, a crtež ostaje kakav jeste.', mode = 'login') {
+    if (!(await ensureAccount(reason, mode))) return null
     const updating = Boolean(libraryRef.current.activeId)
     const snap = snapshotProject()
     setProjectName(snap.record.name)
@@ -885,6 +886,11 @@ function Configurator({ boot }) {
           }}
         />
       )}
+      <SaveNudge
+        scene={scene}
+        enabled={path === '/konfigurator' && !account.user && !quiz && !quick}
+        onCreate={() => saveProject('Napravi besplatan nalog i ovaj objekat se čuva na njemu. Crtež ostaje kakav jeste.', 'register')}
+      />
       {path === '/konfigurator' && (
         // Na telefonu je 3D gore, a podešavanja i cena dole, uz palac.
         <div className="flex h-full flex-col">

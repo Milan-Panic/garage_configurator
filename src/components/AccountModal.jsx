@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PasswordInput } from './PasswordInput'
-import { X } from 'lucide-react'
-import { closeAccountPrompt, forgotPassword, login, loginWithGoogle, register, useAccount, useAccountPrompt } from '../account'
+import { Check, X } from 'lucide-react'
+import { ACCOUNT_PERKS, closeAccountPrompt, forgotPassword, login, loginWithGoogle, register, useAccount, useAccountPrompt } from '../account'
 import { LegalNote } from './LegalNote'
 
 export function AccountHost() {
@@ -70,6 +70,16 @@ function AccountModal({ prompt }) {
 
         <div className="space-y-4 px-5 py-5">
           {prompt.reason && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-950 ring-1 ring-amber-200">{prompt.reason}</p>}
+          {mode === 'register' && (
+            <ul className="space-y-1 text-sm text-stone-700">
+              {ACCOUNT_PERKS.map((perk) => (
+                <li key={perk} className="flex gap-2">
+                  <Check size={15} className="mt-0.5 shrink-0 text-emerald-600" />
+                  {perk}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {mode !== 'forgot' && (
             <>
