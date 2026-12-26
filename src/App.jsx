@@ -28,6 +28,7 @@ import { loadAccount, readAccount, requireAccount, useAccount } from './account'
 import { readDraft, writeDraft } from './draft'
 import { claimGuestInquiries } from './guest'
 import { SaveNudge } from './components/SaveNudge'
+import { ChatWidget } from './components/ChatWidget'
 import { GuidePage, GuidesIndex, CityPage } from './pages/GuidePage'
 import { TrackPage } from './pages/TrackPage'
 import { PrivacyPage, TermsPage } from './pages/LegalPage'
@@ -886,6 +887,8 @@ function Configurator({ boot }) {
           }}
         />
       )}
+      {/* U konfiguratoru bi pokrio podešavanja, a portali i admin nisu za kupce. */}
+      <ChatWidget hidden={['/konfigurator', '/radionica', '/partner', '/admin-area'].includes(path) || Boolean(inviteMatch)} />
       <SaveNudge
         scene={scene}
         enabled={path === '/konfigurator' && !account.user && !quiz && !quick}

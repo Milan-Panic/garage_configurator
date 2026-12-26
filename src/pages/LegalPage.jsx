@@ -192,6 +192,7 @@ export function PrivacyPage() {
         items={[
           'Firmama i majstorima kojima pošalješ upit: dobijaju tvoje ime, kontakt, napomenu i projekat. Od tog trenutka i oni odgovaraju za te podatke.',
           'Pružaocima usluga bez kojih sajt ne radi: smeštaj servera i isporuka sajta (Cloudflare), slanje imejlova i, ako se prijaviš preko Google-a, Google.',
+          'Asistent na sajtu: pitanja koja mu napišeš obrađuje AI servis Groq da bi odgovorio. Mera taj razgovor ne čuva. Ne upisuj lične podatke.',
           'Slova na sajtu se učitavaju sa Google Fonts servisa, pa Google pri otvaranju strane vidi tvoju IP adresu.',
           'Državnim organima, samo kad to zakon zahteva.',
         ]}

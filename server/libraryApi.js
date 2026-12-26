@@ -2,6 +2,7 @@ import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs/promises'
 import { configureMail, mailReady, sendMail } from './mailer.js'
+import { answerChat } from './chat.js'
 import { modelViews, recordModelView } from './statsDb.js'
 import {
   GUEST_KEY,
@@ -277,6 +278,14 @@ function createMiddleware(root) {
     if (url === '/api/comments' && req.method === 'GET') {
       const topic = new URL(req.url, 'http://mera').searchParams.get('topic') || ''
       sendJson(res, 200, { comments: topicComments(topic) })
+      return
+    }
+    if (url === '/api/chat' && req.method === 'POST') {
+      handleJson(req, res, async (raw) => {
+        if (limited(req, 'asistent', 20)) return sendJson(res, 429, { error: 'Previše pitanja za kratko vreme. Pokušaj ponovo za sat vremena.' })
+        const { status, body } = await answerChat(root, raw)
+        sendJson(res, status, body)
+      })
       return
     }
     if (url === '/api/comments' && req.method === 'POST') {
