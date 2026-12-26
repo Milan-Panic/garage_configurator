@@ -7,7 +7,7 @@ export const OWNER = {
   city: '',
 }
 
-export const LEGAL_UPDATED = '18. decembar 2026.'
+export const LEGAL_UPDATED = '26. decembar 2026.'
 
 export const TERMS_PATH = '/uslovi'
 export const PRIVACY_PATH = '/privatnost'
