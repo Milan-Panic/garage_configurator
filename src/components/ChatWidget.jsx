@@ -37,7 +37,7 @@ function WorkerIcon() {
   return (
     <svg viewBox="0 0 40 40" className="size-10" aria-hidden="true">
       <path d={HEAD + HELMET} fill="white" stroke="white" strokeWidth="3" strokeLinejoin="round" />
-      <path d={HEAD} fill="var(--color-stone-900)" />
+      <path d={HEAD} fill="var(--color-stone-700)" />
       <path d={HELMET} fill="var(--color-tape)" />
       <path d="M13.5 7.5h9q4 0 5.5 4-2.5-1.5-5.5-1.2V11h-1.2v9h-2.8v-9h-5z" transform="rotate(30 20 13)" fill="var(--color-stone-900)" />
     </svg>
